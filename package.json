@@ -2,18 +2,33 @@
   "name": "sdc-tessera",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "next dev --turbopack",
     "typecheck": "tsc --noEmit",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "db:migrate": "node --env-file=.env.local scripts/supabase-db.mjs migrate",
+    "db:verify": "node --env-file=.env.local scripts/supabase-db.mjs verify",
+    "db:types": "node --env-file=.env.local scripts/supabase-db.mjs types",
+    "test:db-tools": "node --test scripts/supabase-db.test.mjs",
+    "test:rls": "node --env-file=.env.local scripts/supabase-rls.mjs",
+    "test:config": "node --conditions=react-server --test lib/supabase/config.test.ts",
+    "test:proxy": "node --experimental-test-module-mocks --test proxy.test.ts",
+    "test:actions": "node --conditions=react-server --experimental-test-module-mocks --test lib/auth/validation.test.ts app/actions/actions.test.ts",
+    "test:ui": "node --env-file=.env.local scripts/auth-ui.mjs",
+    "test:pages": "node --experimental-test-module-mocks node_modules/@playwright/test/cli.js test pages.test.ts --workers=1 --reporter=line"
   },
   "dependencies": {
+    "@supabase/ssr": "0.12.7",
+    "@supabase/supabase-js": "2.119.2",
+    "server-only": "0.0.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "next": "16.4.6"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.1",
     "typescript": "^5",
     "@types/node": "^24",
     "@types/react": "^19",

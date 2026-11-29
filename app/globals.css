@@ -1,1 +1,18 @@
 @import "tailwindcss";
+
+@layer components {
+  .field {
+    @apply mt-1 block min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-base;
+  }
+  .button {
+    @apply min-h-11 rounded-lg bg-slate-900 px-4 py-2 text-white disabled:cursor-wait disabled:opacity-50;
+  }
+  .link {
+    @apply text-blue-800 underline underline-offset-4;
+  }
+}
+
+:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 3px;
+}
