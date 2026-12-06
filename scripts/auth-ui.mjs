@@ -65,6 +65,7 @@ try {
   await expect(page.getByText(`@${admin.username}`, { exact: true })).toBeVisible();
   await expect(page.getByText("admin", { exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Gestione utenti" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Pulizia post" })).toBeVisible();
   await noOverflow(page);
   await page.getByRole("link", { name: "Gestione utenti" }).click();
   await expect(page.getByRole("heading", { name: "Utenti esistenti" })).toBeVisible();
@@ -182,8 +183,11 @@ try {
   await expect(page.getByText(`@${user.username}`, { exact: true })).toBeVisible();
   await expect(page.getByText("user", { exact: true })).toBeVisible();
   assert.equal(await page.getByRole("link", { name: "Gestione utenti" }).count(), 0);
+  assert.equal(await page.getByRole("link", { name: "Pulizia post" }).count(), 0);
   await noOverflow(page);
   await page.goto(new URL("/admin/users", base).href);
+  await page.waitForURL(new URL("/", base).href);
+  await page.goto(new URL("/admin/cleanup", base).href);
   await page.waitForURL(new URL("/", base).href);
 
   for (const [label, cookies] of [
@@ -213,6 +217,8 @@ try {
       "Unauthorized action must never create an account");
   }
   await page.getByRole("button", { name: "Esci", exact: true }).click();
+  await page.waitForURL(new URL("/login", base).href);
+  await page.goto(new URL("/admin/cleanup", base).href);
   await page.waitForURL(new URL("/login", base).href);
   await login(page, missing);
   await expect(page.getByRole("alert").filter({ hasText: "Profilo non configurato" })).toBeVisible();

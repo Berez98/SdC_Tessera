@@ -15,25 +15,36 @@
     "test:rls": "node --env-file=.env.local scripts/supabase-rls.mjs",
     "test:config": "node --conditions=react-server --test lib/supabase/config.test.ts",
     "test:proxy": "node --experimental-test-module-mocks --test proxy.test.ts",
-    "test:actions": "node --conditions=react-server --experimental-test-module-mocks --test lib/auth/validation.test.ts app/actions/actions.test.ts",
+    "test:actions": "node --conditions=react-server --experimental-test-module-mocks --test lib/auth/validation.test.ts app/actions/actions.test.ts lib/feed/validation.test.ts lib/feed/cleanup-token.test.ts app/actions/posts.test.ts app/actions/post-cleanup.test.ts",
+    "test:feed-rls": "node --env-file=.env.local scripts/supabase-feed-rls.mjs",
+    "test:profile-rls": "node --env-file=.env.local scripts/supabase-profile-rls.mjs",
+    "test:media": "node --test scripts/media-compress.test.mjs",
+    "test:opengraph": "node --conditions=react-server --test lib/opengraph.test.ts",
+    "test:feed": "node --conditions=react-server --experimental-test-module-mocks --test lib/feed/queries.test.ts",
+    "test:profile": "node --conditions=react-server --experimental-test-module-mocks --test lib/profile-themes.test.ts lib/profile/validation.test.ts lib/profile/queries.test.ts app/actions/profile.test.ts app/actions/admin-profile.test.ts",
+    "test:feed-ui": "node --env-file=.env.local scripts/feed-ui.mjs",
+    "test:cleanup-ui": "node --env-file=.env.local scripts/cleanup-ui.mjs",
+    "test:profile-ui": "node --env-file=.env.local scripts/profile-ui.mjs",
     "test:ui": "node --env-file=.env.local scripts/auth-ui.mjs",
     "test:pages": "node --experimental-test-module-mocks node_modules/@playwright/test/cli.js test pages.test.ts --workers=1 --reporter=line"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.119.2",
-    "server-only": "0.0.1",
+    "ipaddr.js": "^2.5.0",
+    "next": "16.4.6",
+    "parse5": "^8.1.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "next": "16.4.6"
+    "server-only": "0.0.1"
   },
   "devDependencies": {
     "@playwright/test": "1.65.1",
-    "typescript": "^5",
+    "@tailwindcss/postcss": "^4",
     "@types/node": "^24",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "@tailwindcss/postcss": "^4",
-    "tailwindcss": "^4"
+    "tailwindcss": "^4",
+    "typescript": "^5"
   }
 }

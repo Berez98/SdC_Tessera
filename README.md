@@ -85,6 +85,98 @@ cleanup riportano gli id da riconciliare, mai le credenziali.
    `lib/supabase/database.types.ts`. Non includere chiavi o credenziali.
    Rigenerarli dopo ogni modifica allo schema.
 
+### Feed, foto e anteprime
+
+Applicare la nuova migration soltanto a un progetto Supabase di sviluppo/test
+dedicato, dal SQL Editor come `postgres`:
+
+1. Eseguire una volta
+   [la migration del feed](supabase/migrations/20261129223000_feed_and_media.sql).
+   Eseguire la migration auth soltanto se il progetto non e stato gia
+   inizializzato; `npm run db:migrate` applica solo quella migration iniziale
+   e non e un migration runner incrementale.
+2. Eseguire integralmente
+   [i test SQL del feed e Storage](supabase/tests/feed_and_media.sql).
+   I test usano utenti e oggetti fixture e terminano con `ROLLBACK`.
+3. Rigenerare i tipi con `npm run db:types` e verificare con
+   `npm run typecheck`. Non costruire manualmente tipi non confermati dallo
+   schema remoto.
+4. Con il progetto di sviluppo ancora selezionato, eseguire
+   `npm run test:feed-rls`. Il test crea account temporanei e carica oggetti di
+   prova per verificare RLS, MIME, limite dimensione e accesso privato alle
+   immagini; tenta il cleanup di tutti gli account e file temporanei.
+
+Non eseguire migration o test REST sul progetto Production. Se la risposta
+della Management API e incerta, verificare lo schema nel Dashboard prima di
+ritentare: non usare il comando `db:migrate` per riapplicare la migration del
+feed.
+
+Le foto selezionate nel browser vengono ricodificate in WebP, senza EXIF/GPS,
+ridimensionate a 1600 pixel sul lato lungo e compresse a circa qualita 0.8.
+L'originale puo essere al massimo 10 MiB e il WebP deve essere inferiore a
+1 MiB prima dell'upload; il bucket privato accetta WebP, JPEG e PNG fino a
+1 MiB. Verificare la compressione nel browser con `npm run test:media`.
+
+Le anteprime OpenGraph vengono recuperate solo dal server Node: ogni redirect
+viene ricontrollato, le connessioni sono vincolate a indirizzi pubblici e non
+sono consentiti localhost o IP privati/link-local. Il recupero termina entro
+4 secondi, legge al massimo 512 KiB di HTML non compresso e non blocca un post
+se il sito non risponde o non puo essere raggiunto in sicurezza. I metadati
+sono testo; le immagini remote non vengono scaricate dal server. Verificare
+parser, limiti e destinazioni con `npm run test:opengraph`.
+
+### Profili, avatar e temi
+
+Applicare la migration dei profili soltanto a un progetto Supabase di
+sviluppo/test dedicato, dal SQL Editor come `postgres`:
+
+1. Eseguire una volta
+   [la migration dei profili](supabase/migrations/20261205174500_user_profiles.sql),
+   dopo quelle di auth-and-roles e del feed. Aggiunge a `profiles` le colonne
+   `bio`, `avatar_path`, `theme_color` e `updated_at` con i relativi vincoli,
+   sostituisce il trigger `profiles_protect_role` con `profiles_protect_fields`
+   e crea il bucket privato `avatars`. `npm run db:migrate` esegue solo la
+   migration auth iniziale e non va usato per questa.
+2. Eseguire integralmente
+   [i test SQL dei profili](supabase/tests/user_profiles.sql), poi rieseguire
+   quelli di auth-and-roles e del feed per confermare che nulla sia regredito.
+   Tutti terminano con `ROLLBACK`. Uno statement `DELETE` diretto su
+   `storage.objects` e rifiutato da un trigger di Storage per i ruoli client:
+   le policy di eliminazione si verificano con il test REST qui sotto.
+3. Rigenerare i tipi con `npm run db:types` e verificare con
+   `npm run typecheck`.
+4. Eseguire `npm run test:profile-rls` sul progetto di sviluppo. Crea account
+   temporanei e oggetti di prova per verificare tramite API REST trigger,
+   policy RLS e bucket `avatars`, inclusi i confini esatti di 512 KB, e tenta
+   il cleanup di tutti.
+
+Il trigger `profiles_protect_fields` rende `id` e `created_at` immutabili per
+ogni chiamante, compresi SQL Editor e `service_role`, imposta `updated_at` a
+ogni UPDATE ignorando il valore inviato dal client e, per i client autenticati
+non admin, blocca il cambio di `username` oltre a quello di `role`. Gli
+username, e quindi gli indirizzi `/u/[username]`, cambiano soltanto
+dall'amministratore.
+
+Il bucket `avatars` e privato e accetta WebP, JPEG e PNG fino a 512 KB. La
+lettura e aperta agli utenti autenticati; inserimento, aggiornamento ed
+eliminazione sono consentiti nella propria cartella
+(`(storage.foldername(name))[1] = auth.uid()::text`) oppure, su qualsiasi
+percorso del bucket, agli admin: e cio che permette all'admin di cambiare
+l'avatar di altri utenti. Ogni policy e vincolata a `bucket_id = 'avatars'`,
+quindi `post-images` conserva limiti e policy e resta senza policy UPDATE.
+
+Gli avatar vengono preparati nel browser da `compressAvatar`: ritaglio
+quadrato centrato, nessun ingrandimento, lato massimo 400 pixel e conversione
+in WebP a qualita circa 0.8, quindi senza EXIF/GPS. L'originale puo essere al
+massimo 10 MiB e il WebP deve essere inferiore a 512 KB prima dell'upload. Le
+foto dei post continuano a usare `compressImage` (1600 pixel, sotto 1 MiB).
+Verificare entrambe con `npm run test:media` in Chromium reale.
+
+Regole username da conoscere: `createUserAsAdmin` accetta 1-32 caratteri,
+mentre la modifica amministrativa accetta 3-24 caratteri per gli username
+nuovi. Uno username invariato resta accettato anche se fuori intervallo, cosi
+i profili creati con la regola precedente restano modificabili.
+
 ### Primo amministratore
 
 Creare il primo account in Authentication > Users, con email confermata.
@@ -182,23 +274,102 @@ Dashboard: eliminare l'orfano o completarne il profilo dopo aver risolto la
 causa. Non riprovare alla cieca e non includere password/token nei log.
 Gli stati restituiti ai form contengono solo esito, messaggi ed errori di campo.
 
+### Post e pulizia amministrativa
+
+Le Actions dei post rileggono sessione/profilo sul server. L'autore e derivato
+dall'identita autenticata; la modifica e limitata all'autore, mentre autore e
+admin possono eliminare. Le foto devono essere gia state caricate nella propria
+cartella privata, con percorso UUID WebP verificato prima dell'associazione.
+Un errore OpenGraph conserva il link e azzera i metadati non disponibili.
+Eliminazioni Database/Storage non sono atomiche: gli esiti parziali espongono
+solo conteggi, operation ID e percorsi relativi da riconciliare.
+
+La pagina admin di pulizia richiede una nuova anteprima per ogni soglia o
+insieme di candidati diverso. L'anteprima elenca tutti i post con `created_at`
+precedente al cutoff UTC, conta i file distinti effettivamente presenti e non
+modifica dati. Il token di conferma HMAC dura 10 minuti ed e vincolato ad admin,
+soglia, cutoff e fingerprint dei record/oggetti. La chiave server
+`CLEANUP_CONFIRMATION_SECRET` deve contenere almeno 32 byte casuali; impostarla
+in `.env.local` e negli ambienti server senza committarla o renderla pubblica.
+Generarne una localmente con:
+
+```powershell
+node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"
+```
+
+Il log operativo della pulizia registra operation ID, ID dei post e percorsi
+relativi a batch, mai contenuti, token o URL firmati. Conservare tali log secondo
+la retention dell'ambiente finche ogni operazione non e riconciliata. In caso
+di esito parziale, verificare prima lo stato del record e del file nel Dashboard;
+rimuovere manualmente soltanto i percorsi verificati non referenziati. Non
+ritentare alla cieca: ottenere una nuova anteprima per i residui. La pulizia non
+ha retry automatici ne transazione distribuita e non cancella file orfani non
+inclusi nell'anteprima.
+
+### Profili: azioni e limiti
+
+`updateOwnProfile` cambia soltanto il proprio `display_name`, `bio`,
+`theme_color` e `avatar_path`. `updateUserProfileAsAdmin` rilegge sessione e
+ruolo a ogni chiamata e aggiunge `username` e `role`: un username nuovo usa
+3-24 caratteri lowercase/numeri/underscore, un username invariato resta valido
+anche se creato con la regola precedente, e un admin non puo togliersi il
+ruolo quando e l'unico (`last_admin`). Entrambe usano il client cookie di chi
+richiede, mai la chiave `service_role`: RLS e trigger restano l'ultima
+barriera anche davanti a un bug dell'interfaccia.
+
+Limiti: display name 1-100 dopo trim, bio fino a 300 caratteri contati come
+in PostgreSQL, uno dei sei temi. L'avatar va caricato prima nel bucket
+`avatars` come `<id proprietario>/<uuid>.webp` e passato all'azione, che
+verifica prefisso e presenza dell'oggetto. Senza `avatarPath` e senza
+`removeAvatar` l'avatar esistente resta invariato; inviarli insieme e un
+errore. Il profilo si aggiorna prima del file. Se la rimozione del vecchio
+file fallisce l'esito e `partial` con `pendingPaths` da riconciliare; se dopo
+un UPDATE fallito non si riesce a rimuovere il nuovo upload l'esito e
+`rollback`. I log registrano operation ID, ID del profilo e percorsi relativi,
+mai bio o URL firmati. Verificare con `npm run test:profile`.
+
 ## Pagine e flusso
 
 - `/login`: email/password, errori accessibili e pulsante disabilitato durante
   l'accesso. Non esistono registrazione pubblica o link di signup.
-- `/`: nome visualizzato, username, badge ruolo e logout. Solo l'admin vede
-  **Gestione utenti**; un profilo non configurato o un errore database produce
-  un messaggio distinto con possibilita di uscire.
-- `/admin/users`: elenco con username, nome, ruolo e data, dal piu recente
-  (timestamp assenti in fondo, username come spareggio). Errori di caricamento
-  e lista vuota sono distinti. Il form crea un utente `user` di default oppure
-  un altro `admin`, mostra conferma/errori e svuota la password al successo.
+- `/`: nell'header l'avatar (o le iniziali) e il nome sono cliccabili verso il
+  proprio `/u/<username>`, con collegamento rapido a **Impostazioni profilo**;
+  badge ruolo, logout e i link admin **Gestione utenti** e **Pulizia post**
+  restano invariati. Feed cronologico, composer, card e azioni di post sono
+  disponibili ai membri autenticati. Un profilo non configurato o un errore
+  database produce un messaggio distinto con possibilita di uscire.
+- `/u/[username]`: profilo pubblico con banner, bordo avatar, badge e pulsanti
+  nel colore del tema dell'utente, avatar (o iniziali), nome, `@username`,
+  eventuale badge `Admin`, bio, data di iscrizione e numero di post. I post
+  sono paginati come nel feed e senza composer. Il pulsante e contestuale:
+  **Modifica profilo** per il proprietario, **Modifica utente** per un admin
+  che guarda un profilo altrui, nessuno per gli altri. Username inesistente
+  restituisce 404; errori di lettura sono distinti da zero post.
+- `/settings/profile`: display name, bio con contatore su 300 caratteri,
+  selettore del tema con sei swatch e anteprima immediata, avatar con
+  anteprima circolare locale e rimozione. Username e ruolo sono in sola
+  lettura. Salvataggio con conferma accessibile; in caso di errore i dati
+  inseriti restano nel form.
+- `/admin/users`: elenco con avatar o iniziali, username e nome cliccabili
+  verso `/u/<username>`, link **Modifica** per ogni riga, ruolo e data di
+  creazione, dal piu recente (timestamp assenti in fondo, username come
+  spareggio). Errori di caricamento e lista vuota sono distinti. Il form crea
+  un utente `user` di default oppure un altro `admin`, mostra conferma/errori
+  e svuota la password al successo.
+- `/admin/users/[id]/edit`: riservata agli admin, precompila display name,
+  username, bio, tema, ruolo e avatar dell'utente selezionato. Cambiare lo
+  username sposta l'indirizzo del profilo: il nuovo `/u/<username>` risponde
+  subito e il vecchio restituisce 404. Un id inesistente restituisce 404.
+- `/admin/cleanup`: scelta della soglia, anteprima esatta e conferma esplicita;
+  qualsiasi modifica allo snapshot invalida il token e richiede una nuova
+  anteprima.
 
 Dopo il bootstrap, accedere con il primo admin e aprire **Gestione utenti**.
 Creare gli altri membri qui: gli account sono subito pronti al login e la
 sessione dell'admin non cambia. Trasmettere le credenziali al membro con un
-canale sicuro esterno; non incollarle in chat o nel repository.
-Feed, post, foto, profili avanzati, sondaggi e push non sono implementati.
+canale sicuro esterno; non incollarle in chat o nel repository. Sondaggi e
+notifiche push non sono implementati; cambio email/password ed eliminazione
+dell'account restano fuori perimetro.
 
 ### Test riproducibili
 
@@ -209,7 +380,14 @@ npm run test:db-tools
 npm run test:config
 npm run test:proxy
 npm run test:actions
+npm run test:feed
+npm run test:profile
+npm run test:media
+npm run test:opengraph
 npm run test:pages
+npm run test:feed-ui
+npm run test:cleanup-ui
+npm run test:profile-ui
 ```
 
 `test:pages` verifica rendering della shell, guard admin prima della query
@@ -236,3 +414,17 @@ e invocazioni dirette della Action con sessione user o senza sessione.
 Gli account temporanei vengono eliminati; un cleanup fallito e un test fallito
 e richiede riconciliazione degli id segnalati prima di riprovare.
 Questi test non creano il primo amministratore permanente.
+
+`test:feed-ui` usa un account temporaneo per verificare in Chromium composer,
+upload WebP, errori/retry, modifica, eliminazione, lightbox e paginazione a
+320 CSS pixel; i post e i file della fixture vengono rimossi. `test:cleanup-ui`
+verifica anteprima, conteggi Database/Storage, invalidazione della soglia e
+dialogo di conferma; annulla il dialogo e non elimina i post candidati
+preesistenti. `test:profile-ui` usa due membri e un admin temporanei per
+verificare in Chromium header e collegamenti al profilo, form impostazioni
+(con contatore bio, anteprima tema e avatar), azioni contestuali su `/u/<username>`,
+modifica amministrativa con cambio username (il vecchio indirizzo risponde 404),
+upload dell'avatar dell'admin per altri utenti, redirect anonimo e layout a
+320 CSS pixel. Tutti richiedono il server locale e le credenziali Supabase
+di sviluppo in `.env.local`; per la pagina cleanup il server deve inoltre
+ricevere `CLEANUP_CONFIRMATION_SECRET`.

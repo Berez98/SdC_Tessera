@@ -1,0 +1,208 @@
+# Spec Delta
+
+## Purpose
+
+Dare a ogni membro un profilo pubblico riconoscibile e personalizzabile (bio, avatar, colore tema e propri post), consultabile da tutti gli autenticati, e permettergli di modificare il proprio profilo con dati protetti a livello database.
+
+## ADDED Requirements
+
+### Requirement: Dati estesi del profilo
+`public.profiles` MUST avere `bio` text nullable di al massimo 300 caratteri, `avatar_path` text nullable con un percorso relativo nel bucket Storage, `theme_color` text not null con default `slate` limitato a `slate`, `indigo`, `emerald`, `rose`, `amber`, `violet`, e `updated_at` timestamptz not null con default corrente. Lo schema MUST essere versionato in una migration e rappresentato da tipi TypeScript coerenti.
+
+#### Scenario: Profili esistenti dopo la migration
+- **WHEN** la migration viene applicata a profili già esistenti
+- **THEN** ogni profilo riceve `theme_color = 'slate'`, `bio` e `avatar_path` nulli e `updated_at` valorizzato, senza perdere i dati preesistenti
+
+#### Scenario: Bio oltre il limite
+- **WHEN** si tenta di salvare una bio di 301 caratteri, anche tramite API REST diretta
+- **THEN** il database rifiuta l'intera modifica
+
+#### Scenario: Tema non ammesso o assente
+- **WHEN** viene salvato un `theme_color` fuori dall'elenco oppure viene creato un profilo senza tema esplicito
+- **THEN** il primo caso viene rifiutato dal database e il secondo riceve `slate`
+
+#### Scenario: Percorso avatar non relativo
+- **WHEN** viene salvato un `avatar_path` assoluto, con segmenti `..`, backslash, doppie barre o query string
+- **THEN** il database rifiuta la modifica
+
+### Requirement: Identità e data di iscrizione immutabili
+Un trigger `BEFORE UPDATE` su `public.profiles` MUST impedire qualsiasi modifica di `id` e `created_at`, per tutti i chiamanti inclusi i contesti fidati, e MUST impostare `updated_at` alla data corrente a ogni aggiornamento riuscito, ignorando l'eventuale valore inviato dal client.
+
+#### Scenario: Spostamento su un altro id
+- **WHEN** un utente autenticato tenta di aggiornare il proprio profilo cambiando `id` oppure `created_at`
+- **THEN** l'intero aggiornamento viene rifiutato e i dati restano invariati
+
+#### Scenario: Timestamp di aggiornamento controllato dal server
+- **WHEN** un utente aggiorna il proprio profilo inviando un `updated_at` arbitrario
+- **THEN** il valore salvato è quello corrente del server e avanza rispetto al precedente
+
+### Requirement: Username modificabile solo dagli admin
+Il trigger MUST impedire a un client non admin di cambiare `username`, anche tramite API REST diretta, così gli URL `/u/[username]` restano stabili; gli admin MUST poter cambiare lo username di qualsiasi profilo. Un aggiornamento del proprietario che lascia invariati username e ruolo MUST restare consentito.
+
+#### Scenario: Tentativo del membro
+- **WHEN** un utente `user` invia un aggiornamento del proprio profilo cambiando `username`
+- **THEN** l'intero aggiornamento viene rifiutato e anche gli altri campi del tentativo non vengono salvati
+
+#### Scenario: Modifica del proprietario senza cambio username
+- **WHEN** un utente `user` aggiorna display name, bio, tema o avatar mantenendo lo stesso username e ruolo
+- **THEN** l'aggiornamento viene accettato
+
+#### Scenario: Modifica amministrativa
+- **WHEN** un admin cambia lo username di un altro profilo
+- **THEN** la modifica viene accettata se rispetta i vincoli del database
+
+#### Scenario: Escalation del ruolo ancora bloccata
+- **WHEN** un utente `user` invia un aggiornamento con `role = 'admin'`
+- **THEN** il database rifiuta l'intera modifica e `role` resta `user`
+
+### Requirement: Lettura e aggiornamento con RLS
+La migration MUST lasciare efficace la RLS su `public.profiles`: tutti gli autenticati possono leggere i profili, un utente può aggiornare solo il proprio record e un admin qualsiasi record tramite `public.is_admin()`. Anonimi MUST NOT leggere o scrivere profili e MUST continuare a non esistere policy INSERT o DELETE permissive per i ruoli client.
+
+#### Scenario: Aggiornamento del proprietario
+- **WHEN** un utente `user` aggiorna il proprio profilo con dati validi
+- **THEN** la modifica viene accettata
+
+#### Scenario: Aggiornamento altrui negato
+- **WHEN** un utente `user` tenta di aggiornare il profilo di un altro utente
+- **THEN** nessuna modifica viene persistita
+
+#### Scenario: Aggiornamento di un altro profilo da parte dell'admin
+- **WHEN** un admin aggiorna un profilo non suo
+- **THEN** la modifica viene accettata se rispetta i vincoli del database
+
+#### Scenario: Accesso anonimo
+- **WHEN** un client anonimo tenta di leggere o aggiornare profili
+- **THEN** non ottiene dati e non persiste modifiche
+
+### Requirement: Pagina profilo pubblica `/u/[username]`
+Per un utente autenticato che apre `/u/[username]` il sistema MUST mostrare un'intestazione con il tema del profilo: banner, avatar circolare oppure iniziali stilizzate se assente, `display_name`, `@username`, badge `Admin` se applicabile, bio, data di iscrizione e numero di post pubblicati. Uno username inesistente MUST produrre la pagina 404; un fallimento della lettura MUST essere distinto dal profilo inesistente.
+
+#### Scenario: Profilo esistente
+- **WHEN** un membro autenticato apre `/u/<username>` di un profilo esistente con tema `emerald`
+- **THEN** vede banner, bordo avatar e badge nel tema `emerald`, avatar oppure iniziali, nome, `@username`, eventuale badge `Admin`, bio, data di iscrizione e numero di post
+
+#### Scenario: Username inesistente
+- **WHEN** un membro autenticato apre `/u/<username>` di un profilo che non esiste
+- **THEN** riceve la pagina 404 senza errori del server esposti
+
+#### Scenario: Lettura fallita
+- **WHEN** la lettura del profilo o del conteggio dei post fallisce per errore del database
+- **THEN** vede un errore esplicito, non una pagina 404 né un conteggio pari a zero presentato come riuscito
+
+#### Scenario: Visitatore anonimo
+- **WHEN** un visitatore senza sessione apre `/u/<username>`
+- **THEN** viene reindirizzato al login senza ricevere contenuti del profilo
+
+### Requirement: Azione contestuale sulla pagina profilo
+La pagina `/u/[username]` SHALL mostrare "Modifica profilo" verso `/settings/profile` quando il visitatore è il proprietario. Quando il visitatore è un admin che guarda il profilo di un altro utente SHALL mostrare "Modifica utente" verso la pagina di modifica admin di quell'utente. Per ogni altro visitatore MUST NOT comparire un pulsante di modifica.
+
+#### Scenario: Proprietario
+- **WHEN** l'utente apre il proprio `/u/<username>`
+- **THEN** vede "Modifica profilo" verso `/settings/profile` e nessun pulsante di modifica admin
+
+#### Scenario: Admin su un profilo altrui
+- **WHEN** un admin apre `/u/<username>` di un altro utente
+- **THEN** vede "Modifica utente" verso `/admin/users/<id>/edit` di quell'utente
+
+#### Scenario: Membro su un profilo altrui
+- **WHEN** un utente `user` apre `/u/<username>` di un altro utente
+- **THEN** nessun pulsante di modifica compare
+
+### Requirement: Post dell'utente nella pagina profilo
+La pagina `/u/[username]` MUST elencare i post di quell'utente in ordine cronologico decrescente, paginati con cursore stabile e resi con le stesse card del feed; "Carica altri" MUST caricare esclusivamente post dell'utente. Il numero di post nell'intestazione MUST corrispondere al totale dei suoi post.
+
+#### Scenario: Paginazione per autore
+- **WHEN** l'utente ha più di una pagina di post e il visitatore preme "Carica altri"
+- **THEN** vengono aggiunti solo post più vecchi dello stesso autore, senza duplicati
+
+#### Scenario: Nessun post
+- **WHEN** il profilo non ha post e la lettura riesce
+- **THEN** compare un messaggio esplicito di assenza post e nessun pulsante "Carica altri"
+
+#### Scenario: Caricamento fallito
+- **WHEN** la lettura della prima pagina o di una pagina successiva fallisce
+- **THEN** viene mostrato un errore con possibilità di riprovare, non presentato come assenza di post
+
+#### Scenario: Azioni sulle card coerenti con il feed
+- **WHEN** autore, altro membro e admin visualizzano una card nella pagina profilo
+- **THEN** modifica, eliminazione e lightbox seguono le stesse regole del feed
+
+### Requirement: Modifica del proprio profilo
+Il sistema MUST consentire a un utente autenticato di modificare, soltanto sul proprio record, `display_name`, `bio`, `theme_color` e `avatar_path` tramite un'azione server che valida gli input. Un `avatar_path` indicato MUST iniziare con la cartella del proprio id. `username`, `role`, `id` e `created_at` MUST NOT essere modificabili da questa azione.
+
+#### Scenario: Salvataggio valido
+- **WHEN** l'utente salva display name, bio, tema e un avatar caricato nella propria cartella
+- **THEN** i dati vengono aggiornati e risultano visibili nel profilo e nel feed
+
+#### Scenario: Avatar nella cartella di un altro utente
+- **WHEN** viene inviato un `avatar_path` che non inizia con il proprio id
+- **THEN** la richiesta viene rifiutata con errore di validazione e nessuna modifica
+
+#### Scenario: Input non validi
+- **WHEN** vengono inviati display name vuoto o oltre 100 caratteri, bio oltre 300 caratteri, un tema non ammesso oppure entrambi `removeAvatar` e un nuovo avatar
+- **THEN** la richiesta viene rifiutata con errori sui campi e nessuna scrittura
+
+#### Scenario: Richiesta di rimozione avatar
+- **WHEN** l'utente invia `removeAvatar` vero senza un nuovo avatar
+- **THEN** `avatar_path` diventa null e il file precedente viene rimosso dal bucket `avatars`
+
+#### Scenario: Invocazione non autorizzata
+- **WHEN** un anonimo o un utente senza profilo invoca l'azione direttamente
+- **THEN** la richiesta viene negata prima di qualsiasi lettura o scrittura del profilo
+
+### Requirement: Pagina delle impostazioni profilo
+`/settings/profile` SHALL presentare un form per display name, bio con contatore dei caratteri su 300, un selettore visuale del tema con sei swatch cliccabili e anteprima immediata, il caricamento o la rimozione dell'avatar con anteprima circolare locale; `username` e `role` MUST essere mostrati in sola lettura. MUST funzionare con tastiera e a 320 CSS pixel senza overflow e mostrare stato di attesa ed esito accessibile.
+
+#### Scenario: Anteprima immediata del tema
+- **WHEN** l'utente seleziona uno dei sei swatch
+- **THEN** l'anteprima di banner, bordo avatar, badge e pulsante cambia subito, prima del salvataggio
+
+#### Scenario: Contatore della bio
+- **WHEN** l'utente digita la bio
+- **THEN** il contatore mostra i caratteri usati su 300 e non consente di superare il limite
+
+#### Scenario: Anteprima locale dell'avatar
+- **WHEN** l'utente seleziona un file oppure sceglie di rimuovere l'avatar
+- **THEN** l'anteprima circolare mostra la nuova immagine oppure torna alle iniziali, prima del salvataggio
+
+#### Scenario: Salvataggio riuscito o fallito
+- **WHEN** l'utente invia il form
+- **THEN** a successo vede una conferma e i dati aggiornati; in caso di errore vede il messaggio accessibile e conserva quanto inserito
+
+#### Scenario: Sessione assente o profilo mancante
+- **WHEN** un anonimo oppure un autenticato senza profilo apre `/settings/profile`
+- **THEN** il primo viene reindirizzato al login e il secondo vede l'errore distinto con la possibilità di uscire
+
+### Requirement: Temi del profilo
+I sei temi (`slate`, `indigo`, `emerald`, `rose`, `amber`, `violet`) MUST essere definiti in una mappa statica e tipizzata che associa a ogni valore le classi di stile complete per gradiente del banner, bordo avatar, badge e pulsante accent, in modo da non essere rimosse in build. Un valore non riconosciuto MUST degradare su `slate` senza errori a runtime.
+
+#### Scenario: Tema applicato
+- **WHEN** un profilo con `theme_color = 'emerald'` viene reso
+- **THEN** banner, bordo avatar, badge e pulsante usano le classi del tema `emerald`
+
+#### Scenario: Valore non riconosciuto
+- **WHEN** viene reso un profilo con un `theme_color` non presente nella mappa
+- **THEN** viene usato il tema `slate` senza eccezioni
+
+#### Scenario: Classi presenti nel CSS di build
+- **WHEN** viene eseguito il build di produzione
+- **THEN** le classi di tutti e sei i temi sono presenti nel CSS generato
+
+### Requirement: Integrazione in navigazione e feed
+L'header principale SHALL mostrare avatar e nome dell'utente corrente cliccabili verso il proprio `/u/[username]` e un collegamento rapido a `/settings/profile`. Le card del feed MUST mostrare l'avatar dell'autore oppure le sue iniziali, con avatar e nome cliccabili verso `/u/[username]` dell'autore. I dati del feed MUST includere avatar e tema dell'autore per ogni card.
+
+#### Scenario: Navigazione dall'header
+- **WHEN** un utente autenticato apre una pagina con l'header principale
+- **THEN** avatar e nome portano al proprio `/u/<username>` e il collegamento rapido porta a `/settings/profile`
+
+#### Scenario: Navigazione dalle card
+- **WHEN** il feed mostra una card
+- **THEN** avatar oppure iniziali e nome dell'autore portano a `/u/<username>` dell'autore
+
+#### Scenario: Card senza avatar
+- **WHEN** l'autore non ha un avatar oppure la firma del suo URL fallisce
+- **THEN** la card mostra le iniziali e testo, link e foto del post restano disponibili
+
+#### Scenario: Funzioni esistenti preservate
+- **WHEN** un utente `user` oppure un admin apre la home
+- **THEN** badge ruolo, logout e collegamenti admin condizionali restano presenti come prima

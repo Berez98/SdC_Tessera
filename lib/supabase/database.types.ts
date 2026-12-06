@@ -14,26 +14,87 @@ export type Database = {
   }
   public: {
     Tables: {
+      posts: {
+        Row: {
+          author_id: string
+          content: string | null
+          created_at: string
+          id: string
+          image_path: string | null
+          link_description: string | null
+          link_image_url: string | null
+          link_title: string | null
+          link_url: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_id: string
+          content?: string | null
+          created_at?: string
+          id?: string
+          image_path?: string | null
+          link_description?: string | null
+          link_image_url?: string | null
+          link_title?: string | null
+          link_url?: string | null
+          updated_at?: string
+        }
+        Update: {
+          author_id?: string
+          content?: string | null
+          created_at?: string
+          id?: string
+          image_path?: string | null
+          link_description?: string | null
+          link_image_url?: string | null
+          link_title?: string | null
+          link_url?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "posts_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
+          avatar_path: string | null
+          bio: string | null
           created_at: string | null
           display_name: string
           id: string
           role: string
+          theme_color: string
+          updated_at: string
           username: string
         }
+        ComputedFields: never
         Insert: {
+          avatar_path?: string | null
+          bio?: string | null
           created_at?: string | null
           display_name: string
           id: string
           role?: string
+          theme_color?: string
+          updated_at?: string
           username: string
         }
         Update: {
+          avatar_path?: string | null
+          bio?: string | null
           created_at?: string | null
           display_name?: string
           id?: string
           role?: string
+          theme_color?: string
+          updated_at?: string
           username?: string
         }
         Relationships: []
@@ -43,7 +104,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      is_admin: { Args: never; Returns: boolean }
+      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
     }
     Enums: {
       [_ in never]: never

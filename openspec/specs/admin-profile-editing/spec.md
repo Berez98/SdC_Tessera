@@ -1,0 +1,102 @@
+# admin-profile-editing Specification
+
+## Purpose
+
+Permettere agli amministratori di consultare e correggere il profilo di qualsiasi membro, compreso username, ruolo e avatar, senza rischiare di lasciare la community senza amministratori.
+
+## Requirements
+
+### Requirement: Autorizzazione server della modifica di un profilo
+Ogni richiesta di modifica di un profilo da parte dell'admin MUST verificare sul server una sessione autenticata e il ruolo `admin` riletto dal profilo persistente. Dati del form, metadata Auth e visibilità dei link MUST NOT essere fonti di autorizzazione. La pagina di modifica MUST negare l'accesso prima di interrogare il database.
+
+#### Scenario: Invocazione anonima
+- **WHEN** un visitatore senza sessione invoca direttamente l'operazione di modifica
+- **THEN** la richiesta viene negata senza leggere o scrivere profili o file
+
+#### Scenario: Invocazione da un utente `user`
+- **WHEN** un utente `user` invoca l'operazione dichiarando di essere admin nei dati inviati
+- **THEN** la richiesta viene negata e nessun profilo viene modificato
+
+#### Scenario: Ruolo revocato
+- **WHEN** un admin con la pagina già aperta perde il ruolo prima dell'invio
+- **THEN** la nuova verifica server nega l'operazione
+
+#### Scenario: Accesso diretto alla pagina
+- **WHEN** un utente `user` o un anonimo apre `/admin/users/<id>/edit`
+- **THEN** viene reindirizzato senza ricevere dati del profilo
+
+### Requirement: Validazione della modifica amministrativa
+Il sistema MUST validare display name (1-100 caratteri dopo trim), bio (al massimo 300 caratteri), tema (sei valori ammessi), ruolo (`admin` o `user`), username (lowercase alfanumerico o underscore, 3-24 caratteri, unicità con messaggio leggibile) e avatar (percorso che inizia con la cartella dell'utente target). Un username invariato MUST essere accettato anche se fuori dall'intervallo 3-24.
+
+#### Scenario: Dati non validi
+- **WHEN** un admin invia display name vuoto, bio oltre 300 caratteri, tema o ruolo non ammessi, oppure un avatar che non inizia con la cartella dell'utente target
+- **THEN** riceve errori sui campi e nessuna scrittura avviene
+
+#### Scenario: Username non conforme
+- **WHEN** un admin invia un nuovo username con maiuscole, caratteri non ammessi o lunghezza fuori da 3-24 caratteri
+- **THEN** riceve un errore sul campo e nessuna scrittura avviene
+
+#### Scenario: Username invariato fuori intervallo
+- **WHEN** un admin salva un utente il cui username esistente, creato con la regola precedente di 1-32 caratteri, non rispetta 3-24 e viene lasciato invariato
+- **THEN** il salvataggio viene accettato
+
+#### Scenario: Username già utilizzato
+- **WHEN** un admin invia uno username già usato da un altro profilo, anche in caso di richieste concorrenti
+- **THEN** nessun secondo profilo con tale username viene creato e l'admin riceve un messaggio leggibile sul campo
+
+#### Scenario: Utente target inesistente
+- **WHEN** l'id dell'utente target non è un UUID valido oppure non corrisponde a un profilo
+- **THEN** l'operazione fallisce con un errore esplicito e nessuna scrittura avviene
+
+### Requirement: Protezione anti-lockout dell'ultimo admin
+Quando un admin tenta di cambiare il proprio ruolo da `admin` a `user`, il sistema MUST verificare che esista almeno un altro utente `admin`; in sua assenza MUST bloccare l'operazione con un errore esplicito senza modifiche. La modifica del ruolo di altri utenti da parte di un admin MUST restare consentita.
+
+#### Scenario: Unico admin
+- **WHEN** l'unico admin tenta di portare il proprio ruolo a `user`
+- **THEN** l'operazione viene bloccata con un errore esplicito sul campo ruolo e nessun dato del profilo cambia
+
+#### Scenario: Altro admin presente
+- **WHEN** un admin con almeno un altro admin esistente porta il proprio ruolo a `user`
+- **THEN** la modifica viene accettata e l'utente perde l'accesso alle funzioni admin
+
+#### Scenario: Ruolo di un altro utente
+- **WHEN** un admin promuove ad `admin` oppure riporta a `user` un altro utente
+- **THEN** la modifica viene accettata e l'admin che opera mantiene il proprio ruolo
+
+### Requirement: Pagina di modifica amministrativa `/admin/users/[id]/edit`
+La pagina, riservata agli admin, SHALL mostrare un form completo per `display_name`, `username`, `bio`, `theme_color`, `role` e avatar dell'utente selezionato, con selettore del tema e anteprima dell'avatar. Un id inesistente MUST produrre la pagina 404. L'invio riuscito MUST mostrare una conferma; un errore MUST essere mostrato sul campo senza perdere l'input.
+
+#### Scenario: Accesso a un utente esistente
+- **WHEN** un admin apre `/admin/users/<id>/edit` di un profilo esistente
+- **THEN** vede il form precompilato con i dati attuali dell'utente
+
+#### Scenario: Utente inesistente
+- **WHEN** un admin apre `/admin/users/<id>/edit` con un id che non corrisponde a nessun profilo
+- **THEN** riceve la pagina 404
+
+#### Scenario: Cambio di username
+- **WHEN** un admin salva un nuovo username valido per l'utente
+- **THEN** vede una conferma, il profilo è raggiungibile al nuovo `/u/<username>` e il vecchio indirizzo restituisce 404
+
+#### Scenario: Cambio dell'avatar da parte dell'admin
+- **WHEN** un admin carica un nuovo avatar per l'utente selezionato e salva
+- **THEN** il profilo dell'utente mostra il nuovo avatar e il file precedente viene rimosso dal bucket `avatars`
+
+#### Scenario: Errore di salvataggio
+- **WHEN** il salvataggio fallisce per un errore di validazione o del database
+- **THEN** l'admin vede il messaggio sul campo e l'input inserito resta nel form
+
+### Requirement: Collegamenti ai profili nell'elenco utenti admin
+`/admin/users` SHALL mostrare per ogni utente avatar oppure iniziali e un collegamento cliccabile al profilo `/u/[username]`, più un link "Modifica" verso la pagina di modifica dell'utente. Dati, ordinamento, form di creazione e stati di elenco esistenti MUST essere preservati.
+
+#### Scenario: Elenco esistente
+- **WHEN** un admin apre `/admin/users` con profili presenti
+- **THEN** ogni riga mostra avatar oppure iniziali, il collegamento al profilo `/u/<username>` e il link "Modifica" verso `/admin/users/<id>/edit`
+
+#### Scenario: Stati di elenco preservati
+- **WHEN** la lettura dell'elenco riesce senza profili oppure fallisce
+- **THEN** lista vuota ed errore restano distinti come prima e il form di creazione è ancora presente
+
+#### Scenario: Firma degli avatar in batch
+- **WHEN** l'elenco contiene più utenti con avatar
+- **THEN** gli URL degli avatar vengono richiesti in un'unica chiamata per i percorsi distinti
