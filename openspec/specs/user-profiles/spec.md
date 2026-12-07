@@ -7,7 +7,7 @@ Dare a ogni membro un profilo pubblico riconoscibile e personalizzabile (bio, av
 ## Requirements
 
 ### Requirement: Dati estesi del profilo
-`public.profiles` MUST avere `bio` text nullable di al massimo 300 caratteri, `avatar_path` text nullable con un percorso relativo nel bucket Storage, `theme_color` text not null con default `slate` limitato a `slate`, `indigo`, `emerald`, `rose`, `amber`, `violet`, e `updated_at` timestamptz not null con default corrente. Lo schema MUST essere versionato in una migration e rappresentato da tipi TypeScript coerenti.
+`public.profiles` MUST avere `bio` text nullable di al massimo 300 caratteri, `avatar_path` text nullable con un percorso relativo nel bucket Storage, `theme_color` text not null con default `slate` limitato a `slate`, `indigo`, `emerald`, `rose`, `amber`, `violet`, `updated_at` timestamptz not null con default corrente e le preferenze di notifica `notify_new_posts` e `notify_new_polls` boolean not null con default `true`. Lo schema MUST essere versionato in una migration e rappresentato da tipi TypeScript coerenti.
 
 #### Scenario: Profili esistenti dopo la migration
 - **WHEN** la migration viene applicata a profili già esistenti
@@ -24,6 +24,10 @@ Dare a ogni membro un profilo pubblico riconoscibile e personalizzabile (bio, av
 #### Scenario: Percorso avatar non relativo
 - **WHEN** viene salvato un `avatar_path` assoluto, con segmenti `..`, backslash, doppie barre o query string
 - **THEN** il database rifiuta la modifica
+
+#### Scenario: Preferenze di notifica dopo la migration
+- **WHEN** la migration delle notifiche viene applicata a profili già esistenti
+- **THEN** ogni profilo riceve `notify_new_posts = true` e `notify_new_polls = true` e gli altri campi restano invariati
 
 ### Requirement: Identità e data di iscrizione immutabili
 Un trigger `BEFORE UPDATE` su `public.profiles` MUST impedire qualsiasi modifica di `id` e `created_at`, per tutti i chiamanti inclusi i contesti fidati, e MUST impostare `updated_at` alla data corrente a ogni aggiornamento riuscito, ignorando l'eventuale valore inviato dal client.
@@ -151,11 +155,15 @@ Il sistema MUST consentire a un utente autenticato di modificare, soltanto sul p
 - **THEN** la richiesta viene negata prima di qualsiasi lettura o scrittura del profilo
 
 ### Requirement: Pagina delle impostazioni profilo
-`/settings/profile` SHALL presentare un form per display name, bio con contatore dei caratteri su 300, un selettore visuale del tema con sei swatch cliccabili e anteprima immediata, il caricamento o la rimozione dell'avatar con anteprima circolare locale; `username` e `role` MUST essere mostrati in sola lettura. MUST funzionare con tastiera e a 320 CSS pixel senza overflow e mostrare stato di attesa ed esito accessibile.
+`/settings/profile` SHALL presentare in card ordinate e compatibili con Light e Dark mode il form profilo (display name, bio con contatore su 300, sei swatch tema con anteprima, avatar con anteprima circolare, `username` e `role` in sola lettura) e le impostazioni delle notifiche push, senza mostrare alcun box di selezione della modalità chiara/scura dell'app. MUST funzionare da tastiera e a 320 CSS pixel senza overflow con esito accessibile.
 
 #### Scenario: Anteprima immediata del tema
 - **WHEN** l'utente seleziona uno dei sei swatch
 - **THEN** l'anteprima di banner, bordo avatar, badge e pulsante cambia subito, prima del salvataggio
+
+#### Scenario: Assenza del box modalità chiara/scura nelle impostazioni
+- **WHEN** l'utente apre `/settings/profile`
+- **THEN** gestisce profilo e notifiche e non trova alcun selettore `Sistema / Chiaro / Scuro` in pagina
 
 #### Scenario: Contatore della bio
 - **WHEN** l'utente digita la bio
@@ -173,12 +181,16 @@ Il sistema MUST consentire a un utente autenticato di modificare, soltanto sul p
 - **WHEN** un anonimo oppure un autenticato senza profilo apre `/settings/profile`
 - **THEN** il primo viene reindirizzato al login e il secondo vede l'errore distinto con la possibilità di uscire
 
+#### Scenario: Sezione notifiche
+- **WHEN** un utente autenticato apre `/settings/profile`
+- **THEN** sotto il form del profilo vede la sezione "Notifiche" con lo stato del dispositivo, il pulsante di attivazione o disattivazione, il numero di dispositivi collegati, i toggle "Avvisami per nuovi post" e "Avvisami per nuovi sondaggi" e il pulsante "Invia notifica di prova"
+
 ### Requirement: Temi del profilo
-I sei temi (`slate`, `indigo`, `emerald`, `rose`, `amber`, `violet`) MUST essere definiti in una mappa statica e tipizzata che associa a ogni valore le classi di stile complete per gradiente del banner, bordo avatar, badge e pulsante accent, in modo da non essere rimosse in build. Un valore non riconosciuto MUST degradare su `slate` senza errori a runtime.
+I sei temi (`slate`, `indigo`, `emerald`, `rose`, `amber`, `violet`) MUST essere definiti in una mappa statica e tipizzata che associa a ogni valore le classi di stile complete per gradiente del banner, bordo avatar con offset coerente con la superficie, badge e pulsante accent, compatibili con Light e Dark mode e presenti nel CSS generato. Un valore non riconosciuto MUST degradare su `slate` senza errori a runtime.
 
 #### Scenario: Tema applicato
-- **WHEN** un profilo con `theme_color = 'emerald'` viene reso
-- **THEN** banner, bordo avatar, badge e pulsante usano le classi del tema `emerald`
+- **WHEN** un profilo con `theme_color = 'emerald'` viene reso in tema chiaro oppure scuro
+- **THEN** banner, bordo avatar, badge e pulsante usano le classi del tema `emerald` mantenendo contrasto leggibile
 
 #### Scenario: Valore non riconosciuto
 - **WHEN** viene reso un profilo con un `theme_color` non presente nella mappa
@@ -189,11 +201,27 @@ I sei temi (`slate`, `indigo`, `emerald`, `rose`, `amber`, `violet`) MUST essere
 - **THEN** le classi di tutti e sei i temi sono presenti nel CSS generato
 
 ### Requirement: Integrazione in navigazione e feed
-L'header principale SHALL mostrare avatar e nome dell'utente corrente cliccabili verso il proprio `/u/[username]` e un collegamento rapido a `/settings/profile`. Le card del feed MUST mostrare l'avatar dell'autore oppure le sue iniziali, con avatar e nome cliccabili verso `/u/[username]` dell'autore. I dati del feed MUST includere avatar e tema dell'autore per ogni card.
+Su versione web desktop (`md+`), il box nell'header con avatar e nome utente MUST aprire un menu a discesa accessibile che raccoglie profilo, impostazioni, funzioni admin condizionali ed uscita, rimuovendo tali voci sparse dalla barra principale. Su mobile (`< md`), la barra inferiore espone le schede principali e le azioni di profilo/admin; le card del feed MUST mantenere avatar e nome autore cliccabili verso `/u/[username]`.
 
 #### Scenario: Navigazione dall'header
-- **WHEN** un utente autenticato apre una pagina con l'header principale
-- **THEN** avatar e nome portano al proprio `/u/<username>` e il collegamento rapido porta a `/settings/profile`
+- **WHEN** un utente autenticato apre una pagina con la shell principale su desktop
+- **THEN** dal menu a discesa su avatar e nome raggiunge `"Il mio profilo"` (`/u/<username>`) e `"Impostazioni profilo"` (`/settings/profile`)
+
+#### Scenario: Menu a discesa utente per membro standard su desktop
+- **WHEN** un utente con ruolo `user` apre il menu a discesa dal proprio box avatar e nome su desktop
+- **THEN** vede `"Il mio profilo"`, `"Impostazioni profilo"` e `"Esci"`, e non vede le voci di amministrazione
+
+#### Scenario: Menu a discesa utente per amministratore su desktop
+- **WHEN** un utente con ruolo `admin` apre il menu a discesa dal proprio box avatar e nome su desktop
+- **THEN** vede `"Il mio profilo"`, `"Impostazioni profilo"`, le voci admin (`"Gestione utenti"`, `"Gestione sondaggi"`, `"Pulizia post"`) ed `"Esci"`
+
+#### Scenario: Chiusura accessibile del menu a discesa
+- **WHEN** il menu utente è aperto e l'utente preme `Escape`, clicca all'esterno oppure seleziona una voce
+- **THEN** il menu si chiude e alla pressione di `Escape` il focus torna sul pulsante del menu utente
+
+#### Scenario: Navigazione dalla bottom bar mobile
+- **WHEN** un utente autenticato usa l'app su smartphone
+- **THEN** la bottom bar consente di raggiungere direttamente `Post`, `Sondaggi`, il proprio `/u/<username>`, `/settings/profile` e (se admin) le funzioni `Admin`
 
 #### Scenario: Navigazione dalle card
 - **WHEN** il feed mostra una card
@@ -204,5 +232,5 @@ L'header principale SHALL mostrare avatar e nome dell'utente corrente cliccabili
 - **THEN** la card mostra le iniziali e testo, link e foto del post restano disponibili
 
 #### Scenario: Funzioni esistenti preservate
-- **WHEN** un utente `user` oppure un admin apre la home
-- **THEN** badge ruolo, logout e collegamenti admin condizionali restano presenti come prima
+- **WHEN** un utente `user` oppure un admin apre l'applicazione
+- **THEN** badge ruolo, logout e collegamenti admin condizionali restano disponibili secondo il ruolo (nel menu a discesa su desktop e nella barra/drawer su mobile)

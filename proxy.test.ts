@@ -100,6 +100,9 @@ test("matcher excludes public PWA assets and keeps app routes protected", () => 
   for (const excluded of [
     "/sw.js",
     "/manifest.webmanifest",
+    "/favicon.ico",
+    "/icons/logo.png",
+    "/icons/favicon-32.png",
     "/icons/icon-192.png",
     "/apple-touch-icon.png",
   ]) {

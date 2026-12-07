@@ -8,7 +8,6 @@ import {
   ChevronDown,
   Home,
   Settings,
-  Sparkles,
   Trash2,
   User,
   Users,
@@ -68,12 +67,14 @@ export function SiteHeader({ profile, avatarUrl = null }: Props) {
             href="/"
             className="flex min-h-11 items-center gap-2 rounded-xl px-1.5 font-bold tracking-tight text-ink transition-opacity hover:opacity-80"
           >
-            <span
+            <img
+              src="/icons/logo.png"
+              alt=""
               aria-hidden="true"
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-white dark:bg-zinc-100 dark:text-zinc-950"
-            >
-              <Sparkles className="h-4 w-4" />
-            </span>
+              width={36}
+              height={36}
+              className="h-8 w-8 shrink-0 rounded-lg border border-border-subtle bg-white object-contain p-0.5 sm:h-9 sm:w-9"
+            />
             <span className="truncate text-sm sm:text-base">SdC Tessera</span>
           </Link>
 

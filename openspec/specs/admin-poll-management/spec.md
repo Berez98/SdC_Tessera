@@ -45,7 +45,7 @@ La pagina `/admin/polls` MUST negare l'accesso prima di interrogare il database:
 - **THEN** compare un errore esplicito con possibilità di riprovare, non presentato come elenco vuoto
 
 ### Requirement: Azioni rapide sull'elenco
-Per ogni sondaggio l'elenco MUST offrire "Modifica", "Chiudi sondaggio" oppure "Riapri sondaggio" secondo lo stato ed "Elimina" con conferma, usando le stesse regole di autorizzazione e gli stessi esiti della scheda nel feed. Dopo un'azione riuscita la riga MUST riflettere il nuovo stato.
+Per ogni sondaggio l'elenco MUST offrire "Modifica", "Chiudi sondaggio" oppure "Riapri sondaggio" secondo lo stato ed "Elimina" in stile distruttivo con conferma tramite dialogo accessibile `ConfirmDialog`, usando le stesse regole di autorizzazione e gli stessi esiti della scheda nel feed. Dopo un'azione riuscita la riga MUST riflettere il nuovo stato.
 
 #### Scenario: Chiusura dall'elenco
 - **WHEN** l'admin preme "Chiudi sondaggio" su una riga
@@ -60,11 +60,11 @@ Per ogni sondaggio l'elenco MUST offrire "Modifica", "Chiudi sondaggio" oppure "
 - **THEN** la riga mostra i nuovi valori e le opzioni restano invariate
 
 #### Scenario: Eliminazione confermata
-- **WHEN** l'admin conferma l'eliminazione di una riga
+- **WHEN** l'admin conferma l'eliminazione di una riga nel dialogo modale
 - **THEN** il sondaggio viene rimosso dall'elenco insieme alle sue opzioni e ai suoi voti
 
 #### Scenario: Conferma annullata
-- **WHEN** l'admin annulla la conferma di eliminazione
+- **WHEN** l'admin annulla la conferma di eliminazione nel dialogo modale
 - **THEN** la riga resta e nessun dato cambia
 
 #### Scenario: Azione fallita
@@ -72,12 +72,19 @@ Per ogni sondaggio l'elenco MUST offrire "Modifica", "Chiudi sondaggio" oppure "
 - **THEN** l'errore viene mostrato in modo accessibile e la riga resta nello stato precedente
 
 ### Requirement: Collegamento nella navigazione admin
-La navigazione SHALL mostrare agli amministratori un collegamento "Gestione sondaggi" verso `/admin/polls`, conservando i collegamenti admin esistenti. Gli utenti `user` MUST NOT vederlo.
+La shell di navigazione SHALL rendere accessibili agli amministratori "Gestione utenti" (`/admin/users`), "Gestione sondaggi" (`/admin/polls`) e "Pulizia post" (`/admin/cleanup`) sia dal menu desktop sia dalla sezione Admin su mobile, mantenendo la navigazione presente anche dentro le pagine `/admin/*`. Gli utenti `user` MUST NOT vederli.
 
 #### Scenario: Navigazione dell'admin
-- **WHEN** un amministratore apre una pagina con l'header principale
-- **THEN** vede "Gestione sondaggi" verso `/admin/polls` accanto a "Gestione utenti" e "Pulizia post"
+- **WHEN** un amministratore apre la home oppure una pagina admin
+- **THEN** può accedere a "Gestione sondaggi", "Gestione utenti" e "Pulizia post" dalla navigazione principale
 
 #### Scenario: Navigazione di un membro
 - **WHEN** un utente `user` apre la stessa pagina
-- **THEN** nessun collegamento a `/admin/polls` è presente
+- **THEN** nessun collegamento alle rotte `/admin/*` è presente
+
+### Requirement: Coerenza visiva delle pagine amministrative
+Le pagine `/admin/users`, `/admin/users/[id]/edit`, `/admin/polls` e `/admin/cleanup` MUST adottare la shell comune, le card, i filtri segmentati, i badge e il dialogo di conferma `ConfirmDialog` (inclusa la conferma di pulizia massiva in `/admin/cleanup`) compatibili con Light e Dark mode.
+
+#### Scenario: Conferma della pulizia massiva
+- **WHEN** l'amministratore avvia l'eliminazione dell'anteprima in `/admin/cleanup`
+- **THEN** la conferma viene richiesta tramite `ConfirmDialog` in-app con riepilogo di post e file da rimuovere

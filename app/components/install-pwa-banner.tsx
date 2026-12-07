@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Download, Share, Smartphone, X } from "lucide-react";
+import { Download, Share, X } from "lucide-react";
 import { isIosDevice, isStandaloneMode } from "../../lib/push/client.ts";
 
 const DISMISSED_KEY = "sdc:pwa-banner-dismissed";
@@ -106,12 +106,14 @@ export function InstallPwaBanner() {
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 flex-1 items-start gap-3">
-          <span
+          <img
+            src="/icons/icon-192.png"
+            alt=""
             aria-hidden="true"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent"
-          >
-            <Smartphone className="h-5 w-5" />
-          </span>
+            width={40}
+            height={40}
+            className="h-10 w-10 shrink-0 rounded-xl border border-border-subtle bg-white object-contain shadow-xs"
+          />
           <div className="min-w-0 flex-1 space-y-1">
             <p className="font-semibold text-ink">Installa SdC Tessera</p>
             {ios ? (

@@ -352,11 +352,11 @@ Il composer del sondaggio SHALL raccogliere domanda, descrizione opzionale, elen
 - **THEN** viene inviata una sola richiesta
 
 ### Requirement: Scheda del sondaggio nel feed
-Ogni sondaggio nel feed SHALL essere reso da una scheda con avatar e nome dell'autore collegati al suo profilo, data relativa di creazione, badge di stato ("Aperto" con la scadenza relativa oppure "Chiuso"), badge "Scelta multipla" se attivo, domanda e descrizione.
+Ogni sondaggio nel feed SHALL essere reso da una scheda con la stessa struttura visiva di testata dei post (avatar e nome dell'autore collegati al profilo, `@username`, data relativa di creazione e menu azioni in alto a destra se autorizzato), badge di stato ("Aperto" con scadenza relativa oppure "Chiuso"), badge "Scelta multipla" se attivo, domanda e descrizione.
 
 #### Scenario: Sondaggio aperto con scadenza
 - **WHEN** un membro visualizza un sondaggio aperto con scelta multipla e scadenza futura
-- **THEN** la scheda mostra i badge "Aperto" con la scadenza relativa e "Scelta multipla"
+- **THEN** la scheda mostra l'intestazione uniforme ai post, i badge "Aperto" con la scadenza relativa e "Scelta multipla"
 
 #### Scenario: Sondaggio chiuso
 - **WHEN** un membro visualizza un sondaggio chiuso manualmente o scaduto
@@ -371,11 +371,11 @@ Ogni sondaggio nel feed SHALL essere reso da una scheda con avatar e nome dell'a
 - **THEN** il testo viene reso come testo, gli a capo delle descrizioni restano visibili e non c'è overflow orizzontale a 320 CSS pixel
 
 ### Requirement: Votazione dalla scheda
-Su un sondaggio aperto le opzioni MUST essere selezionabili: a scelta singola la selezione registra subito il voto e permette di cambiarlo oppure di deselezionarlo ritirandolo; a scelta multipla la selezione è temporanea fino al pulsante "Salva voto". Su un sondaggio chiuso le opzioni MUST essere solo visualizzate.
+Su un sondaggio aperto le opzioni MUST essere selezionabili con chiara distinzione visiva dello stato selezionato (bordo/sfondo evidenziato e indicatore grafico oltre ad `aria-pressed`): a scelta singola la selezione registra subito il voto e permette di cambiarlo oppure di deselezionarlo ritirandolo; a scelta multipla la selezione è temporanea fino al pulsante "Salva voto". Su un sondaggio chiuso le opzioni MUST essere solo visualizzate.
 
 #### Scenario: Scelta singola immediata
 - **WHEN** il membro seleziona un'opzione di un sondaggio aperto a scelta singola
-- **THEN** il voto viene registrato subito e la scheda mostra la selezione e i risultati aggiornati
+- **THEN** il voto viene registrato subito e la scheda evidenzia visivamente l'opzione selezionata e aggiorna i risultati
 
 #### Scenario: Cambio e ritiro nella scelta singola
 - **WHEN** il membro seleziona un'altra opzione oppure l'opzione già votata
@@ -421,7 +421,7 @@ Per ogni opzione la scheda MUST mostrare barra percentuale e numero di voti, con
 - **THEN** ogni opzione mostra zero voti e nessun dettaglio votanti espandibile
 
 ### Requirement: Azioni sulla scheda
-La scheda MUST mostrare il menu azioni solo ad autore e amministratore, con Modifica (form inline per domanda, descrizione e scadenza), "Chiudi sondaggio" oppure "Riapri sondaggio" secondo lo stato ed Elimina con conferma. Un altro membro MUST NOT vedere azioni di mutazione.
+La scheda MUST mostrare il menu azioni in testata solo ad autore e amministratore, con Modifica (form inline per domanda, descrizione e scadenza), "Chiudi sondaggio" oppure "Riapri sondaggio" secondo lo stato ed Elimina in stile distruttivo con conferma tramite dialogo accessibile `ConfirmDialog`. Un altro membro MUST NOT vedere azioni di mutazione.
 
 #### Scenario: Menu secondo i ruoli
 - **WHEN** autore, altro membro e admin visualizzano la stessa scheda
@@ -436,7 +436,7 @@ La scheda MUST mostrare il menu azioni solo ad autore e amministratore, con Modi
 - **THEN** il badge e le opzioni seguono il nuovo stato e i voti restano
 
 #### Scenario: Eliminazione con conferma
-- **WHEN** l'autore sceglie Elimina e conferma
+- **WHEN** l'autore sceglie Elimina e conferma nel dialogo modale
 - **THEN** la scheda sparisce dal feed con un messaggio di conferma
 
 #### Scenario: Errore operativo
