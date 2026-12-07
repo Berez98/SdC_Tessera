@@ -2,70 +2,74 @@ import "server-only";
 
 import type { ActionFailure } from "../auth/types.ts";
 import type { PostActionFailure } from "./action-types.ts";
+import {
+  isUuid,
+  parseFeedCursor,
+  parseFeedFilter,
+  type FeedAuthor,
+  type FeedCursor,
+  type FeedFilter,
+} from "./types.ts";
 import { getCurrentProfile } from "../auth/session.ts";
 import { createClient } from "../supabase/server.ts";
 import { signPaths } from "../supabase/signed-urls.ts";
 import type { Tables } from "../supabase/database.types";
+import {
+  POLL_SELECT,
+  loadPollDetails,
+  pollAvatarPaths,
+  withSignedAvatars,
+} from "../polls/queries.ts";
+import type { FeedPoll } from "../polls/types.ts";
 
-export type FeedCursor = {
-  createdAt: string;
-  id: string;
-};
-
-export type FeedAuthor = Pick<
-  Tables<"profiles">,
-  "username" | "display_name" | "avatar_path" | "theme_color"
-> & {
-  avatarUrl: string | null;
-};
+export type {
+  FeedAuthor,
+  FeedCursor,
+  FeedFilter,
+} from "./types.ts";
+export {
+  isUuid,
+  parseFeedCursor,
+  parseFeedFilter,
+} from "./types.ts";
 
 export type FeedPost = Tables<"posts"> & {
+  itemType: "post";
   author: FeedAuthor;
   imageUrl: string | null;
   imageError: boolean;
 };
 
+export type FeedItem = FeedPost | FeedPoll;
+
 export type FeedPage = {
-  posts: FeedPost[];
+  items: FeedItem[];
   nextCursor: FeedCursor | null;
 };
 
 export type FeedPageOptions = {
   authorId?: unknown;
+  filter?: unknown;
 };
 
 export type FeedPageResult = { ok: true; data: FeedPage } | PostActionFailure;
 
 const PAGE_SIZE = 20;
 const SIGNED_URL_SECONDS = 60 * 60;
-const TIMESTAMP_PATTERN =
-  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/;
-const UUID_PATTERN =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const FEED_ROW_SELECT = "item_type, item_id, created_at";
 
 export const FEED_POST_SELECT =
   "id, author_id, content, link_url, link_title, link_description, link_image_url, image_path, created_at, updated_at, author:profiles!posts_author_id_fkey(username, display_name, avatar_path, theme_color)";
 
-export function isUuid(value: unknown): value is string {
-  return typeof value === "string" && UUID_PATTERN.test(value);
-}
+type FeedPageRow = {
+  item_type: "post" | "poll";
+  item_id: string;
+  created_at: string;
+};
 
-export function parseFeedCursor(value: unknown): FeedCursor | null | false {
-  if (value === undefined || value === null) return null;
-  if (typeof value !== "object" || Array.isArray(value)) return false;
-  if (!("createdAt" in value) || !("id" in value)) return false;
-  const { createdAt, id } = value;
-  if (
-    typeof createdAt !== "string"
-    || !TIMESTAMP_PATTERN.test(createdAt)
-    || !Number.isFinite(Date.parse(createdAt))
-    || typeof id !== "string"
-    || !UUID_PATTERN.test(id)
-  ) {
-    return false;
-  }
-  return { createdAt, id };
-}
+type FeedAuthorInput = Omit<FeedAuthor, "avatarUrl">;
+type PostRowWithAuthor = Tables<"posts"> & { author: FeedAuthorInput };
+type PollRowWithAuthor = Tables<"polls"> & { author: FeedAuthorInput };
 
 function failureFromProfile(result: ActionFailure): PostActionFailure {
   const code = result.code === "profile_missing"
@@ -92,28 +96,29 @@ export async function getFeedPage(
   if (cursor === false) {
     return { ok: false, code: "validation", message: "Il cursore del feed non e valido." };
   }
+  const filter = parseFeedFilter(options.filter);
   const authorId = options.authorId ?? null;
   if (authorId !== null && !isUuid(authorId)) {
     return { ok: false, code: "validation", message: "L'autore richiesto non e valido." };
   }
+  const effectiveFilter: FeedFilter = authorId !== null ? "post" : filter;
 
   const authorization = await getCurrentProfile();
   if (!authorization.ok) return failureFromProfile(authorization);
 
   const client = await createClient();
   let query = client
-    .from("posts")
-    .select(FEED_POST_SELECT)
+    .from("feed_items")
+    .select(FEED_ROW_SELECT)
     .order("created_at", { ascending: false })
-    .order("id", { ascending: false })
+    .order("item_id", { ascending: false })
     .limit(PAGE_SIZE + 1);
-
-  if (authorId !== null) {
-    query = query.eq("author_id", authorId);
-  }
+  if (effectiveFilter === "post") query = query.eq("item_type", "post");
+  if (effectiveFilter === "poll") query = query.eq("item_type", "poll");
+  if (authorId !== null) query = query.eq("author_id", authorId);
   if (cursor) {
     query = query.or(
-      `created_at.lt.${cursor.createdAt},and(created_at.eq.${cursor.createdAt},id.lt.${cursor.id})`,
+      `created_at.lt.${cursor.createdAt},and(created_at.eq.${cursor.createdAt},item_id.lt.${cursor.id})`,
     );
   }
 
@@ -128,9 +133,41 @@ export async function getFeedPage(
   }
 
   const hasMore = data.length > PAGE_SIZE;
-  const pageRows = data.slice(0, PAGE_SIZE);
-  if (pageRows.some((post) => !post.author)) {
-    console.error("Feed row is missing its author relation");
+  const pageRows: FeedPageRow[] = [];
+  for (const row of data.slice(0, PAGE_SIZE)) {
+    if (row.item_id === null || row.created_at === null) continue;
+    if (row.item_type !== "post" && row.item_type !== "poll") continue;
+    pageRows.push({
+      item_type: row.item_type,
+      item_id: row.item_id,
+      created_at: row.created_at,
+    });
+  }
+
+  const postIds = pageRows
+    .filter((row) => row.item_type === "post")
+    .map((row) => row.item_id);
+  const pollIds = pageRows
+    .filter((row) => row.item_type === "poll")
+    .map((row) => row.item_id);
+
+  const [postsResult, pollsResult] = await Promise.all([
+    postIds.length > 0
+      ? client.from("posts").select(FEED_POST_SELECT)
+        .in("id", postIds)
+        .returns<PostRowWithAuthor[]>()
+      : Promise.resolve({ data: [] as PostRowWithAuthor[], error: null }),
+    pollIds.length > 0
+      ? client.from("polls").select(POLL_SELECT)
+        .in("id", pollIds)
+        .returns<PollRowWithAuthor[]>()
+      : Promise.resolve({ data: [] as PollRowWithAuthor[], error: null }),
+  ]);
+  if (postsResult.error || pollsResult.error || !postsResult.data || !pollsResult.data) {
+    console.error("Feed details query failed", {
+      posts: postsResult.error?.code ?? null,
+      polls: pollsResult.error?.code ?? null,
+    });
     return {
       ok: false,
       code: "database",
@@ -138,36 +175,61 @@ export async function getFeedPage(
     };
   }
 
+  const postRows: PostRowWithAuthor[] = [];
+  for (const post of postsResult.data) {
+    if (post.author) postRows.push(post);
+  }
+  const pollRows: PollRowWithAuthor[] = [];
+  for (const poll of pollsResult.data) {
+    if (poll.author) pollRows.push(poll);
+  }
+
+  const details = await loadPollDetails(client, pollRows, authorization.user.id);
+  if (!details.ok) return details;
+
   const imagePaths = [...new Set(
-    pageRows.flatMap((post) => post.image_path ? [post.image_path] : []),
+    postRows.flatMap((post) => post.image_path ? [post.image_path] : []),
   )];
-  const avatarPaths = [...new Set(
-    pageRows.flatMap((post) => post.author?.avatar_path ? [post.author.avatar_path] : []),
-  )];
+  const avatarPaths = [...new Set([
+    ...postRows.flatMap((post) => post.author?.avatar_path ? [post.author.avatar_path] : []),
+    ...pollAvatarPaths(details.data),
+  ])];
   const [images, avatars] = await Promise.all([
     signPaths(client, "post-images", imagePaths, SIGNED_URL_SECONDS),
     signPaths(client, "avatars", avatarPaths, SIGNED_URL_SECONDS),
   ]);
 
-  const posts: FeedPost[] = pageRows.map((post) => {
-    const author = post.author!;
-    return {
+  const postsById = new Map(postRows.map((post) => {
+    const author = post.author;
+    return [post.id, {
       ...post,
+      itemType: "post" as const,
       author: {
         ...author,
         avatarUrl: author.avatar_path ? avatars.urls.get(author.avatar_path) ?? null : null,
       },
       imageUrl: post.image_path ? images.urls.get(post.image_path) ?? null : null,
       imageError: post.image_path ? images.failed.has(post.image_path) : false,
-    };
-  });
-  const lastPost = posts.at(-1);
+    }];
+  }));
+  const pollsById = new Map(
+    withSignedAvatars(details.data, avatars).map((poll) => [poll.id, poll]),
+  );
+
+  const items: FeedItem[] = [];
+  for (const row of pageRows) {
+    const item = row.item_type === "post"
+      ? postsById.get(row.item_id)
+      : pollsById.get(row.item_id);
+    if (item) items.push(item);
+  }
+  const lastRow = pageRows.at(-1);
   return {
     ok: true,
     data: {
-      posts,
-      nextCursor: hasMore && lastPost
-        ? { createdAt: lastPost.created_at, id: lastPost.id }
+      items,
+      nextCursor: hasMore && lastRow
+        ? { createdAt: lastRow.created_at, id: lastRow.item_id }
         : null,
     },
   };

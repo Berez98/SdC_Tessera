@@ -29,6 +29,7 @@ export function SiteHeader({ profile, avatarUrl = null }: Props) {
         {profile.role === "admin" && (
           <>
             <Link className="link w-full" href="/admin/users">Gestione utenti</Link>
+            <Link className="link w-full" href="/admin/polls">Gestione sondaggi</Link>
             <Link className="link w-full" href="/admin/cleanup">Pulizia post</Link>
           </>
         )}

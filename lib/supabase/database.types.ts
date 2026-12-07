@@ -14,6 +14,118 @@ export type Database = {
   }
   public: {
     Tables: {
+      poll_options: {
+        Row: {
+          id: string
+          label: string
+          poll_id: string
+          position: number
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          label: string
+          poll_id: string
+          position: number
+        }
+        Update: {
+          id?: string
+          label?: string
+          poll_id?: string
+          position?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "poll_options_poll_id_fkey"
+            columns: ["poll_id"]
+            isOneToOne: false
+            referencedRelation: "polls"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      poll_votes: {
+        Row: {
+          created_at: string
+          option_id: string
+          poll_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          option_id: string
+          poll_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          option_id?: string
+          poll_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "poll_votes_option_poll_fkey"
+            columns: ["option_id", "poll_id"]
+            isOneToOne: false
+            referencedRelation: "poll_options"
+            referencedColumns: ["id", "poll_id"]
+          },
+          {
+            foreignKeyName: "poll_votes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      polls: {
+        Row: {
+          allow_multiple: boolean
+          author_id: string
+          closed_at: string | null
+          closes_at: string | null
+          created_at: string
+          description: string | null
+          id: string
+          question: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          allow_multiple?: boolean
+          author_id: string
+          closed_at?: string | null
+          closes_at?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          question: string
+          updated_at?: string
+        }
+        Update: {
+          allow_multiple?: boolean
+          author_id?: string
+          closed_at?: string | null
+          closes_at?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          question?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "polls_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       posts: {
         Row: {
           author_id: string
@@ -101,10 +213,33 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      feed_items: {
+        Row: {
+          author_id: string | null
+          created_at: string | null
+          item_id: string | null
+          item_type: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
     }
     Functions: {
+      create_poll_with_options: {
+        Args: {
+          p_allow_multiple: boolean
+          p_closes_at: string
+          p_description: string
+          p_options: string[]
+          p_question: string
+        }
+        Returns: string
+      }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      set_poll_votes: {
+        Args: { p_option_ids: string[]; p_poll_id: string }
+        Returns: number
+      }
     }
     Enums: {
       [_ in never]: never

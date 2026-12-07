@@ -1,10 +1,11 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import Link from "next/link.js";
 import { deletePost, updatePost } from "../actions/posts.ts";
 import type { PostDeletionResult } from "../../lib/feed/action-types.ts";
 import type { FeedPost } from "../../lib/feed/queries.ts";
+import { formatRelativeDate } from "../../lib/relative-date.ts";
 import { Avatar } from "./avatar.tsx";
 
 type Props = {
@@ -32,37 +33,6 @@ function safeHttpUrl(value: string | null): string | null {
   } catch {
     return null;
   }
-}
-
-function formatRelativeDate(value: string): { relative: string; absolute: string } {
-  const timestamp = Date.parse(value);
-  if (!Number.isFinite(timestamp)) return { relative: "Data non disponibile", absolute: "" };
-  const seconds = Math.round((timestamp - Date.now()) / 1000);
-  const absolute = new Intl.DateTimeFormat("it-IT", {
-    dateStyle: "long",
-    timeStyle: "short",
-  }).format(timestamp);
-  const units: Array<[number, Intl.RelativeTimeFormatUnit]> = [
-    [60, "second"],
-    [60, "minute"],
-    [24, "hour"],
-    [7, "day"],
-    [4.35, "week"],
-    [12, "month"],
-    [Number.POSITIVE_INFINITY, "year"],
-  ];
-  let amount = seconds;
-  for (const [step, unit] of units) {
-    if (Math.abs(amount) < step) {
-      return {
-        relative: new Intl.RelativeTimeFormat("it-IT", { numeric: "auto" })
-          .format(Math.round(amount), unit),
-        absolute,
-      };
-    }
-    amount /= step;
-  }
-  return { relative: absolute, absolute };
 }
 
 export function PostCard({

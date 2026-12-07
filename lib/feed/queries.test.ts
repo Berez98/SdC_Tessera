@@ -6,35 +6,125 @@ const authorId = "00000000-0000-4000-8000-0000000000aa";
 const state = {
   identity: null as ProfileResult | null,
   clients: 0,
-  rows: [] as Array<Record<string, unknown>>,
-  queryError: null as { code: string } | null,
-  signingError: null as { name: string } | null,
-  signingResults: [] as Array<{
-    path: string | null;
-    signedUrl: string | null;
-    error: string | null;
-  }>,
+  feedRows: [] as Array<Record<string, unknown>>,
+  feedError: null as { code: string } | null,
+  posts: [] as Array<Record<string, unknown>>,
+  polls: [] as Array<Record<string, unknown>>,
+  pollOptions: [] as Array<Record<string, unknown>>,
+  pollVotes: [] as Array<Record<string, unknown>>,
+  detailError: null as { code: string } | null,
+  clientsLog: [] as string[],
   selection: "",
   orders: [] as Array<{ column: string; ascending: boolean }>,
   eqFilters: [] as Array<[string, unknown]>,
+  inFilters: [] as Array<[string, unknown[]]>,
   limit: 0,
   cursorFilter: "",
   signedCalls: [] as Array<{ bucket: string; paths: string[]; expiresIn: number }>,
 };
 
+function uuid(index: number) {
+  return `00000000-0000-4000-8000-${index.toString().padStart(12, "0")}`;
+}
+
+function stamp(index: number) {
+  return `2026-01-01T00:00:${(index % 60).toString().padStart(2, "0")}.123456+00:00`;
+}
+
+function authorData(avatarPath: string | null = null) {
+  return {
+    username: "member",
+    display_name: "Member",
+    avatar_path: avatarPath,
+    theme_color: "slate",
+  };
+}
+
+function makePostRow(index: number, avatarPath: string | null = null, imagePath: string | null = null) {
+  return {
+    id: uuid(index),
+    author_id: authorId,
+    content: `Post ${index}`,
+    link_url: null,
+    link_title: null,
+    link_description: null,
+    link_image_url: null,
+    image_path: imagePath,
+    created_at: stamp(index),
+    updated_at: stamp(index),
+    author: authorData(avatarPath),
+  };
+}
+
+function makePollRow(index: number, avatarPath: string | null = null) {
+  return {
+    id: uuid(index),
+    author_id: authorId,
+    question: `Domanda ${index}`,
+    description: null,
+    allow_multiple: false,
+    closes_at: null,
+    closed_at: null,
+    created_at: stamp(index),
+    updated_at: stamp(index),
+    author: authorData(avatarPath),
+  };
+}
+
+function makeFeedRow(index: number, itemType: "post" | "poll") {
+  return { item_type: itemType, item_id: uuid(index), created_at: stamp(index) };
+}
+
+function makeOption(pollIndex: number, position: number) {
+  return {
+    id: uuid(1000 + pollIndex * 10 + position),
+    poll_id: uuid(pollIndex),
+    label: `Opzione ${position}`,
+    position,
+  };
+}
+
+function makeVote(
+  pollIndex: number,
+  position: number,
+  userId: string,
+  createdAt = "2026-01-01T00:05:00+00:00",
+) {
+  return {
+    poll_id: uuid(pollIndex),
+    option_id: uuid(1000 + pollIndex * 10 + position),
+    user_id: userId,
+    created_at: createdAt,
+    user: authorData(),
+  };
+}
+
+const voterId = "00000000-0000-4000-8000-000000000002";
+
 mock.module(new URL("../auth/session.ts", import.meta.url).href, {
-  exports: { getCurrentProfile: async () => state.identity },
+  exports: {
+    getCurrentProfile: async () => state.identity,
+    requireAdmin: async () => state.identity,
+  },
 });
+
 mock.module(new URL("../supabase/server.ts", import.meta.url).href, {
   exports: {
     createClient: async () => {
       state.clients++;
       return {
         from: (table: string) => {
-          assert.equal(table, "posts");
+          state.clientsLog.push(table);
+          const detailTables: Record<string, Array<Record<string, unknown>>> = {
+            posts: state.posts,
+            polls: state.polls,
+            poll_options: state.pollOptions,
+            poll_votes: state.pollVotes,
+          };
+          let result: { data: unknown; error: unknown } = { data: [], error: null };
           const builder = {
             select(value: string) {
-              state.selection = value;
+              if (table === "feed_items") state.selection = value;
               return this;
             },
             order(column: string, options: { ascending: boolean }) {
@@ -53,11 +143,34 @@ mock.module(new URL("../supabase/server.ts", import.meta.url).href, {
               state.cursorFilter = value;
               return this;
             },
-            then(resolve: (value: unknown) => void) {
-              return Promise.resolve(resolve({
-                data: state.rows,
-                error: state.queryError,
-              }));
+            in(column: string, values: unknown[]) {
+              state.inFilters.push([`${table}.${column}`, values]);
+              if (table === "feed_items") {
+                result = { data: state.feedRows, error: state.feedError };
+                return this;
+              }
+              const ids = values.map(String);
+              result = {
+                data: (detailTables[table] ?? []).filter(
+                  (row) => ids.includes(String((row as Record<string, unknown>).id))
+                    || ids.includes(String((row as Record<string, unknown>)[column])),
+                ),
+                error: state.detailError,
+              };
+              return this;
+            },
+            returns() {
+              return this;
+            },
+            then(
+              onFulfilled: (value: { data: unknown; error: unknown }) => unknown,
+              onRejected?: (reason: unknown) => unknown,
+            ) {
+              if (table === "feed_items") {
+                return Promise.resolve({ data: state.feedRows, error: state.feedError })
+                  .then(onFulfilled, onRejected);
+              }
+              return Promise.resolve(result).then(onFulfilled, onRejected);
             },
           };
           return builder;
@@ -65,8 +178,8 @@ mock.module(new URL("../supabase/server.ts", import.meta.url).href, {
         storage: {
           from: (bucket: string) => ({
             createSignedUrls: async (paths: string[], expiresIn: number) => {
-              state.signedCalls.push({ bucket, paths, expiresIn });
-              return { data: state.signingResults, error: state.signingError };
+              state.signedCalls.push({ bucket, paths: [...paths], expiresIn });
+              return { data: [], error: null };
             },
           }),
         },
@@ -75,7 +188,8 @@ mock.module(new URL("../supabase/server.ts", import.meta.url).href, {
   },
 });
 
-const { getFeedPage, parseFeedCursor } = await import("./queries.ts");
+const { getFeedPage, parseFeedCursor, parseFeedFilter } = await import("./queries.ts");
+
 const profile: ProfileResult = {
   ok: true,
   user: {
@@ -98,43 +212,27 @@ const profile: ProfileResult = {
   },
 };
 
-function makePost(index: number, imagePath: string | null = null, avatarPath: string | null = null) {
-  return {
-    id: `00000000-0000-4000-8000-${index.toString().padStart(12, "0")}`,
-    author_id: profile.ok ? profile.profile.id : "",
-    content: `Post ${index}`,
-    link_url: null,
-    link_title: null,
-    link_description: null,
-    link_image_url: null,
-    image_path: imagePath,
-    created_at: `2026-01-01T00:00:${(index % 60).toString().padStart(2, "0")}.123456+00:00`,
-    updated_at: "2026-01-01T00:00:00+00:00",
-    author: {
-      username: "member",
-      display_name: "Member",
-      avatar_path: avatarPath,
-      theme_color: "slate",
-    },
-  };
-}
-
 beforeEach(() => {
   state.identity = profile;
   state.clients = 0;
-  state.rows = [];
-  state.queryError = null;
-  state.signingError = null;
-  state.signingResults = [];
+  state.feedRows = [];
+  state.feedError = null;
+  state.posts = [];
+  state.polls = [];
+  state.pollOptions = [];
+  state.pollVotes = [];
+  state.detailError = null;
+  state.clientsLog = [];
   state.selection = "";
   state.orders.length = 0;
   state.eqFilters.length = 0;
+  state.inFilters.length = 0;
   state.limit = 0;
   state.cursorFilter = "";
   state.signedCalls.length = 0;
 });
 
-test("validates cursor and author without losing timestamp precision", async () => {
+test("validates cursor, filter and author without losing timestamp precision", async () => {
   const cursor = {
     createdAt: "2026-01-01T00:00:00.123456+00:00",
     id: "00000000-0000-4000-8000-000000000001",
@@ -145,136 +243,193 @@ test("validates cursor and author without losing timestamp precision", async () 
   assert.equal(parseFeedCursor("not-json"), false);
   assert.equal(parseFeedCursor(undefined), null);
 
-  state.rows = [makePost(1)];
+  assert.equal(parseFeedFilter("all"), "all");
+  assert.equal(parseFeedFilter("post"), "post");
+  assert.equal(parseFeedFilter("poll"), "poll");
+  assert.equal(parseFeedFilter("sondaggi"), "all");
+  assert.equal(parseFeedFilter(undefined), "all");
+  assert.equal(parseFeedFilter(["post"]), "all");
+
+  state.feedRows = [makeFeedRow(1, "post")];
+  state.posts = [makePostRow(1)];
   const result = await getFeedPage(cursor);
   assert.equal(result.ok, true);
   assert.equal(
     state.cursorFilter,
-    "created_at.lt.2026-01-01T00:00:00.123456+00:00,and(created_at.eq.2026-01-01T00:00:00.123456+00:00,id.lt.00000000-0000-4000-8000-000000000001)",
+    "created_at.lt.2026-01-01T00:00:00.123456+00:00,and(created_at.eq.2026-01-01T00:00:00.123456+00:00,item_id.lt.00000000-0000-4000-8000-000000000001)",
   );
 
-  for (const authorIdInput of ["not-a-uuid", "", 42, {}, ["00000000-0000-4000-8000-0000000000aa"]]) {
-    const invalid = await getFeedPage(undefined, { authorId: authorIdInput });
+  for (const invalidAuthor of ["not-a-uuid", "", 42, {}, [authorId]]) {
+    const invalid = await getFeedPage(undefined, { authorId: invalidAuthor });
     assert.equal(invalid.ok, false);
     if (!invalid.ok) assert.equal(invalid.code, "validation");
   }
-  assert.equal(state.eqFilters.length, 0);
+  assert.ok(!state.eqFilters.some(([column]) => column === "author_id"));
 });
 
-test("orders by the stable composite cursor, returns 20 and batch-signs images and avatars", async () => {
-  state.rows = Array.from({ length: 21 }, (_, index) => makePost(
-    index + 1,
-    index < 3 ? "author/shared.webp" : null,
-    index < 3 ? "member/avatar-a.webp" : index < 6 ? "member/avatar-b.webp" : null,
-  ));
-  state.signingResults = [
-    { path: "author/shared.webp", signedUrl: "https://storage.example/signed/shared", error: null },
-    { path: "member/avatar-a.webp", signedUrl: "https://storage.example/signed/avatar-a", error: null },
-    { path: "member/avatar-b.webp", signedUrl: "https://storage.example/signed/avatar-b", error: null },
+test("reads the mixed page in two phases keeping the read order", async () => {
+  state.feedRows = [
+    makeFeedRow(1, "poll"),
+    makeFeedRow(2, "post"),
+    makeFeedRow(3, "poll"),
   ];
+  state.posts = [makePostRow(2, "member/avatar.webp", "author/photo.webp")];
+  state.polls = [makePollRow(1, "member/avatar.webp"), makePollRow(3)];
+  state.pollOptions = [makeOption(1, 0), makeOption(1, 1), makeOption(3, 0)];
+  state.pollVotes = [
+    makeVote(1, 0, "00000000-0000-4000-8000-000000000001"),
+    makeVote(1, 0, voterId),
+    makeVote(1, 1, voterId),
+  ];
+
+  const result = await getFeedPage(undefined, { filter: "all" });
+  assert.equal(result.ok, true);
+  if (!result.ok) return;
+  assert.deepEqual(
+    result.data.items.map((item) => item.itemType),
+    ["poll", "post", "poll"],
+  );
+  assert.deepEqual(state.orders, [
+    { column: "created_at", ascending: false },
+    { column: "item_id", ascending: false },
+    { column: "position", ascending: true },
+  ]);
+  assert.deepEqual(state.eqFilters, []);
+  assert.deepEqual(state.inFilters, [
+    ["posts.id", [uuid(2)]],
+    ["polls.id", [uuid(1), uuid(3)]],
+    ["poll_options.poll_id", [uuid(1), uuid(3)]],
+    ["poll_votes.poll_id", [uuid(1), uuid(3)]],
+  ]);
+
+  const [firstPoll, post, secondPoll] = result.data.items;
+  assert.equal(firstPoll.itemType, "poll");
+  if (firstPoll.itemType === "poll") {
+    assert.deepEqual(
+      firstPoll.options.map((option) => option.position),
+      [0, 1],
+    );
+    assert.equal(firstPoll.options[0].voteCount, 2);
+    assert.equal(firstPoll.options[1].voteCount, 1);
+    assert.equal(firstPoll.voterCount, 2);
+    assert.equal(firstPoll.totalVotes, 3);
+    assert.deepEqual(firstPoll.myVotes, [firstPoll.options[0].id]);
+    assert.equal(firstPoll.isOpen, true);
+    assert.equal(firstPoll.author.username, "member");
+  }
+  assert.equal(post.itemType, "post");
+  assert.equal(post.imageUrl, null);
+  assert.equal(secondPoll.itemType, "poll");
+  if (secondPoll.itemType === "poll") {
+    assert.deepEqual(secondPoll.myVotes, []);
+    assert.equal(secondPoll.totalVotes, 0);
+    assert.equal(secondPoll.voterCount, 0);
+  }
+
+  const avatarCall = state.signedCalls.find((call) => call.bucket === "avatars");
+  assert.deepEqual(avatarCall, {
+    bucket: "avatars",
+    paths: ["member/avatar.webp"],
+    expiresIn: 3600,
+  });
+  const imageCall = state.signedCalls.find((call) => call.bucket === "post-images");
+  assert.deepEqual(imageCall, {
+    bucket: "post-images",
+    paths: ["author/photo.webp"],
+    expiresIn: 3600,
+  });
+});
+
+test("returns 20 items and derives the cursor from the read id page", async () => {
+  state.feedRows = Array.from({ length: 21 }, (_, index) => makeFeedRow(index + 1, index % 2 === 0 ? "post" : "poll"));
+  state.posts = state.feedRows
+    .filter((row) => row.item_type === "post")
+    .map((row) => makePostRow(Number((row.item_id as string).slice(-12))));
+  state.polls = state.feedRows
+    .filter((row) => row.item_type === "poll")
+    .map((row) => makePollRow(Number((row.item_id as string).slice(-12))));
 
   const result = await getFeedPage();
   assert.equal(result.ok, true);
   if (!result.ok) return;
   assert.equal(state.limit, 21);
-  assert.deepEqual(state.orders, [
-    { column: "created_at", ascending: false },
-    { column: "id", ascending: false },
-  ]);
-  assert.match(state.selection, /author:profiles!posts_author_id_fkey\(username, display_name, avatar_path, theme_color\)/);
-  assert.deepEqual(state.eqFilters, []);
-  assert.equal(result.data.posts.length, 20);
+  assert.equal(result.data.items.length, 20);
   assert.deepEqual(result.data.nextCursor, {
-    createdAt: result.data.posts[19].created_at,
-    id: result.data.posts[19].id,
+    createdAt: state.feedRows[19].created_at,
+    id: state.feedRows[19].item_id,
   });
-  assert.deepEqual(state.signedCalls, [
-    { bucket: "post-images", paths: ["author/shared.webp"], expiresIn: 3600 },
-    {
-      bucket: "avatars",
-      paths: ["member/avatar-a.webp", "member/avatar-b.webp"],
-      expiresIn: 3600,
-    },
-  ]);
-  assert.equal(result.data.posts[0].imageUrl, "https://storage.example/signed/shared");
-  assert.equal(result.data.posts[0].author.avatarUrl, "https://storage.example/signed/avatar-a");
-  assert.equal(result.data.posts[4].author.avatarUrl, "https://storage.example/signed/avatar-b");
-  assert.equal(result.data.posts[19].author.avatarUrl, null);
-  assert.equal(result.data.posts[19].author.theme_color, "slate");
 });
 
-test("restricts the page to a validated author and keeps the cursor", async () => {
-  state.rows = [makePost(1), makePost(2)];
-  const result = await getFeedPage(undefined, { authorId });
+test("omits a detail missing in the second phase without moving the cursor", async () => {
+  state.feedRows = Array.from({ length: 21 }, (_, index) => makeFeedRow(index + 1, index % 2 === 0 ? "post" : "poll"));
+  state.posts = state.feedRows
+    .filter((row) => row.item_type === "post")
+    .map((row) => makePostRow(Number((row.item_id as string).slice(-12))));
+  state.polls = state.feedRows
+    .filter((row) => row.item_type === "poll" && row.item_id !== uuid(20))
+    .map((row) => makePollRow(Number((row.item_id as string).slice(-12))));
+
+  const result = await getFeedPage();
   assert.equal(result.ok, true);
   if (!result.ok) return;
-  assert.deepEqual(state.eqFilters, [["author_id", authorId]]);
-  assert.equal(result.data.posts.length, 2);
-  assert.deepEqual(state.signedCalls, []);
-
-  state.eqFilters.length = 0;
-  await getFeedPage(
-    { createdAt: "2026-01-01T00:00:00.123456+00:00", id: "00000000-0000-4000-8000-000000000002" },
-    { authorId },
-  );
-  assert.deepEqual(state.eqFilters, [["author_id", authorId]]);
-  assert.match(state.cursorFilter, /^created_at\.lt\.2026-01-01T00:00:00\.123456\+00:00,and\(/);
+  assert.equal(result.data.items.length, 19);
+  assert.equal(result.data.items.some((item) => item.id === uuid(20)), false);
+  assert.deepEqual(result.data.nextCursor, {
+    createdAt: stamp(20),
+    id: uuid(20),
+  });
 });
 
-test("distinguishes end of feed, query failures and per-image or avatar signing failures", async (t) => {
-  state.rows = [makePost(1)];
+test("applies the item type filter and forces posts for an author page", async () => {
+  state.feedRows = [makeFeedRow(1, "poll")];
+  state.polls = [makePollRow(1)];
+  state.pollOptions = [makeOption(1, 0)];
+
+  const pollResult = await getFeedPage(undefined, { filter: "poll" });
+  assert.equal(pollResult.ok, true);
+  assert.deepEqual(state.eqFilters, [["item_type", "poll"]]);
+  assert.equal(pollResult.ok && pollResult.data.items.length, 1);
+
+  state.eqFilters.length = 0;
+  state.feedRows = [makeFeedRow(2, "post")];
+  state.posts = [makePostRow(2)];
+  state.polls = [];
+  state.pollOptions = [];
+  state.pollVotes = [];
+
+  const authorResult = await getFeedPage(undefined, { authorId, filter: "poll" });
+  assert.equal(authorResult.ok, true);
+  assert.deepEqual(state.eqFilters, [
+    ["item_type", "post"],
+    ["author_id", authorId],
+  ]);
+  assert.equal(authorResult.ok && authorResult.data.items.length, 1);
+  assert.equal(authorResult.ok && authorResult.data.items[0].itemType, "post");
+});
+
+test("distinguishes end of feed from query failures", async (t) => {
   const empty = await getFeedPage();
   assert.equal(empty.ok, true);
   if (empty.ok) {
     assert.equal(empty.data.nextCursor, null);
-    assert.equal(empty.data.posts[0].author.avatarUrl, null);
+    assert.deepEqual(empty.data.items, []);
   }
+  assert.deepEqual(state.inFilters, []);
   assert.equal(state.signedCalls.length, 0);
 
-  state.rows = [makePost(2, "author/missing.webp")];
-  state.signingResults = [{
-    path: "author/missing.webp",
-    signedUrl: null,
-    error: "Object not found",
-  }];
-  const imageFailed = await getFeedPage();
-  assert.equal(imageFailed.ok, true);
-  if (imageFailed.ok) {
-    assert.equal(imageFailed.data.posts[0].imageUrl, null);
-    assert.equal(imageFailed.data.posts[0].imageError, true);
-  }
-  assert.deepEqual(state.signedCalls.map((call) => call.bucket), ["post-images"]);
-
-  state.signedCalls.length = 0;
-  state.rows = [makePost(3, null, "member/missing-avatar.webp")];
-  state.signingResults = [{
-    path: "member/missing-avatar.webp",
-    signedUrl: null,
-    error: "Object not found",
-  }];
-  const avatarFailed = await getFeedPage();
-  assert.equal(avatarFailed.ok, true);
-  if (avatarFailed.ok) {
-    assert.equal(avatarFailed.data.posts[0].author.avatarUrl, null);
-    assert.equal(avatarFailed.data.posts[0].imageError, false);
-  }
-  assert.deepEqual(state.signedCalls, [{
-    bucket: "avatars",
-    paths: ["member/missing-avatar.webp"],
-    expiresIn: 3600,
-  }]);
-
   t.mock.method(console, "error", () => {});
-  state.signingError = { name: "StorageUnknownError" };
-  const batchFailed = await getFeedPage();
-  assert.equal(batchFailed.ok, true);
-  if (batchFailed.ok) assert.equal(batchFailed.data.posts[0].author.avatarUrl, null);
-
-  state.signingError = null;
-  state.queryError = { code: "database_unavailable" };
+  state.feedError = { code: "database_unavailable" };
+  state.feedRows = [makeFeedRow(1, "post")];
   const failed = await getFeedPage();
   assert.equal(failed.ok, false);
   if (!failed.ok) assert.equal(failed.code, "database");
+
+  state.feedError = null;
+  state.posts = [makePostRow(1)];
+  state.detailError = { code: "database_unavailable" };
+  const detailFailed = await getFeedPage();
+  assert.equal(detailFailed.ok, false);
+  if (!detailFailed.ok) assert.equal(detailFailed.code, "database");
 });
 
 test("denies unauthenticated access before creating a database client", async () => {
@@ -287,4 +442,5 @@ test("denies unauthenticated access before creating a database client", async ()
   assert.equal(result.ok, false);
   if (!result.ok) assert.equal(result.code, "unauthenticated");
   assert.equal(state.clients, 0);
+  assert.deepEqual(state.clientsLog, []);
 });

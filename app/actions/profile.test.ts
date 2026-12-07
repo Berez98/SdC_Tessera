@@ -1,4 +1,4 @@
-import assert from "node:assert/strict";
+﻿import assert from "node:assert/strict";
 import { beforeEach, mock, test } from "node:test";
 import type { ProfileResult } from "../../lib/auth/session.ts";
 
@@ -27,7 +27,7 @@ const state = {
 };
 
 mock.module(new URL("../../lib/auth/session.ts", import.meta.url).href, {
-  exports: { getCurrentProfile: async () => state.identity },
+  exports: { getCurrentProfile: async () => state.identity, requireAdmin: async () => state.identity },
 });
 mock.module(new URL("../../lib/supabase/server.ts", import.meta.url).href, {
   exports: {

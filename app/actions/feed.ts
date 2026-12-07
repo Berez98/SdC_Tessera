@@ -28,8 +28,8 @@ function failureFromProfile(
   return { ok: false, code, message: result.message };
 }
 
-export async function loadFeedPage(cursor?: unknown, authorId?: unknown) {
-  return getFeedPage(cursor, { authorId });
+export async function loadFeedPage(cursor?: unknown, authorId?: unknown, filter?: unknown) {
+  return getFeedPage(cursor, { authorId, filter });
 }
 
 export async function getFeedPost(postId: unknown): Promise<FeedPostResult> {
@@ -80,6 +80,7 @@ export async function getFeedPost(postId: unknown): Promise<FeedPostResult> {
     ok: true,
     data: {
       ...post,
+      itemType: "post",
       author: {
         ...post.author,
         avatarUrl: avatarPath ? avatars.urls.get(avatarPath) ?? null : null,

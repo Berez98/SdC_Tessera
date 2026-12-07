@@ -1,0 +1,139 @@
+"use client";
+
+import { useRef, useState, type FormEvent } from "react";
+import { updatePoll } from "../actions/polls.ts";
+import type { FeedPoll } from "../../lib/polls/types.ts";
+import { datetimeLocalToIso, isoToDatetimeLocal } from "../../lib/polls/datetime.ts";
+
+type Props = {
+  poll: FeedPoll;
+  onSaved: (poll: FeedPoll) => void;
+  onCancel: () => void;
+};
+
+const QUESTION_MAX_LENGTH = 300;
+const DESCRIPTION_MAX_LENGTH = 1000;
+
+export function PollEditForm({ poll, onSaved, onCancel }: Props) {
+  const [question, setQuestion] = useState(poll.question);
+  const [description, setDescription] = useState(poll.description ?? "");
+  const [closesAtValue, setClosesAtValue] = useState(isoToDatetimeLocal(poll.closes_at));
+  const [closesAtTouched, setClosesAtTouched] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
+  const [errorMessage, setErrorMessage] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setBusy(true);
+    setErrorMessage("");
+    setFieldErrors({});
+
+    try {
+      const closesAt = !closesAtTouched
+        ? undefined
+        : datetimeLocalToIso(closesAtValue);
+      const result = await updatePoll(poll.id, {
+        question,
+        description: description || null,
+        closesAt,
+      });
+      if (!result.ok) {
+        setErrorMessage(result.message);
+        setFieldErrors(result.fieldErrors ?? {});
+        return;
+      }
+      onSaved(result.poll);
+    } catch {
+      setErrorMessage("Impossibile salvare le modifiche. Riprova.");
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form className="space-y-3" onSubmit={submit}>
+      <div>
+        <label htmlFor="poll-edit-question">Domanda</label>
+        <textarea
+          className="field min-h-16 resize-y"
+          id="poll-edit-question"
+          maxLength={QUESTION_MAX_LENGTH}
+          value={question}
+          onChange={(event) => setQuestion(event.target.value)}
+          disabled={busy}
+          aria-invalid={Boolean(fieldErrors.question)}
+          aria-describedby={fieldErrors.question ? "poll-edit-question-error" : "poll-edit-question-help"}
+        />
+        <p className="mt-1 text-right text-sm text-slate-600" id="poll-edit-question-help">
+          {Array.from(question).length}/{QUESTION_MAX_LENGTH}
+        </p>
+        {fieldErrors.question && (
+          <p className="text-sm text-red-800" id="poll-edit-question-error">{fieldErrors.question}</p>
+        )}
+      </div>
+      <div>
+        <label htmlFor="poll-edit-description">Descrizione (facoltativa)</label>
+        <textarea
+          className="field min-h-16 resize-y"
+          id="poll-edit-description"
+          maxLength={DESCRIPTION_MAX_LENGTH}
+          value={description}
+          onChange={(event) => setDescription(event.target.value)}
+          disabled={busy}
+          aria-invalid={Boolean(fieldErrors.description)}
+          aria-describedby={fieldErrors.description ? "poll-edit-description-error" : undefined}
+        />
+        {fieldErrors.description && (
+          <p className="text-sm text-red-800" id="poll-edit-description-error">{fieldErrors.description}</p>
+        )}
+      </div>
+      <div>
+        <label htmlFor="poll-edit-closes-at">Scadenza (facoltativa)</label>
+        <input
+          className="field"
+          id="poll-edit-closes-at"
+          type="datetime-local"
+          value={closesAtValue}
+          onChange={(event) => {
+            setClosesAtValue(event.target.value);
+            setClosesAtTouched(true);
+          }}
+          disabled={busy}
+          aria-invalid={Boolean(fieldErrors.closesAt)}
+          aria-describedby={fieldErrors.closesAt ? "poll-edit-closes-error" : "poll-edit-closes-help"}
+        />
+        <p className="mt-1 text-sm text-slate-600" id="poll-edit-closes-help">
+          Data e ora nel tuo fuso locale. Salvando senza modifiche la scadenza resta com'era.
+        </p>
+        {fieldErrors.closesAt && (
+          <p className="text-sm text-red-800" id="poll-edit-closes-error">{fieldErrors.closesAt}</p>
+        )}
+        <button
+          className="link mt-2"
+          type="button"
+          onClick={() => {
+            setClosesAtValue("");
+            setClosesAtTouched(true);
+          }}
+          disabled={busy}
+        >
+          Rimuovi scadenza
+        </button>
+      </div>
+      {errorMessage && <p role="alert" aria-live="polite" className="text-red-800">{errorMessage}</p>}
+      <div className="flex flex-wrap gap-2">
+        <button className="button" type="submit" disabled={busy}>
+          {busy ? "Attendi..." : "Salva modifiche"}
+        </button>
+        <button className="button" type="button" onClick={onCancel} disabled={busy}>
+          Annulla
+        </button>
+      </div>
+    </form>
+  );
+}

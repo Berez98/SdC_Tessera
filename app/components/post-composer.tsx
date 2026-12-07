@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { createPost } from "../actions/posts.ts";
@@ -104,10 +104,7 @@ export function PostComposer({ userId, onCreated }: Props) {
         : "";
 
   return (
-    <section className="rounded-xl border bg-white p-4 shadow-sm" aria-labelledby="composer-heading">
-      <h2 className="text-lg font-semibold" id="composer-heading">Condividi con il gruppo</h2>
-      <form className="mt-3 space-y-3" onSubmit={submit}>
-        <div>
+    <form className="space-y-3" onSubmit={submit}>        <div>
           <label htmlFor="post-content">Testo</label>
           <textarea
             className="field min-h-24 resize-y"
@@ -187,6 +184,5 @@ export function PostComposer({ userId, onCreated }: Props) {
           {pending ? "Attendi..." : "Pubblica"}
         </button>
       </form>
-    </section>
   );
 }

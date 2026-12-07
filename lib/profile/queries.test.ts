@@ -16,7 +16,7 @@ const state = {
   count: 7 as number | null,
   countError: null as { code: string } | null,
   countQuery: null as Record<string, unknown> | null,
-  feed: { ok: true, data: { posts: [], nextCursor: null } } as FeedPageResult,
+  feed: { ok: true, data: { items: [], nextCursor: null } } as FeedPageResult,
   feedCalls: [] as Array<[unknown, unknown]>,
   signedCalls: [] as Array<{ bucket: string; paths: string[]; expiresIn: number }>,
   signingResults: [] as Array<{ path: string | null; signedUrl: string | null; error: string | null }>,
@@ -124,7 +124,7 @@ beforeEach(() => {
     count: 7,
     countError: null,
     countQuery: null,
-    feed: { ok: true, data: { posts: [], nextCursor: null } } as FeedPageResult,
+  feed: { ok: true, data: { items: [], nextCursor: null } } as FeedPageResult,
   });
   state.profileFilters.length = 0;
   state.feedCalls.length = 0;

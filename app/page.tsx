@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation.js";
 import { getCurrentProfile } from "../lib/auth/session.ts";
-import { getFeedPage } from "../lib/feed/queries.ts";
+import { getFeedPage, parseFeedFilter } from "../lib/feed/queries.ts";
 import { createClient } from "../lib/supabase/server.ts";
 import { signAvatar } from "../lib/profile/queries.ts";
 import { LogoutButton } from "./components/auth-forms.tsx";
@@ -9,7 +9,11 @@ import { SiteHeader } from "./components/site-header.tsx";
 
 export const dynamic = "force-dynamic";
 
-export default async function Home() {
+type HomeProps = {
+  searchParams?: Promise<{ [key: string]: string | string[] | undefined }>;
+};
+
+export default async function Home({ searchParams }: HomeProps) {
   const result = await getCurrentProfile();
   if (!result.ok) {
     if (result.code === "unauthenticated") redirect("/login");
@@ -21,8 +25,10 @@ export default async function Home() {
       </main>
     );
   }
+  const params = (await searchParams) ?? {};
+  const filter = parseFeedFilter(params.filter);
   const { profile, user } = result;
-  const feedResult = await getFeedPage();
+  const feedResult = await getFeedPage(undefined, { filter });
   const client = await createClient();
   const avatarUrl = await signAvatar(client, profile.avatar_path);
   return (
@@ -31,10 +37,13 @@ export default async function Home() {
       <main className="mx-auto max-w-3xl space-y-5 px-4 py-8">
         <h1 className="text-2xl font-semibold">Feed del gruppo</h1>
         <FeedList
+          key={filter}
           initialPage={feedResult.ok ? feedResult.data : null}
           initialError={feedResult.ok ? null : feedResult.message}
           currentUserId={user.id}
           isAdmin={profile.role === "admin"}
+          filter={filter}
+          showFilters
         />
       </main>
     </>

@@ -177,6 +177,70 @@ mentre la modifica amministrativa accetta 3-24 caratteri per gli username
 nuovi. Uno username invariato resta accettato anche se fuori intervallo, cosi
 i profili creati con la regola precedente restano modificabili.
 
+### Sondaggi e votazione
+
+Applicare la migration dei sondaggi soltanto a un progetto Supabase di
+sviluppo/test dedicato, dal SQL Editor come `postgres`:
+
+1. Eseguire una volta
+   [la migration dei sondaggi](supabase/migrations/20261206120000_polls_and_voting.sql),
+   dopo quelle di auth-and-roles, del feed e dei profili. Crea `polls`,
+   `poll_options` e `poll_votes` con i trigger di protezione, la RLS, le
+   funzioni `create_poll_with_options` e `set_poll_votes` e la vista
+   `feed_items`, e chiude con `NOTIFY pgrst, 'reload schema'`.
+   `npm run db:migrate` esegue solo la migration auth iniziale e non va usato
+   per questa.
+2. Eseguire integralmente
+   [i test SQL dei sondaggi](supabase/tests/polls_and_voting.sql), poi
+   rieseguire quelli di auth-and-roles, del feed e dei profili per confermare
+   che nulla sia regredito. Tutti terminano con `ROLLBACK`.
+3. Rigenerare i tipi con `npm run db:types` e verificare con
+   `npm run typecheck`.
+4. Eseguire `npm run test:polls-rls` sul progetto di sviluppo: crea account
+   temporanei e verifica via API REST le funzioni, la matrice RLS e le cascate,
+   e tenta il cleanup di tutti gli account.
+
+Vincoli dati: domanda di 3-300 caratteri dopo trim, descrizione facoltativa
+fino a 1000, da 2 a 10 opzioni di 1-120 caratteri con posizione univoca 0-9,
+scadenza (`closes_at`) e chiusura manuale (`closed_at`) facoltative. Il trigger
+`polls_protect_fields` fissa `created_at` all'inserimento, aggiorna
+`updated_at` e rende immutabili `id`, `created_at`, `author_id` e
+`allow_multiple`; le opzioni sono immutabili per i ruoli client (solo `SELECT`
+e `INSERT`) e le scritture composte passano dalle due funzioni, eseguite con i
+privilegi del chiamante. Un sondaggio e aperto finche non e chiuso manualmente
+e la sua eventuale scadenza non e trascorsa; su un sondaggio aperto ogni membro
+vota a scelta singola (un voto, modificabile o ritirabile) o multipla, e i voti
+di un sondaggio chiuso restano congelati. La chiave esterna composita
+`(option_id, poll_id)` garantisce che ogni voto punti a un'opzione del proprio
+sondaggio; l'eliminazione del sondaggio o del profilo cascade su opzioni e voti.
+
+Le funzioni segnalano gli errori applicativi con `ERRCODE = 'P0001'` e un
+messaggio-tipo costante (`poll_invalid_options`, `poll_invalid_closes_at`,
+`poll_closed`, `poll_ballot_invalid`, `poll_option_invalid`): le Actions li
+traducono in messaggi italiani e i test REST confrontano il token.
+
+Le Actions (`createPoll`, `votePoll`, `updatePoll`, `togglePollClosed`,
+`deletePoll`, `getFeedPoll`) rileggono sessione e profilo e usano il client
+cookie di chi richiede; la modifica, la chiusura/riapertura e l'eliminazione
+sono per autore o admin, con scritture condizionate su `updated_at` letto in
+precedenza. `updatePoll` cambia solo domanda, descrizione e scadenza (una
+scadenza invariata e accettata anche se trascorsa; `null` la rimuove), le
+opzioni non sono mai modificabili. `togglePollClosed` imposta lo stato
+richiesto senza riscrivere un `closed_at` gia coerente; la riapertura rimuove
+anche una scadenza gia trascorsa, cosi il sondaggio torna votabile. Verificare
+con `npm run test:polls`.
+
+Nel feed la lettura passa dalla vista `feed_items` (`security_invoker`), con
+pagine da 20 elementi ordinate per `created_at DESC, item_id DESC` e cursore
+che include entrambi i valori; il piano verifica pushdown e indici
+`posts_created_at_idx`/`polls_created_at_idx`. Il filtro
+`/?filter=all|post|poll` resta nell'indirizzo; il composer unico alterna post e
+sondaggi conservando le bozze. La scheda sondaggio mostra stato, risultati e
+votanti sempre; i risultati sono pubblici per natura del gruppo. La pagina
+`/admin/polls` elenca tutti i sondaggi con filtri di stato, autore, votanti e
+azioni rapide. Verificare l'interfaccia con `npm run test:polls-ui` a 320 CSS
+pixel su server locale.
+
 ### Primo amministratore
 
 Creare il primo account in Authentication > Users, con email confermata.
@@ -334,8 +398,9 @@ mai bio o URL firmati. Verificare con `npm run test:profile`.
   l'accesso. Non esistono registrazione pubblica o link di signup.
 - `/`: nell'header l'avatar (o le iniziali) e il nome sono cliccabili verso il
   proprio `/u/<username>`, con collegamento rapido a **Impostazioni profilo**;
-  badge ruolo, logout e i link admin **Gestione utenti** e **Pulizia post**
-  restano invariati. Feed cronologico, composer, card e azioni di post sono
+  badge ruolo, logout e i link admin **Gestione utenti**, **Gestione sondaggi**
+  e **Pulizia post** restano invariati. Feed misto di post e sondaggi con
+  switch del composer e barra filtri `Tutti | Post | Sondaggi`, card e azioni
   disponibili ai membri autenticati. Un profilo non configurato o un errore
   database produce un messaggio distinto con possibilita di uscire.
 - `/u/[username]`: profilo pubblico con banner, bordo avatar, badge e pulsanti
@@ -363,12 +428,18 @@ mai bio o URL firmati. Verificare con `npm run test:profile`.
 - `/admin/cleanup`: scelta della soglia, anteprima esatta e conferma esplicita;
   qualsiasi modifica allo snapshot invalida il token e richiede una nuova
   anteprima.
+- `/admin/polls`: riservata agli admin, elenca tutti i sondaggi dal piu
+  recente con filtri `Tutti | Aperti | Chiusi` nell'indirizzo (`?stato=`),
+  badge, autore, data di creazione, scadenza o chiusura e numero di votanti.
+  Azioni rapide Modifica, Chiudi/Riapri ed Elimina con conferma; elenco vuoto
+  ed errore di lettura sono distinti.
 
 Dopo il bootstrap, accedere con il primo admin e aprire **Gestione utenti**.
 Creare gli altri membri qui: gli account sono subito pronti al login e la
 sessione dell'admin non cambia. Trasmettere le credenziali al membro con un
-canale sicuro esterno; non incollarle in chat o nel repository. Sondaggi e
-notifiche push non sono implementati; cambio email/password ed eliminazione
+canale sicuro esterno; non incollarle in chat o nel repository. Le notifiche
+push e la configurazione PWA non sono implementate; i sondaggi sono
+descritti nella sezione dedicata; cambio email/password ed eliminazione
 dell'account restano fuori perimetro.
 
 ### Test riproducibili
@@ -382,12 +453,14 @@ npm run test:proxy
 npm run test:actions
 npm run test:feed
 npm run test:profile
+npm run test:polls
 npm run test:media
 npm run test:opengraph
 npm run test:pages
 npm run test:feed-ui
 npm run test:cleanup-ui
 npm run test:profile-ui
+npm run test:polls-ui
 ```
 
 `test:pages` verifica rendering della shell, guard admin prima della query
