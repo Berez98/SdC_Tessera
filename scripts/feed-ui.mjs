@@ -92,8 +92,8 @@ try {
 
   await page.getByRole("button", { name: "Nuovo post" }).click();
   const content = page.getByLabel("Testo", { exact: true });
-  const linkInput = page.getByLabel("Link a un articolo (facoltativo)", { exact: true });
   const photoInput = page.getByLabel("Foto (facoltativa, una sola)", { exact: true });
+  assert.equal(await page.getByLabel("Link a un articolo (facoltativo)").count(), 0);
   const pngData = await page.evaluate(() => ["#2463eb", "#b91c1c"].map((color) => {
     const canvas = document.createElement("canvas");
     canvas.width = 2;
@@ -150,8 +150,17 @@ try {
   await expect.poll(() => page.evaluate(() =>
     window.__feedObjectUrls.revoked.length)).toBe(2);
   await photoInput.setInputFiles(photo);
-  await content.fill("Feed UI post\nwith a preserved line break");
-  await linkInput.fill("https://example.com/feed-ui-article");
+  await content.fill("Link da rimuovere https://example.com/to-remove");
+  const previewCard = page.getByLabel("Anteprima del link rilevato");
+  await expect(previewCard).toBeVisible();
+  await expect(previewCard.getByText("Anteprima link", { exact: true })).toBeVisible({ timeout: 10000 });
+  await previewCard.getByRole("button", { name: "Rimuovi anteprima" }).click();
+  await expect(previewCard).toHaveCount(0);
+
+  const postTextWithLink = "Feed UI post\nwith a preserved line break\nhttps://example.com/feed-ui-article";
+  await content.fill(postTextWithLink);
+  await expect(previewCard).toBeVisible();
+  await expect(previewCard.getByText("Anteprima link", { exact: true })).toBeVisible({ timeout: 10000 });
   let rejectedPublishes = 0;
   const rejectPublish = async (route) => {
     const request = route.request();
@@ -171,20 +180,19 @@ try {
   await expect(page.getByText("Impossibile pubblicare il post. Riprova.", { exact: true }))
     .toBeVisible();
   assert.equal(rejectedPublishes, 1, "The failed publish request should be attempted once");
-  await expect(content).toHaveValue("Feed UI post\nwith a preserved line break");
-  await expect(linkInput).toHaveValue("https://example.com/feed-ui-article");
-  await expect(page.getByAltText("Anteprima della foto selezionata")).toBeVisible();
+  await expect(content).toHaveValue(postTextWithLink);
+  await expect(previewCard).toBeVisible();
   await page.unroute("**/*", rejectPublish);
   await page.getByRole("button", { name: "Pubblica", exact: true }).click();
 
   const article = page.locator("article").filter({ hasText: `@${user.username}` });
-  await expect(article).toContainText("Feed UI post\nwith a preserved line break");
+  await expect(article).toContainText(postTextWithLink);
   const rows = expectSuccess(await request(secretKey,
     `/rest/v1/posts?author_id=eq.${user.id}&select=id,image_path,created_at`), "Read UI post fixture");
   assert.equal(rows.length, 1, "Exactly one feed post should be created");
   assert.equal(
     await article.locator("p.whitespace-pre-wrap").textContent(),
-    "Feed UI post\nwith a preserved line break",
+    postTextWithLink,
   );
   await expect(article.getByText("Feed UI Member", { exact: true })).toBeVisible();
   await expect(article.getByText(`@${user.username}`, { exact: true })).toBeVisible();
@@ -252,11 +260,14 @@ try {
     "Post text must remain inert text, not executable markup");
   await deleteCard(page, textOnlyCard, true);
 
-  await linkInput.fill("https://example.com/feed-ui-link-only");
+  await content.fill("https://example.com/feed-ui-link-only");
+  await expect(previewCard).toBeVisible();
+  await expect(previewCard.getByText("Anteprima link", { exact: true })).toBeVisible({ timeout: 10000 });
   await page.getByRole("button", { name: "Pubblica", exact: true }).click();
   const linkOnlyCard = page.locator("article").filter({ hasText: "feed-ui-link-only" });
   await expect(linkOnlyCard.locator('a[target="_blank"]'))
     .toHaveAttribute("rel", "noopener noreferrer");
+  await expect(linkOnlyCard.locator("p.whitespace-pre-wrap")).toHaveCount(0);
   await deleteCard(page, linkOnlyCard, true);
 
   await photoInput.setInputFiles(photo);

@@ -276,7 +276,7 @@ test("notifyGroupOfNewPost and notifyGroupOfNewPoll format payloads and schedule
   const pollPayload = JSON.parse(state.sentCalls[0].payload);
   assert.equal(pollPayload.title, "Nuovo sondaggio da Elena");
   assert.equal(pollPayload.body, `${"b".repeat(100)}…`);
-  assert.equal(pollPayload.url, "/");
+  assert.equal(pollPayload.url, "/polls");
   assert.equal(pollPayload.tag, "new-poll");
   assert.equal(state.sentCalls[0].options.topic, "new-poll");
 });

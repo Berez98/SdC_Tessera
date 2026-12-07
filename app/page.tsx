@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation.js";
 import { getCurrentProfile } from "../lib/auth/session.ts";
-import { getFeedPage, parseFeedFilter } from "../lib/feed/queries.ts";
+import { getFeedPage } from "../lib/feed/queries.ts";
 import { createClient } from "../lib/supabase/server.ts";
 import { signAvatar } from "../lib/profile/queries.ts";
 import { AppShell } from "./components/app-shell.tsx";
@@ -29,29 +29,30 @@ export default async function Home({ searchParams }: HomeProps) {
     );
   }
   const params = (await searchParams) ?? {};
-  const filter = parseFeedFilter(params.filter);
-  const composeParam = params.compose === "post" || params.compose === "poll"
-    ? params.compose
-    : null;
+  if (params.compose === "poll") {
+    redirect("/polls?compose=poll");
+  }
+  if (params.filter === "poll") {
+    redirect("/polls");
+  }
+  const composeParam = params.compose === "post" ? "post" : null;
   const { profile, user } = result;
-  const feedResult = await getFeedPage(undefined, { filter });
+  const feedResult = await getFeedPage(undefined, { filter: "post" });
   const client = await createClient();
   const avatarUrl = await signAvatar(client, profile.avatar_path);
   return (
     <AppShell profile={profile} avatarUrl={avatarUrl}>
       <InstallPwaBanner />
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold tracking-tight text-ink">Feed del gruppo</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-ink">Post</h1>
       </div>
       <FeedList
-        key={filter}
         initialPage={feedResult.ok ? feedResult.data : null}
         initialError={feedResult.ok ? null : feedResult.message}
         currentUserId={user.id}
         isAdmin={profile.role === "admin"}
-        filter={filter}
+        filter="post"
         initialCompose={composeParam}
-        showFilters
       />
     </AppShell>
   );

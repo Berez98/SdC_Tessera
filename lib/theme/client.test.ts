@@ -3,6 +3,7 @@ import { test } from "node:test";
 import {
   APP_THEME_VALUES,
   THEME_STORAGE_KEY,
+  getNextToggledTheme,
   parseThemePreference,
   readStoredThemePreference,
   resolveEffectiveTheme,
@@ -55,4 +56,13 @@ test("readStoredThemePreference and writeStoredThemePreference handle storage an
   };
   assert.equal(readStoredThemePreference(brokenStorage), "system");
   assert.doesNotThrow(() => writeStoredThemePreference("light", brokenStorage));
+});
+
+test("getNextToggledTheme inverts the effective theme across system and explicit modes", () => {
+  assert.equal(getNextToggledTheme("system", true), "light");
+  assert.equal(getNextToggledTheme("system", false), "dark");
+  assert.equal(getNextToggledTheme("dark", false), "light");
+  assert.equal(getNextToggledTheme("dark", true), "light");
+  assert.equal(getNextToggledTheme("light", true), "dark");
+  assert.equal(getNextToggledTheme("light", false), "dark");
 });

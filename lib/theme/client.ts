@@ -76,3 +76,18 @@ export function setAppThemePreference(preference: AppThemePreference): "light" |
   }
   return resolved;
 }
+
+export function getNextToggledTheme(
+  preference: AppThemePreference,
+  systemPrefersDark: boolean,
+): "light" | "dark" {
+  return resolveEffectiveTheme(preference, systemPrefersDark) === "dark"
+    ? "light"
+    : "dark";
+}
+
+export function toggleAppTheme(): "light" | "dark" {
+  const current = readStoredThemePreference();
+  const next = getNextToggledTheme(current, getSystemPrefersDark());
+  return setAppThemePreference(next);
+}

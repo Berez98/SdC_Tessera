@@ -8,7 +8,7 @@ export default function LoginPage() {
   return (
     <main className="relative flex min-h-dvh flex-col items-center justify-center bg-app px-4 py-12 pt-[max(3rem,env(safe-area-inset-top))] pb-[max(3rem,env(safe-area-inset-bottom))]">
       <div className="absolute right-4 top-[max(1rem,env(safe-area-inset-top))]">
-        <ThemeToggle variant="compact" />
+        <ThemeToggle />
       </div>
       <div className="card w-full max-w-sm space-y-6 p-6 sm:p-7">
         <div className="flex flex-col items-center space-y-2 text-center">

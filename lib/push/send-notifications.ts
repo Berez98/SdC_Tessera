@@ -311,7 +311,7 @@ export function notifyGroupOfNewPoll(params: {
         eventType: "poll",
         title: `Nuovo sondaggio da ${params.authorName}`,
         body,
-        url: "/",
+        url: "/polls",
         tag: "new-poll",
       });
     } catch (error) {

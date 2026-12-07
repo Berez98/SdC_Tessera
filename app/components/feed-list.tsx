@@ -13,7 +13,6 @@ import type { FeedFilter } from "../../lib/feed/types.ts";
 import type { FeedPoll } from "../../lib/polls/types.ts";
 import type { PostDeletionResult } from "../../lib/feed/action-types.ts";
 import { ComposerTabs } from "./composer-tabs.tsx";
-import { FeedFilterBar } from "./feed-filter-bar.tsx";
 import { PollCard } from "./poll-card.tsx";
 import { PostCard } from "./post-card.tsx";
 
@@ -26,7 +25,6 @@ type Props = {
   filter?: FeedFilter;
   initialCompose?: "post" | "poll" | null;
   showComposer?: boolean;
-  showFilters?: boolean;
   emptyMessage?: string;
 };
 
@@ -40,22 +38,15 @@ function mergeFreshPage(current: FeedItem[], fresh: FeedItem[]): FeedItem[] {
   ];
 }
 
-const FILTER_LABELS: Record<FeedFilter, string> = {
-  all: "Tutti",
-  post: "Post",
-  poll: "Sondaggi",
-};
-
 export function FeedList({
   initialPage,
   initialError,
   currentUserId,
   isAdmin,
   authorId,
-  filter = "all",
+  filter = "post",
   initialCompose = null,
   showComposer = true,
-  showFilters = false,
   emptyMessage,
 }: Props) {
   const router = useRouter();
@@ -135,13 +126,9 @@ export function FeedList({
     setNextCursor((current) => current ?? result.data.nextCursor);
     setFeedError(null);
     const kindLabel = kind === "poll" ? "Sondaggio" : "Post";
-    const filterExcludesKind = (filter === "post" && kind === "poll")
-      || (filter === "poll" && kind === "post");
     setFeedback(result.data.items.some((item) => item.id === publishedId)
       ? `${kindLabel} pubblicato.`
-      : filterExcludesKind
-        ? `${kindLabel} pubblicato. Seleziona "Tutti" o "${FILTER_LABELS[filter]}" per vederlo.`
-        : `${kindLabel} pubblicato; ricarica il feed per verificarlo.`);
+      : `${kindLabel} pubblicato; ricarica la pagina per verificarlo.`);
     setFeedbackIsError(false);
   }
 
@@ -224,12 +211,12 @@ export function FeedList({
       {showComposer && (
         <ComposerTabs
           userId={currentUserId}
+          mode={filter === "poll" ? "poll" : "post"}
           initialCompose={initialCompose}
           onPostCreated={(postId) => void refreshRecentPage(postId, "post")}
           onPollCreated={(pollId) => void refreshRecentPage(pollId, "poll")}
         />
       )}
-      {showFilters && <FeedFilterBar filter={filter} />}
       {feedback && (
         <p
           role={feedbackIsError ? "alert" : "status"}

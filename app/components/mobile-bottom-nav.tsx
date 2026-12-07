@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link.js";
-import { usePathname, useRouter } from "next/navigation.js";
+import { usePathname } from "next/navigation.js";
 import { useEffect, useState } from "react";
-import { BarChart3, Home, PlusSquare, Settings, Shield, Trash2, User, Users, X } from "lucide-react";
+import { BarChart3, Home, Settings, Shield, Trash2, User, Users, X } from "lucide-react";
 import type { Profile } from "../../lib/auth/session.ts";
 
 export const OPEN_COMPOSER_EVENT = "sdc:open-composer";
@@ -14,7 +14,6 @@ type Props = {
 
 export function MobileBottomNav({ profile }: Props) {
   const pathname = usePathname() ?? "/";
-  const router = useRouter();
   const [adminSheetOpen, setAdminSheetOpen] = useState(false);
 
   useEffect(() => {
@@ -33,18 +32,8 @@ export function MobileBottomNav({ profile }: Props) {
     return () => document.removeEventListener("keydown", handleKey);
   }, [adminSheetOpen]);
 
-  function handleCreateClick() {
-    setAdminSheetOpen(false);
-    if (pathname === "/") {
-      window.dispatchEvent(new CustomEvent(OPEN_COMPOSER_EVENT, { detail: "post" }));
-      const target = document.getElementById("composer-section");
-      target?.scrollIntoView({ behavior: "smooth", block: "start" });
-      return;
-    }
-    router.push("/?compose=post");
-  }
-
-  const isFeed = pathname === "/";
+  const isPosts = pathname === "/";
+  const isPolls = pathname === "/polls" || pathname.startsWith("/polls/");
   const isProfile = pathname === `/u/${profile.username}`;
   const isSettings = pathname.startsWith("/settings");
   const isAdmin = pathname.startsWith("/admin");
@@ -117,23 +106,25 @@ export function MobileBottomNav({ profile }: Props) {
         <div className={`mx-auto grid h-16 max-w-lg ${profile.role === "admin" ? "grid-cols-5" : "grid-cols-4"}`}>
           <Link
             href="/"
-            aria-current={isFeed ? "page" : undefined}
+            aria-current={isPosts ? "page" : undefined}
             className={`flex min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium transition-colors ${
-              isFeed ? "text-accent" : "text-ink-muted hover:text-ink"
+              isPosts ? "text-accent" : "text-ink-muted hover:text-ink"
             }`}
           >
             <Home className="h-5 w-5" aria-hidden="true" />
-            <span>Feed</span>
+            <span>Post</span>
           </Link>
 
-          <button
-            type="button"
-            onClick={handleCreateClick}
-            className="flex min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium text-ink-muted transition-colors hover:text-ink"
+          <Link
+            href="/polls"
+            aria-current={isPolls ? "page" : undefined}
+            className={`flex min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium transition-colors ${
+              isPolls ? "text-accent" : "text-ink-muted hover:text-ink"
+            }`}
           >
-            <PlusSquare className="h-5 w-5" aria-hidden="true" />
-            <span>Crea</span>
-          </button>
+            <BarChart3 className="h-5 w-5" aria-hidden="true" />
+            <span>Sondaggi</span>
+          </Link>
 
           <Link
             href={`/u/${profile.username}`}

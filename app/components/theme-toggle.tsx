@@ -1,62 +1,51 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Monitor, Moon, Sun } from "lucide-react";
+import { Moon, Sun } from "lucide-react";
 import {
   THEME_CHANGE_EVENT,
   THEME_STORAGE_KEY,
   applyThemePreference,
+  getSystemPrefersDark,
   parseThemePreference,
   readStoredThemePreference,
-  setAppThemePreference,
-  type AppThemePreference,
+  resolveEffectiveTheme,
+  toggleAppTheme,
 } from "../../lib/theme/client.ts";
 
-type Props = {
-  variant?: "compact" | "segmented";
-};
-
-const OPTIONS: Array<{
-  value: AppThemePreference;
-  label: string;
-  Icon: typeof Monitor;
-}> = [
-  { value: "system", label: "Sistema", Icon: Monitor },
-  { value: "light", label: "Chiaro", Icon: Sun },
-  { value: "dark", label: "Scuro", Icon: Moon },
-];
-
-export function ThemeToggle({ variant = "compact" }: Props) {
+export function ThemeToggle() {
   const [mounted, setMounted] = useState(false);
-  const [preference, setPreference] = useState<AppThemePreference>("system");
+  const [effectiveTheme, setEffectiveTheme] = useState<"light" | "dark">("light");
 
   useEffect(() => {
     setMounted(true);
     const initial = readStoredThemePreference();
-    setPreference(initial);
-    applyThemePreference(initial);
+    setEffectiveTheme(applyThemePreference(initial));
 
     const media = typeof window.matchMedia === "function"
       ? window.matchMedia("(prefers-color-scheme: dark)")
       : null;
 
+    const syncFromStorage = () => {
+      const current = readStoredThemePreference();
+      setEffectiveTheme(applyThemePreference(current));
+    };
+
     const handleSystemChange = () => {
       const current = readStoredThemePreference();
       if (current === "system") {
-        applyThemePreference("system");
+        setEffectiveTheme(applyThemePreference("system"));
       }
     };
 
     const handleThemeEvent = (event: Event) => {
-      const detail = (event as CustomEvent<unknown>).detail;
-      setPreference(parseThemePreference(detail));
+      const next = parseThemePreference((event as CustomEvent<unknown>).detail);
+      setEffectiveTheme(resolveEffectiveTheme(next, getSystemPrefersDark()));
     };
 
     const handleStorage = (event: StorageEvent) => {
       if (event.key === THEME_STORAGE_KEY) {
-        const next = parseThemePreference(event.newValue);
-        setPreference(next);
-        applyThemePreference(next);
+        syncFromStorage();
       }
     };
 
@@ -70,56 +59,24 @@ export function ThemeToggle({ variant = "compact" }: Props) {
     };
   }, []);
 
-  function choose(next: AppThemePreference) {
-    setPreference(next);
-    setAppThemePreference(next);
+  function handleToggle() {
+    setEffectiveTheme(toggleAppTheme());
   }
 
-  if (variant === "compact") {
-    const activeIndex = OPTIONS.findIndex((option) => option.value === preference);
-    const current = OPTIONS[activeIndex >= 0 ? activeIndex : 0];
-    const next = OPTIONS[(activeIndex + 1) % OPTIONS.length];
-    const ActiveIcon = mounted ? current.Icon : Monitor;
-    const activeLabel = mounted ? current.label : "Sistema";
-
-    return (
-      <button
-        type="button"
-        onClick={() => choose(next.value)}
-        className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border border-border-subtle bg-surface px-2.5 text-xs font-medium text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink"
-        aria-label={`Tema: ${activeLabel}. Tocca per cambiare in ${next.label}`}
-        title={`Tema: ${activeLabel}`}
-      >
-        <ActiveIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
-        <span className="hidden sm:inline">{activeLabel}</span>
-      </button>
-    );
-  }
+  const label = mounted
+    ? (effectiveTheme === "dark" ? "Passa alla modalità chiara" : "Passa alla modalità scura")
+    : "Cambia tema";
 
   return (
-    <div
-      className="grid grid-cols-3 gap-1.5 rounded-xl border border-border-subtle bg-surface-muted p-1"
-      role="radiogroup"
-      aria-label="Tema dell'applicazione"
+    <button
+      type="button"
+      onClick={handleToggle}
+      className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border-subtle bg-surface text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink"
+      aria-label={label}
+      title={label}
     >
-      {OPTIONS.map(({ value, label, Icon }) => {
-        const selected = mounted ? preference === value : value === "system";
-        return (
-          <button
-            key={value}
-            type="button"
-            role="radio"
-            aria-checked={selected}
-            onClick={() => choose(value)}
-            className={selected
-              ? "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-surface px-2.5 py-2 text-xs font-semibold text-ink shadow-xs sm:text-sm"
-              : "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-medium text-ink-muted transition-colors hover:text-ink sm:text-sm"}
-          >
-            <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{label}</span>
-          </button>
-        );
-      })}
-    </div>
+      <Sun className="hidden h-4 w-4 dark:block" aria-hidden="true" data-theme-icon="sun" />
+      <Moon className="block h-4 w-4 dark:hidden" aria-hidden="true" data-theme-icon="moon" />
+    </button>
   );
 }

@@ -5,6 +5,7 @@ import { Send } from "lucide-react";
 import { createPost } from "../actions/posts.ts";
 import { compressImage, ImageCompressionError } from "../../lib/media/compress-image.ts";
 import { createClient } from "../../lib/supabase/client.ts";
+import { LinkPreviewCard, useDynamicLinkPreview } from "./link-preview-card.tsx";
 
 type Props = {
   userId: string;
@@ -15,7 +16,6 @@ type SubmitPhase = "idle" | "compressing" | "uploading" | "publishing";
 
 export function PostComposer({ userId, onCreated }: Props) {
   const [content, setContent] = useState("");
-  const [linkUrl, setLinkUrl] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [phase, setPhase] = useState<SubmitPhase>("idle");
@@ -25,6 +25,8 @@ export function PostComposer({ userId, onCreated }: Props) {
   const fileInput = useRef<HTMLInputElement>(null);
   const pendingRef = useRef(false);
   const pending = phase !== "idle";
+
+  const linkPreview = useDynamicLinkPreview(content);
 
   useEffect(() => {
     if (!file) return setPreviewUrl(null);
@@ -66,7 +68,7 @@ export function PostComposer({ userId, onCreated }: Props) {
       setPhase("publishing");
       const result = await createPost({
         content,
-        linkUrl,
+        linkUrl: linkPreview.activeLinkUrl,
         imagePath,
       });
       if (!result.ok) {
@@ -76,7 +78,7 @@ export function PostComposer({ userId, onCreated }: Props) {
       }
 
       setContent("");
-      setLinkUrl("");
+      linkPreview.reset();
       setFile(null);
       if (fileInput.current) fileInput.current.value = "";
       setNotice("Post pubblicato.");
@@ -113,37 +115,39 @@ export function PostComposer({ userId, onCreated }: Props) {
           id="post-content"
           maxLength={2000}
           value={content}
+          onPaste={() => linkPreview.markPaste()}
           onChange={(event) => setContent(event.target.value)}
           disabled={pending}
-          aria-invalid={Boolean(fieldErrors.content)}
-          aria-describedby={fieldErrors.content ? "post-content-error" : "post-content-help"}
-          placeholder="Scrivi un aggiornamento..."
+          aria-invalid={Boolean(fieldErrors.content || fieldErrors.linkUrl)}
+          aria-describedby={fieldErrors.content
+            ? "post-content-error"
+            : fieldErrors.linkUrl
+              ? "post-link-error"
+              : "post-content-help"}
+          placeholder="Scrivi un aggiornamento o incolla un link..."
         />
-        <p className="mt-1 text-right text-xs text-ink-muted" id="post-content-help">
-          {Array.from(content).length}/2000
-        </p>
+        <div className="mt-1 flex items-center justify-between gap-2 text-xs text-ink-muted">
+          <span>I link incollati generano automaticamente un&apos;anteprima.</span>
+          <span id="post-content-help">{Array.from(content).length}/2000</span>
+        </div>
         {fieldErrors.content && (
           <p className="text-sm text-red-700 dark:text-red-400" id="post-content-error">{fieldErrors.content}</p>
         )}
-      </div>
-      <div>
-        <label className="text-sm font-medium text-ink" htmlFor="post-link">Link a un articolo (facoltativo)</label>
-        <input
-          className="field"
-          id="post-link"
-          type="url"
-          inputMode="url"
-          value={linkUrl}
-          onChange={(event) => setLinkUrl(event.target.value)}
-          disabled={pending}
-          aria-invalid={Boolean(fieldErrors.linkUrl)}
-          aria-describedby={fieldErrors.linkUrl ? "post-link-error" : undefined}
-          placeholder="https://..."
-        />
         {fieldErrors.linkUrl && (
-          <p className="mt-1 text-sm text-red-700 dark:text-red-400" id="post-link-error">{fieldErrors.linkUrl}</p>
+          <p className="text-sm text-red-700 dark:text-red-400" id="post-link-error">{fieldErrors.linkUrl}</p>
         )}
       </div>
+
+      {linkPreview.activeLinkUrl && (
+        <LinkPreviewCard
+          url={linkPreview.activeLinkUrl}
+          loading={linkPreview.loading}
+          preview={linkPreview.preview}
+          disabled={pending}
+          onRemove={linkPreview.dismiss}
+        />
+      )}
+
       <div>
         <label className="text-sm font-medium text-ink" htmlFor="post-image">Foto (facoltativa, una sola)</label>
         <input

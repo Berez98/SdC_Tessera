@@ -58,22 +58,48 @@ export function LoginForm() {
   );
 }
 
-export function LogoutButton({ compact = false }: { compact?: boolean }) {
+export function LogoutButton({
+  compact = false,
+  variant,
+}: {
+  compact?: boolean;
+  variant?: "default" | "compact" | "menuitem";
+}) {
   const [state, action, pending] = useActionState<FormState, FormData>(submitSignOut, null);
+  const resolvedVariant = variant ?? (compact ? "compact" : "default");
   const label = pending ? "Uscita in corso..." : "Esci";
+
+  if (resolvedVariant === "menuitem") {
+    return (
+      <form action={action} className="w-full">
+        <button
+          role="menuitem"
+          className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium text-red-700 transition-colors hover:bg-red-50 disabled:opacity-50 dark:text-red-400 dark:hover:bg-red-950/40"
+          type="submit"
+          disabled={pending}
+        >
+          <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>{label}</span>
+        </button>
+        <Feedback state={state} />
+      </form>
+    );
+  }
+
+  const isCompact = resolvedVariant === "compact";
   return (
     <form action={action}>
       <button
-        className={compact ? "button-ghost min-w-11 px-2.5 sm:px-3" : "button-secondary"}
+        className={isCompact ? "button-ghost min-w-11 px-2.5 sm:px-3" : "button-secondary"}
         type="submit"
         disabled={pending}
-        aria-label={compact ? label : undefined}
-        title={compact ? label : undefined}
+        aria-label={isCompact ? label : undefined}
+        title={isCompact ? label : undefined}
       >
         <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
-        <span className={compact ? "hidden sm:inline" : ""}>{label}</span>
+        <span className={isCompact ? "hidden sm:inline" : ""}>{label}</span>
       </button>
-      {!compact && <Feedback state={state} />}
+      {!isCompact && <Feedback state={state} />}
     </form>
   );
 }

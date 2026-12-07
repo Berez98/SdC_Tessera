@@ -1,4 +1,4 @@
-﻿import assert from "node:assert/strict";
+import assert from "node:assert/strict";
 import { beforeEach, mock, test } from "node:test";
 import type { ProfileResult } from "../../lib/auth/session.ts";
 import type { OpenGraphResult } from "../../lib/opengraph.ts";
@@ -183,7 +183,7 @@ mock.module("next/cache.js", {
   exports: { revalidatePath: (path: string) => invalidated.push(path) },
 });
 
-const { createPost, updatePost, deletePost } = await import("./posts.ts");
+const { createPost, updatePost, deletePost, previewPostLink } = await import("./posts.ts");
 
 beforeEach(() => {
   state.identity = profile;
@@ -438,4 +438,58 @@ test("deletePost reports Database/Storage partial outcomes with reconciliation p
   assert.equal(databaseFailure.ok, false);
   if (!databaseFailure.ok) assert.equal(databaseFailure.code, "database");
   assert.equal(signedActions.length, 1);
+});
+
+test("previewPostLink checks authentication, validates URLs/SSRF, and returns metadata or fallback", async (t) => {
+  t.mock.method(console, "warn", () => {});
+
+  state.identity = { ok: false, code: "unauthenticated", message: "Accedi." };
+  const unauth = await previewPostLink("https://example.test/article");
+  assert.equal(unauth.ok, false);
+  if (!unauth.ok) assert.equal(unauth.code, "unauthenticated");
+  assert.equal(signedActions.length, 0);
+
+  state.identity = profile;
+  const invalid = await previewPostLink("javascript:alert(1)");
+  assert.equal(invalid.ok, false);
+  if (!invalid.ok) assert.equal(invalid.code, "validation");
+  assert.equal(signedActions.length, 0);
+
+  state.openGraph = { ok: false, reason: "unsafe-destination" };
+  const unsafe = await previewPostLink("https://127.0.0.1/secret");
+  assert.equal(unsafe.ok, false);
+  if (!unsafe.ok) assert.equal(unsafe.code, "validation");
+
+  state.openGraph = {
+    ok: true,
+    metadata: {
+      title: "Titolo articolo",
+      description: "Descrizione",
+      imageUrl: "https://example.test/og.jpg",
+    },
+  };
+  const success = await previewPostLink(" https://example.test/article ");
+  assert.deepEqual(success, {
+    ok: true,
+    data: {
+      url: "https://example.test/article",
+      title: "Titolo articolo",
+      description: "Descrizione",
+      imageUrl: "https://example.test/og.jpg",
+      metadataAvailable: true,
+    },
+  });
+
+  state.openGraph = { ok: false, reason: "timeout" };
+  const fallback = await previewPostLink("https://example.test/slow");
+  assert.deepEqual(fallback, {
+    ok: true,
+    data: {
+      url: "https://example.test/slow",
+      title: null,
+      description: null,
+      imageUrl: null,
+      metadataAvailable: false,
+    },
+  });
 });

@@ -70,10 +70,12 @@ try {
   page.setDefaultTimeout(15000);
   expect.configure({ timeout: 15000 });
 
-  // The author publishes a poll from the composer switch
+  // The author publishes a poll from the dedicated /polls tab
   await login(page, author);
+  await page.getByRole("link", { name: "Sondaggi", exact: true }).click();
+  await page.waitForURL(new URL("/polls", base).href);
+  await expect(page.getByRole("heading", { name: "Sondaggi", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Nuovo sondaggio" }).click();
-  await page.getByRole("radio", { name: "Sondaggio" }).click();
   await page.getByLabel("Domanda").fill("Dove facciamo la cena di Natale?");
   await page.getByLabel("Opzione 1", { exact: true }).fill("Trattoria");
   await page.getByLabel("Opzione 2", { exact: true }).fill("Pizzeria");
@@ -86,26 +88,26 @@ try {
   const card = page.locator("article").filter({ hasText: "Dove facciamo la cena di Natale?" });
   await card.getByText("Aperto").waitFor();
 
-  // The filters narrow the mixed feed and the address keeps the choice
-  await page.getByRole("link", { name: "Sondaggi", exact: true }).click();
-  await page.waitForURL(new URL("/?filter=poll", base).href);
-  await card.waitFor();
+  // Separate tabs keep posts on / and polls on /polls, and legacy ?filter=poll redirects
   await page.getByRole("link", { name: "Post", exact: true }).click();
-  await page.waitForURL(new URL("/?filter=post", base).href);
-  await expect(card).toHaveCount(0);
-  await page.getByRole("link", { name: "Tutti", exact: true }).click();
   await page.waitForURL(new URL("/", base).href);
+  await expect(card).toHaveCount(0);
+  await page.goto(new URL("/?filter=poll", base).href);
+  await page.waitForURL(new URL("/polls", base).href);
+  await card.waitFor();
 
-  // The post draft survives the composer switch
-  await page.getByRole("button", { name: "Nuovo post" }).click();
-  await page.getByLabel("Testo").fill("Il mio post di prova");
-  await page.getByRole("radio", { name: "Sondaggio" }).click();
-  await page.getByRole("radio", { name: "Post" }).click();
-  await expect(page.getByLabel("Testo")).toHaveValue("Il mio post di prova");
+  // The poll draft survives collapsing and reopening the composer
+  await page.getByRole("button", { name: "Nuovo sondaggio" }).click();
+  await page.getByLabel("Domanda").fill("Bozza sondaggio conservata");
+  await page.getByRole("button", { name: "Riduci" }).click();
+  await page.getByRole("button", { name: "Nuovo sondaggio" }).click();
+  await expect(page.getByLabel("Domanda")).toHaveValue("Bozza sondaggio conservata");
 
   // A member votes, changes and withdraws the single choice ballot
   await logout(page);
   await login(page, voter);
+  await page.getByRole("link", { name: "Sondaggi", exact: true }).click();
+  await page.waitForURL(new URL("/polls", base).href);
   await card.getByRole("button", { name: "Trattoria" }).click();
   await card.getByText("Voto registrato.").waitFor();
   await card.getByText("1 voto (100%)").waitFor();
@@ -149,6 +151,8 @@ try {
   // The author edits the poll from the card
   await logout(page);
   await login(page, author);
+  await page.getByRole("link", { name: "Sondaggi", exact: true }).click();
+  await page.waitForURL(new URL("/polls", base).href);
   await (await openActions(card, "Modifica")).click();
   await card.getByLabel("Domanda").fill("Dove facciamo la cena di Natale? Edizione 2027");
   await card.getByRole("button", { name: "Salva modifiche" }).click();

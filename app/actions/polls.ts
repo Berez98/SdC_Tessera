@@ -125,6 +125,7 @@ export async function createPoll(input: unknown): Promise<CreatePollResult> {
   }
 
   revalidatePath("/");
+  revalidatePath("/polls");
   notifyGroupOfNewPoll({
     excludeUserId: authorization.user.id,
     authorName: authorization.profile.display_name,
@@ -153,6 +154,7 @@ export async function votePoll(
     console.error("Vote failed", { code: error.code });
     return mapRpcError(error);
   }
+  revalidatePath("/polls");
   return reloadFeedPoll(validation.data.pollId);
 }
 
@@ -210,6 +212,7 @@ export async function updatePoll(
   }
 
   revalidatePath("/");
+  revalidatePath("/polls");
   revalidatePath("/admin/polls");
   return reloadFeedPoll(pollId);
 }
@@ -266,6 +269,7 @@ export async function togglePollClosed(
       };
     }
     revalidatePath("/");
+    revalidatePath("/polls");
     revalidatePath("/admin/polls");
   }
   return reloadFeedPoll(pollId);
@@ -302,6 +306,7 @@ export async function deletePoll(pollId: unknown): Promise<PollDeletionResult> {
   }
 
   revalidatePath("/");
+  revalidatePath("/polls");
   revalidatePath("/admin/polls");
   return { ok: true, pollId };
 }

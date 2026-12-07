@@ -3,7 +3,16 @@
 import Link from "next/link.js";
 import { usePathname } from "next/navigation.js";
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, Home, Settings, Shield, Sparkles, Users, BarChart3, Trash2 } from "lucide-react";
+import {
+  BarChart3,
+  ChevronDown,
+  Home,
+  Settings,
+  Sparkles,
+  Trash2,
+  User,
+  Users,
+} from "lucide-react";
 import type { Profile } from "../../lib/auth/session.ts";
 import { Avatar } from "./avatar.tsx";
 import { LogoutButton } from "./auth-forms.tsx";
@@ -16,26 +25,26 @@ type Props = {
 
 export function SiteHeader({ profile, avatarUrl = null }: Props) {
   const pathname = usePathname() ?? "/";
-  const [adminOpen, setAdminOpen] = useState(false);
-  const adminRef = useRef<HTMLDivElement>(null);
-  const adminButtonRef = useRef<HTMLButtonElement>(null);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const userMenuRef = useRef<HTMLDivElement>(null);
+  const userButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    setAdminOpen(false);
+    setUserMenuOpen(false);
   }, [pathname]);
 
   useEffect(() => {
-    if (!adminOpen) return;
+    if (!userMenuOpen) return;
     const handlePointer = (event: MouseEvent | TouchEvent) => {
-      if (adminRef.current && !adminRef.current.contains(event.target as Node)) {
-        setAdminOpen(false);
+      if (userMenuRef.current && !userMenuRef.current.contains(event.target as Node)) {
+        setUserMenuOpen(false);
       }
     };
     const handleKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
-        setAdminOpen(false);
-        adminButtonRef.current?.focus();
+        setUserMenuOpen(false);
+        userButtonRef.current?.focus();
       }
     };
     document.addEventListener("mousedown", handlePointer);
@@ -46,11 +55,10 @@ export function SiteHeader({ profile, avatarUrl = null }: Props) {
       document.removeEventListener("touchstart", handlePointer);
       document.removeEventListener("keydown", handleKey);
     };
-  }, [adminOpen]);
+  }, [userMenuOpen]);
 
-  const isFeed = pathname === "/";
-  const isAdminRoute = pathname.startsWith("/admin");
-  const isSettings = pathname.startsWith("/settings");
+  const isPosts = pathname === "/";
+  const isPolls = pathname === "/polls" || pathname.startsWith("/polls/");
 
   return (
     <header className="sticky top-0 z-30 border-b border-border-subtle bg-surface/90 pt-[env(safe-area-inset-top)] backdrop-blur-md">
@@ -72,40 +80,85 @@ export function SiteHeader({ profile, avatarUrl = null }: Props) {
           <nav aria-label="Navigazione principale" className="hidden items-center gap-1 md:flex">
             <Link
               href="/"
-              aria-current={isFeed ? "page" : undefined}
-              className={isFeed
+              aria-current={isPosts ? "page" : undefined}
+              className={isPosts
                 ? "inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-surface-muted px-3 py-1.5 text-sm font-semibold text-ink"
                 : "inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3 py-1.5 text-sm font-medium text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink"}
             >
               <Home className="h-4 w-4" aria-hidden="true" />
-              <span>Feed</span>
+              <span>Post</span>
             </Link>
 
-            {profile.role === "admin" && (
-              <div className="relative" ref={adminRef}>
-                <button
-                  ref={adminButtonRef}
-                  type="button"
-                  aria-expanded={adminOpen}
-                  aria-haspopup="menu"
-                  onClick={() => setAdminOpen((current) => !current)}
-                  className={isAdminRoute
-                    ? "inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-surface-muted px-3 py-1.5 text-sm font-semibold text-ink"
-                    : "inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3 py-1.5 text-sm font-medium text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink"}
-                >
-                  <Shield className="h-4 w-4" aria-hidden="true" />
-                  <span>Admin</span>
-                  <ChevronDown className={`h-3.5 w-3.5 transition-transform ${adminOpen ? "rotate-180" : ""}`} aria-hidden="true" />
-                </button>
-                <div
-                  role="menu"
-                  hidden={!adminOpen}
-                  className="absolute left-0 z-40 mt-1.5 flex w-52 flex-col gap-1 rounded-xl border border-border-subtle bg-surface p-1.5 shadow-lg"
-                >
+            <Link
+              href="/polls"
+              aria-current={isPolls ? "page" : undefined}
+              className={isPolls
+                ? "inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-surface-muted px-3 py-1.5 text-sm font-semibold text-ink"
+                : "inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3 py-1.5 text-sm font-medium text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink"}
+            >
+              <BarChart3 className="h-4 w-4" aria-hidden="true" />
+              <span>Sondaggi</span>
+            </Link>
+          </nav>
+        </div>
+
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <div className="md:hidden">
+            <LogoutButton compact />
+          </div>
+
+          <div className="relative hidden md:block" ref={userMenuRef}>
+            <button
+              ref={userButtonRef}
+              type="button"
+              aria-expanded={userMenuOpen}
+              aria-haspopup="menu"
+              onClick={() => setUserMenuOpen((current) => !current)}
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl px-2 py-1 transition-colors hover:bg-surface-muted"
+            >
+              <Avatar src={avatarUrl} name={profile.display_name} themeColor={profile.theme_color} size="sm" />
+              <span className="max-w-36 truncate text-sm font-semibold text-ink">{profile.display_name}</span>
+              <span className="badge">{profile.role}</span>
+              <ChevronDown
+                className={`h-3.5 w-3.5 text-ink-muted transition-transform ${userMenuOpen ? "rotate-180" : ""}`}
+                aria-hidden="true"
+              />
+            </button>
+
+            <div
+              role="menu"
+              hidden={!userMenuOpen}
+              className="absolute right-0 z-40 mt-1.5 flex w-60 flex-col gap-1 rounded-xl border border-border-subtle bg-surface p-1.5 shadow-lg"
+            >
+              <Link
+                role="menuitem"
+                href={`/u/${profile.username}`}
+                onClick={() => setUserMenuOpen(false)}
+                className="flex min-h-10 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-ink transition-colors hover:bg-surface-muted"
+              >
+                <User className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+                <span>Il mio profilo</span>
+              </Link>
+              <Link
+                role="menuitem"
+                href="/settings/profile"
+                onClick={() => setUserMenuOpen(false)}
+                className="flex min-h-10 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-ink transition-colors hover:bg-surface-muted"
+              >
+                <Settings className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+                <span>Impostazioni profilo</span>
+              </Link>
+
+              {profile.role === "admin" && (
+                <>
+                  <div className="my-1 border-t border-border-subtle" role="separator" />
+                  <p className="px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                    Amministrazione
+                  </p>
                   <Link
                     role="menuitem"
                     href="/admin/users"
-                    onClick={() => setAdminOpen(false)}
+                    onClick={() => setUserMenuOpen(false)}
                     className="flex min-h-10 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-ink transition-colors hover:bg-surface-muted"
                   >
                     <Users className="h-4 w-4 text-ink-muted" aria-hidden="true" />
@@ -114,7 +167,7 @@ export function SiteHeader({ profile, avatarUrl = null }: Props) {
                   <Link
                     role="menuitem"
                     href="/admin/polls"
-                    onClick={() => setAdminOpen(false)}
+                    onClick={() => setUserMenuOpen(false)}
                     className="flex min-h-10 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-ink transition-colors hover:bg-surface-muted"
                   >
                     <BarChart3 className="h-4 w-4 text-ink-muted" aria-hidden="true" />
@@ -123,45 +176,21 @@ export function SiteHeader({ profile, avatarUrl = null }: Props) {
                   <Link
                     role="menuitem"
                     href="/admin/cleanup"
-                    onClick={() => setAdminOpen(false)}
+                    onClick={() => setUserMenuOpen(false)}
                     className="flex min-h-10 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-ink transition-colors hover:bg-surface-muted"
                   >
                     <Trash2 className="h-4 w-4 text-ink-muted" aria-hidden="true" />
                     <span>Pulizia post</span>
                   </Link>
-                </div>
-              </div>
-            )}
-          </nav>
-        </div>
+                </>
+              )}
 
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-          <ThemeToggle variant="compact" />
+              <div className="my-1 border-t border-border-subtle" role="separator" />
+              <LogoutButton variant="menuitem" />
+            </div>
+          </div>
 
-          <Link
-            href="/settings/profile"
-            aria-label="Impostazioni profilo"
-            title="Impostazioni profilo"
-            aria-current={isSettings ? "page" : undefined}
-            className={isSettings
-              ? "hidden min-h-11 items-center gap-1.5 rounded-xl bg-surface-muted px-3 text-sm font-semibold text-ink md:inline-flex"
-              : "hidden min-h-11 items-center gap-1.5 rounded-xl px-2.5 text-sm font-medium text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink md:inline-flex"}
-          >
-            <Settings className="h-4 w-4" aria-hidden="true" />
-            <span className="hidden lg:inline">Impostazioni profilo</span>
-          </Link>
-
-          <Link
-            href={`/u/${profile.username}`}
-            aria-label={`Apri il profilo di ${profile.display_name}`}
-            className="hidden min-h-11 items-center gap-2 rounded-xl px-2 py-1 transition-colors hover:bg-surface-muted md:inline-flex"
-          >
-            <Avatar src={avatarUrl} name={profile.display_name} themeColor={profile.theme_color} size="sm" />
-            <span className="max-w-32 truncate text-sm font-semibold text-ink">{profile.display_name}</span>
-            <span className="badge">{profile.role}</span>
-          </Link>
-
-          <LogoutButton compact />
+          <ThemeToggle />
         </div>
       </div>
     </header>

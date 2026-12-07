@@ -28,6 +28,18 @@ export type PostActionResult =
   | PostActionFailure
   | { ok: true; postId: string };
 
+export type LinkPreviewData = {
+  url: string;
+  title: string | null;
+  description: string | null;
+  imageUrl: string | null;
+  metadataAvailable: boolean;
+};
+
+export type LinkPreviewResult =
+  | { ok: true; data: LinkPreviewData }
+  | PostActionFailure;
+
 export type PostDeletionResult =
   | {
     ok: true;

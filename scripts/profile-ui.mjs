@@ -102,6 +102,7 @@ try {
   await page.waitForLoadState("networkidle");
   await expect(page.locator("dd").getByText(`@${member.username}`)).toBeVisible();
   await expect(page.getByText("solo un amministratore puo cambiare username e ruolo")).toBeVisible();
+  await expect(page.getByText("Aspetto dell'app")).toHaveCount(0);
   await expect(page.getByAltText("Avatar di Profile UI Member")).toHaveCount(0);
   await noOverflow(page);
 
@@ -188,6 +189,44 @@ try {
   const anonPage = await anonContext.newPage();
   await anonPage.goto(new URL(`/u/${newUsername}`, base).href);
   await anonPage.waitForURL(/\/login/);
+  await anonContext.close();
+
+  stage = "theme toggle dark system default";
+  const darkContext = await browser.newContext({
+    viewport: { width: 320, height: 760 },
+    colorScheme: "dark",
+  });
+  const darkPage = await darkContext.newPage();
+  await login(darkPage, member);
+  await expect.poll(() => darkPage.evaluate(() => document.documentElement.classList.contains("dark"))).toBe(true);
+  const switchToLightBtn = darkPage.getByRole("button", { name: "Passa alla modalità chiara" });
+  await expect(switchToLightBtn).toBeVisible();
+  await expect(switchToLightBtn.locator('[data-theme-icon="sun"]')).toBeVisible();
+  await expect(switchToLightBtn.locator('[data-theme-icon="moon"]')).toBeHidden();
+  await switchToLightBtn.click();
+  await expect.poll(() => darkPage.evaluate(() => document.documentElement.classList.contains("dark"))).toBe(false);
+  const switchToDarkBtn = darkPage.getByRole("button", { name: "Passa alla modalità scura" });
+  await expect(switchToDarkBtn).toBeVisible();
+  await expect(switchToDarkBtn.locator('[data-theme-icon="moon"]')).toBeVisible();
+  await expect(switchToDarkBtn.locator('[data-theme-icon="sun"]')).toBeHidden();
+  await darkContext.close();
+
+  stage = "theme toggle light system default";
+  const lightContext = await browser.newContext({
+    viewport: { width: 320, height: 760 },
+    colorScheme: "light",
+  });
+  const lightPage = await lightContext.newPage();
+  await login(lightPage, member);
+  await expect.poll(() => lightPage.evaluate(() => document.documentElement.classList.contains("dark"))).toBe(false);
+  const lightBtn = lightPage.getByRole("button", { name: "Passa alla modalità scura" });
+  await expect(lightBtn).toBeVisible();
+  await expect(lightBtn.locator('[data-theme-icon="moon"]')).toBeVisible();
+  await expect(lightBtn.locator('[data-theme-icon="sun"]')).toBeHidden();
+  await lightBtn.click();
+  await expect.poll(() => lightPage.evaluate(() => document.documentElement.classList.contains("dark"))).toBe(true);
+  await expect(lightPage.getByRole("button", { name: "Passa alla modalità chiara" }).locator('[data-theme-icon="sun"]')).toBeVisible();
+  await lightContext.close();
 
   await noOverflow(adminPage);
   assert.deepEqual(adminPageErrors, [], "Admin interactions must not raise browser errors");

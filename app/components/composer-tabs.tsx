@@ -1,57 +1,63 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { BarChart3, ChevronUp, PenSquare, Sparkles } from "lucide-react";
+import { BarChart3, ChevronUp, PenSquare } from "lucide-react";
 import { OPEN_COMPOSER_EVENT } from "./mobile-bottom-nav.tsx";
 import { PostComposer } from "./post-composer.tsx";
 import { PollComposer } from "./poll-composer.tsx";
 
+export type ComposerMode = "post" | "poll";
+
 type Props = {
   userId: string;
-  initialCompose?: "post" | "poll" | null;
-  onPostCreated: (postId: string) => void;
-  onPollCreated: (pollId: string) => void;
+  mode?: ComposerMode;
+  initialCompose?: ComposerMode | null;
+  onPostCreated?: (postId: string) => void;
+  onPollCreated?: (pollId: string) => void;
 };
-
-type ComposerMode = "post" | "poll";
 
 export function ComposerTabs({
   userId,
+  mode = "post",
   initialCompose = null,
   onPostCreated,
   onPollCreated,
 }: Props) {
-  const [expanded, setExpanded] = useState(initialCompose !== null);
-  const [mode, setMode] = useState<ComposerMode>(initialCompose ?? "post");
+  const [expanded, setExpanded] = useState(initialCompose === mode);
   const sectionRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     const handleOpen = (event: Event) => {
       const detail = (event as CustomEvent<unknown>).detail;
-      const targetMode: ComposerMode = detail === "poll" ? "poll" : "post";
-      setMode(targetMode);
+      if (detail && detail !== mode) return;
       setExpanded(true);
       requestAnimationFrame(() => {
         const input = document.getElementById(
-          targetMode === "poll" ? "poll-question" : "post-content",
+          mode === "poll" ? "poll-question" : "post-content",
         );
         input?.focus();
       });
     };
     window.addEventListener(OPEN_COMPOSER_EVENT, handleOpen);
     return () => window.removeEventListener(OPEN_COMPOSER_EVENT, handleOpen);
-  }, []);
+  }, [mode]);
 
-  function openWithMode(nextMode: ComposerMode) {
-    setMode(nextMode);
+  function openComposer() {
     setExpanded(true);
     requestAnimationFrame(() => {
       const input = document.getElementById(
-        nextMode === "poll" ? "poll-question" : "post-content",
+        mode === "poll" ? "poll-question" : "post-content",
       );
       input?.focus();
     });
   }
+
+  const isPoll = mode === "poll";
+  const Icon = isPoll ? BarChart3 : PenSquare;
+  const heading = isPoll ? "Nuovo sondaggio" : "Nuovo post";
+  const subtitle = isPoll
+    ? "Chiedi un parere o organizza una votazione del gruppo."
+    : "Pubblica un aggiornamento, una foto o un link.";
 
   return (
     <section
@@ -66,15 +72,15 @@ export function ComposerTabs({
             aria-hidden="true"
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-accent"
           >
-            <Sparkles className="h-4 w-4" />
+            <Icon className="h-4 w-4" />
           </span>
           <div>
             <h2 className="text-base font-semibold text-ink sm:text-lg" id="composer-heading">
-              Condividi con il gruppo
+              {heading}
             </h2>
             {!expanded && (
               <p className="text-xs text-ink-muted">
-                Pubblica un aggiornamento, una foto, un link o un sondaggio.
+                {subtitle}
               </p>
             )}
           </div>
@@ -91,67 +97,24 @@ export function ComposerTabs({
             <span>Riduci</span>
           </button>
         ) : (
-          <div className="flex w-full flex-wrap gap-2 sm:w-auto">
-            <button
-              type="button"
-              aria-expanded="false"
-              onClick={() => openWithMode("post")}
-              className="button flex-1 sm:flex-initial"
-            >
-              <PenSquare className="h-4 w-4" aria-hidden="true" />
-              <span>Nuovo post</span>
-            </button>
-            <button
-              type="button"
-              aria-expanded="false"
-              onClick={() => openWithMode("poll")}
-              className="button-secondary flex-1 sm:flex-initial"
-            >
-              <BarChart3 className="h-4 w-4" aria-hidden="true" />
-              <span>Nuovo sondaggio</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            aria-expanded="false"
+            onClick={openComposer}
+            className="button w-full sm:w-auto"
+          >
+            <Icon className="h-4 w-4" aria-hidden="true" />
+            <span>{heading}</span>
+          </button>
         )}
       </div>
 
-      <div hidden={!expanded} className="space-y-4 border-t border-border-subtle pt-4">
-        <div
-          className="inline-flex rounded-xl border border-border-subtle bg-surface-muted p-1"
-          role="radiogroup"
-          aria-label="Tipo di contenuto"
-        >
-          <button
-            type="button"
-            role="radio"
-            aria-checked={mode === "post"}
-            onClick={() => setMode("post")}
-            className={mode === "post"
-              ? "inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-surface px-4 py-1.5 text-sm font-semibold text-ink shadow-xs"
-              : "inline-flex min-h-9 items-center gap-1.5 rounded-lg px-4 py-1.5 text-sm font-medium text-ink-muted transition-colors hover:text-ink"}
-          >
-            <PenSquare className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Post</span>
-          </button>
-          <button
-            type="button"
-            role="radio"
-            aria-checked={mode === "poll"}
-            onClick={() => setMode("poll")}
-            className={mode === "poll"
-              ? "inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-surface px-4 py-1.5 text-sm font-semibold text-ink shadow-xs"
-              : "inline-flex min-h-9 items-center gap-1.5 rounded-lg px-4 py-1.5 text-sm font-medium text-ink-muted transition-colors hover:text-ink"}
-          >
-            <BarChart3 className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Sondaggio</span>
-          </button>
-        </div>
-
-        <div hidden={mode !== "post"}>
-          <PostComposer userId={userId} onCreated={onPostCreated} />
-        </div>
-        <div hidden={mode !== "poll"}>
-          <PollComposer onCreated={onPollCreated} />
-        </div>
+      <div hidden={!expanded} className="border-t border-border-subtle pt-4">
+        {isPoll ? (
+          <PollComposer onCreated={(id) => onPollCreated?.(id)} />
+        ) : (
+          <PostComposer userId={userId} onCreated={(id) => onPostCreated?.(id)} />
+        )}
       </div>
     </section>
   );

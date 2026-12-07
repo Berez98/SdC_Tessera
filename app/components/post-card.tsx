@@ -10,6 +10,8 @@ import { formatRelativeDate } from "../../lib/relative-date.ts";
 import { ActionMenu, type ActionMenuItem } from "./action-menu.tsx";
 import { Avatar } from "./avatar.tsx";
 import { ConfirmDialog } from "./confirm-dialog.tsx";
+import { LinkPreviewCard, useDynamicLinkPreview } from "./link-preview-card.tsx";
+import { extractFirstHttpUrl } from "../../lib/feed/link-detection.ts";
 
 type Props = {
   post: FeedPost;
@@ -49,8 +51,7 @@ export function PostCard({
   const isAuthor = post.author_id === currentUserId;
   const canDelete = isAuthor || isAdmin;
   const [editing, setEditing] = useState(false);
-  const [content, setContent] = useState(post.content ?? "");
-  const [linkUrl, setLinkUrl] = useState(post.link_url ?? "");
+  const [content, setContent] = useState(post.content ?? post.link_url ?? "");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [imageError, setImageError] = useState(post.imageError);
@@ -64,10 +65,11 @@ export function PostCard({
   const time = formatRelativeDate(post.created_at);
   const link = safeHttpUrl(post.link_url);
   const linkImage = safeHttpUrl(post.link_image_url);
+  const hideRedundantContent = Boolean(post.content && link && post.content.trim() === link);
+  const editPreview = useDynamicLinkPreview(editing ? content : "");
 
   useEffect(() => {
-    setContent(post.content ?? "");
-    setLinkUrl(post.link_url ?? "");
+    setContent(post.content ?? post.link_url ?? "");
     setImageError(post.imageError);
     setPreviewImageError(false);
   }, [post.content, post.link_url, post.imageError, post.link_image_url]);
@@ -103,7 +105,10 @@ export function PostCard({
     setBusy(true);
     setMessage("");
     try {
-      const result = await updatePost(post.id, { content, linkUrl });
+      const result = await updatePost(post.id, {
+        content,
+        linkUrl: editPreview.activeLinkUrl,
+      });
       if (!result.ok) {
         setMessage(result.message);
         return;
@@ -159,8 +164,20 @@ export function PostCard({
       label: "Modifica",
       onSelect: () => {
         setMessage("");
-        setContent(post.content ?? "");
-        setLinkUrl(post.link_url ?? "");
+        const initialText = post.content ?? post.link_url ?? "";
+        setContent(initialText);
+        const initialDetected = extractFirstHttpUrl(initialText);
+        if (link && initialDetected === link) {
+          editPreview.reset({
+            url: link,
+            title: post.link_title,
+            description: post.link_description,
+            imageUrl: linkImage,
+            metadataAvailable: Boolean(post.link_title || post.link_description || linkImage),
+          });
+        } else {
+          editPreview.reset(null);
+        }
         setEditing(true);
       },
     });
@@ -219,21 +236,20 @@ export function PostCard({
               id={`edit-content-${post.id}`}
               maxLength={2000}
               value={content}
+              onPaste={() => editPreview.markPaste()}
               onChange={(event) => setContent(event.target.value)}
               disabled={busy}
             />
           </div>
-          <div>
-            <label className="text-sm font-medium text-ink" htmlFor={`edit-link-${post.id}`}>Link</label>
-            <input
-              className="field"
-              id={`edit-link-${post.id}`}
-              type="url"
-              value={linkUrl}
-              onChange={(event) => setLinkUrl(event.target.value)}
+          {editPreview.activeLinkUrl && (
+            <LinkPreviewCard
+              url={editPreview.activeLinkUrl}
+              loading={editPreview.loading}
+              preview={editPreview.preview}
               disabled={busy}
+              onRemove={editPreview.dismiss}
             />
-          </div>
+          )}
           <div className="flex flex-wrap gap-2">
             <button className="button" type="submit" disabled={busy}>
               {busy ? "Salvataggio..." : "Salva modifiche"}
@@ -245,7 +261,7 @@ export function PostCard({
         </form>
       ) : (
         <>
-          {post.content && (
+          {post.content && !hideRedundantContent && (
             <p className="mt-4 break-words whitespace-pre-wrap text-[15px] leading-relaxed text-ink sm:text-base">
               {post.content}
             </p>

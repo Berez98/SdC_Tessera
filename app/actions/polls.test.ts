@@ -260,7 +260,7 @@ test("creates a poll with the validated rpc arguments", async () => {
       p_options: ["Prima", "Seconda"],
     },
   }]);
-  assert.deepEqual(state.revalidated, ["/"]);
+  assert.deepEqual(state.revalidated, ["/", "/polls"]);
 });
 
 test("denies anonymous callers and rejects invalid inputs before writing", async () => {
@@ -323,7 +323,7 @@ test("votes through set_poll_votes and returns the refreshed poll", async () => 
     name: "set_poll_votes",
     args: { p_poll_id: pollId, p_option_ids: [optionId] },
   }]);
-  assert.deepEqual(state.revalidated, []);
+  assert.deepEqual(state.revalidated, ["/polls"]);
   assert.equal(result.poll.id, pollId);
 
   const invalid = await votePoll("not-a-uuid", []);
@@ -374,7 +374,7 @@ test("updates question, description and deadline for author or admin", async (t)
     description: "Descrizione",
     closes_at: "2027-01-01T00:00:00.000Z",
   }]);
-  assert.deepEqual(state.revalidated, ["/", "/admin/polls"]);
+  assert.deepEqual(state.revalidated, ["/", "/polls", "/admin/polls"]);
   assert.equal(result.poll.id, pollId);
 
   state.updateCalls.length = 0;
@@ -450,7 +450,7 @@ test("closes and reopens polls writing only the state change", async () => {
   assert.equal(closed.ok, true);
   assert.equal(state.updateCalls.length, 1);
   assert.ok(typeof state.updateCalls[0].closed_at === "string");
-  assert.deepEqual(state.revalidated, ["/", "/admin/polls"]);
+  assert.deepEqual(state.revalidated, ["/", "/polls", "/admin/polls"]);
 
   state.updateCalls.length = 0;
   state.lookupRow = {
@@ -509,7 +509,7 @@ test("deletes polls for author or admin and revalidates the pages", async () => 
   if (!result.ok) return;
   assert.equal(result.pollId, pollId);
   assert.equal(state.deleteCalls, 1);
-  assert.deepEqual(state.revalidated, ["/", "/admin/polls"]);
+  assert.deepEqual(state.revalidated, ["/", "/polls", "/admin/polls"]);
 
   state.lookupRow = { ...state.lookupRow!, author_id: "00000000-0000-4000-8000-000000000009" };
   const foreign = await deletePoll(pollId);
