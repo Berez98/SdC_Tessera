@@ -27,6 +27,7 @@ const authorized: ProfileResult = {
     role: "admin", created_at: "2026-11-29T00:00:00Z",
     bio: null, avatar_path: null, theme_color: "slate",
     updated_at: "2026-11-29T00:00:00Z",
+    notify_new_posts: true, notify_new_polls: true,
   },
 };
 const member: ProfileResult = {
@@ -40,6 +41,7 @@ const member: ProfileResult = {
     role: "user", created_at: "2026-11-29T00:00:00Z",
     bio: null, avatar_path: null, theme_color: "slate",
     updated_at: "2026-11-29T00:00:00Z",
+    notify_new_posts: true, notify_new_polls: true,
   },
 };
 const targetProfile: Profile = {
@@ -47,6 +49,7 @@ const targetProfile: Profile = {
   role: "user", created_at: "2020-03-01T00:00:00Z",
   bio: "Bio dell'autore", avatar_path: "test-target/00000000-0000-4000-8000-0000000000aa.webp",
   theme_color: "emerald", updated_at: "2026-01-01T00:00:00Z",
+  notify_new_posts: true, notify_new_polls: true,
 };
 
 const emptyPage = { items: [], nextCursor: null };
@@ -67,6 +70,13 @@ let targetResult: { data: Record<string, unknown> | null; error: { code: string 
   error: null,
 };
 let feedPageCalls: Array<{ filter: unknown }> = [];
+let pushSubscriptionCount: number | null = 2;
+let pushSubscriptionCountError: { code: string } | null = null;
+let notificationSettingsProps: Array<{
+  notifyNewPosts: boolean;
+  notifyNewPolls: boolean;
+  deviceCount: number | null;
+}> = [];
 let feedResult:
   | { ok: true; data: { items: Array<Record<string, unknown>>; nextCursor: null } }
   | { ok: false; message: string } = {
@@ -113,7 +123,17 @@ mock.module(new URL("../lib/profile/queries.ts", import.meta.url).href, { export
 } });
 mock.module(new URL("../lib/supabase/server.ts", import.meta.url).href, { exports: {
   createClient: async () => ({
-    from: () => {
+    from: (table?: string) => {
+      if (table === "push_subscriptions") {
+        return {
+          select: () => ({
+            eq: async () => ({
+              count: pushSubscriptionCount,
+              error: pushSubscriptionCountError,
+            }),
+          }),
+        };
+      }
       queries++;
       return {
         select: () => ({
@@ -156,6 +176,23 @@ mock.module(new URL("./components/feed-list.tsx", import.meta.url).href, { expor
 mock.module(new URL("./components/profile-settings-form.tsx", import.meta.url).href, { exports: {
   ProfileSettingsForm: ({ profile }: { profile: Profile }) =>
     createElement("section", null, "Form impostazioni fixture", `@${profile.username}`),
+} });
+mock.module(new URL("./components/install-pwa-banner.tsx", import.meta.url).href, { exports: {
+  InstallPwaBanner: () => createElement("aside", null, "Install PWA banner fixture"),
+} });
+mock.module(new URL("./components/notification-settings.tsx", import.meta.url).href, { exports: {
+  NotificationSettings: (props: {
+    notifyNewPosts: boolean;
+    notifyNewPolls: boolean;
+    deviceCount: number | null;
+  }) => {
+    notificationSettingsProps.push(props);
+    return createElement(
+      "section",
+      null,
+      `Notifiche fixture devices:${props.deviceCount === null ? "null" : props.deviceCount}`,
+    );
+  },
 } });
 mock.module(new URL("./components/admin-user-edit-form.tsx", import.meta.url).href, { exports: {
   AdminUserEditForm: ({ profile }: { profile: Profile }) =>
@@ -800,11 +837,34 @@ test("settings page requires a session and renders the editable form with read-o
   await expectRedirect(() => ProfileSettingsPage(), "/login");
 
   current = authorized;
+  pushSubscriptionCount = 2;
+  pushSubscriptionCountError = null;
+  notificationSettingsProps = [];
   const html = renderToStaticMarkup(await ProfileSettingsPage());
   expect(html).toContain("Impostazioni profilo");
   expect(html).toContain("Form impostazioni fixture");
+  expect(html).toContain("Notifiche fixture devices:2");
   expect(html).toContain("@test_admin");
   expect(html).toContain('href="/u/test_admin"');
+  expect(notificationSettingsProps[0]).toEqual({
+    notifyNewPosts: true,
+    notifyNewPolls: true,
+    deviceCount: 2,
+  });
+
+  const homeHtml = renderToStaticMarkup(await home());
+  expect(homeHtml).toContain("Install PWA banner fixture");
+
+  pushSubscriptionCountError = { code: "XX000" };
+  const origError = console.error;
+  console.error = () => {};
+  try {
+    const countErrorHtml = renderToStaticMarkup(await ProfileSettingsPage());
+    expect(countErrorHtml).toContain("Form impostazioni fixture");
+    expect(countErrorHtml).toContain("Notifiche fixture devices:null");
+  } finally {
+    console.error = origError;
+  }
 
   current = { ok: false, code: "profile_missing", message: "Profilo non configurato." };
   const failed = renderToStaticMarkup(await ProfileSettingsPage());

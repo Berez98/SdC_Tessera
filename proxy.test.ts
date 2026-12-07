@@ -38,7 +38,7 @@ mock.module("@supabase/ssr", {
   },
 });
 
-const { proxy } = await import("./proxy.ts");
+const { proxy, config } = await import("./proxy.ts");
 process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co";
 process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_dummy";
 
@@ -91,5 +91,26 @@ test("refresh cookies, options and cache headers survive next and redirect respo
     assert.match(response.headers.get("set-cookie")!, /Max-Age=3600/i);
     assert.equal(response.headers.get("cache-control"), "private, no-store");
     assert.equal(response.headers.get("pragma"), "no-cache");
+  }
+});
+
+test("matcher excludes public PWA assets and keeps app routes protected", () => {
+  const pattern = config.matcher[0];
+  const regex = new RegExp(`^${pattern}$`);
+  for (const excluded of [
+    "/sw.js",
+    "/manifest.webmanifest",
+    "/icons/icon-192.png",
+    "/apple-touch-icon.png",
+  ]) {
+    assert.equal(regex.test(excluded), false, `${excluded} should be excluded`);
+  }
+  for (const protectedPath of [
+    "/",
+    "/settings/profile",
+    "/admin/polls",
+    "/sw.js.backup",
+  ]) {
+    assert.equal(regex.test(protectedPath), true, `${protectedPath} should match`);
   }
 });

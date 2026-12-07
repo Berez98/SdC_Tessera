@@ -51,6 +51,8 @@ const memberProfile: ProfileResult = {
     avatar_path: null,
     theme_color: "slate",
     updated_at: "2026-01-01T00:00:00Z",
+    notify_new_posts: true,
+    notify_new_polls: true,
   },
 };
 
@@ -73,6 +75,8 @@ const adminProfile: ProfileResult = {
     avatar_path: null,
     theme_color: "rose",
     updated_at: "2026-01-01T00:00:00Z",
+    notify_new_posts: true,
+    notify_new_polls: true,
   },
 };
 
@@ -98,6 +102,7 @@ const state = {
     | { ok: true; data: FeedPoll }
     | { ok: false; code: string; message: string },
   revalidated: [] as string[],
+  pollNotifications: [] as Array<Record<string, unknown>>,
 };
 
 function failureFromProfile(result: { code: string; message: string }) {
@@ -122,6 +127,13 @@ mock.module(new URL("../../lib/auth/session.ts", import.meta.url).href, {
 
 mock.module("next/cache.js", {
   exports: { revalidatePath: (path: string) => state.revalidated.push(path) },
+});
+mock.module(new URL("../../lib/push/send-notifications.ts", import.meta.url).href, {
+  exports: {
+    notifyGroupOfNewPoll: (params: Record<string, unknown>) => {
+      state.pollNotifications.push(params);
+    },
+  },
 });
 
 mock.module(new URL("../../lib/polls/queries.ts", import.meta.url).href, {
@@ -206,6 +218,7 @@ beforeEach(() => {
   state.rpcCalls.length = 0;
   state.rpcError = null;
   state.rpcData = pollId;
+  state.pollNotifications.length = 0;
   state.lookupRow = {
     id: pollId,
     author_id: memberId,
@@ -538,4 +551,35 @@ test("exposes the read-only poll action", async () => {
   const missing = await getFeedPoll("00000000-0000-4000-8000-0000000000ff");
   assert.equal(missing.ok, false);
   if (!missing.ok) assert.equal(missing.code, "not_found");
+});
+
+test("createPoll schedules push notification once on success and never on failure", async (t) => {
+  t.mock.method(console, "error", () => {});
+  const ok = await createPoll({
+    question: "Dove andiamo a cena?",
+    options: ["Pizza", "Sushi"],
+  });
+  assert.equal(ok.ok, true);
+  assert.deepEqual(state.pollNotifications, [{
+    excludeUserId: memberId,
+    authorName: "Member",
+    question: "Dove andiamo a cena?",
+  }]);
+
+  state.pollNotifications.length = 0;
+  assert.equal((await createPoll({ question: "?", options: ["A"] })).ok, false);
+  assert.equal(state.pollNotifications.length, 0);
+
+  state.rpcError = { code: "XX000", message: "db error" };
+  assert.equal((await createPoll({ question: "Valida?", options: ["A", "B"] })).ok, false);
+  assert.equal(state.pollNotifications.length, 0);
+
+  state.rpcError = null;
+  state.identity = { ok: false, code: "unauthenticated", message: "Accedi." };
+  assert.equal((await createPoll({ question: "Valida?", options: ["A", "B"] })).ok, false);
+  assert.equal(state.pollNotifications.length, 0);
+
+  state.identity = { ok: false, code: "profile_missing", message: "Profilo mancante." };
+  assert.equal((await createPoll({ question: "Valida?", options: ["A", "B"] })).ok, false);
+  assert.equal(state.pollNotifications.length, 0);
 });

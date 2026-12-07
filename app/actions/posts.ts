@@ -5,6 +5,7 @@ import { randomUUID } from "node:crypto";
 import { getCurrentProfile } from "../../lib/auth/session.ts";
 import { createClient } from "../../lib/supabase/server.ts";
 import { fetchOpenGraph } from "../../lib/opengraph.ts";
+import { notifyGroupOfNewPost } from "../../lib/push/send-notifications.ts";
 import { validateCreatePost, validateUpdatePost } from "../../lib/feed/validation.ts";
 import type {
   PostActionFailure,
@@ -168,6 +169,13 @@ export async function createPost(input: unknown): Promise<PostActionResult> {
   }
 
   revalidatePath("/");
+  notifyGroupOfNewPost({
+    excludeUserId: authorization.user.id,
+    authorName: authorization.profile.display_name,
+    content,
+    hasImage: Boolean(imagePath),
+    hasLink: Boolean(linkUrl),
+  });
   return { ok: true, postId: data.id };
 }
 

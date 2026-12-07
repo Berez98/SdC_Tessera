@@ -5,6 +5,7 @@ import { createClient } from "../lib/supabase/server.ts";
 import { signAvatar } from "../lib/profile/queries.ts";
 import { LogoutButton } from "./components/auth-forms.tsx";
 import { FeedList } from "./components/feed-list.tsx";
+import { InstallPwaBanner } from "./components/install-pwa-banner.tsx";
 import { SiteHeader } from "./components/site-header.tsx";
 
 export const dynamic = "force-dynamic";
@@ -35,6 +36,7 @@ export default async function Home({ searchParams }: HomeProps) {
     <>
       <SiteHeader profile={profile} avatarUrl={avatarUrl} />
       <main className="mx-auto max-w-3xl space-y-5 px-4 py-8">
+        <InstallPwaBanner />
         <h1 className="text-2xl font-semibold">Feed del gruppo</h1>
         <FeedList
           key={filter}

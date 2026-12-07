@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="SdC Tessera">
+  <rect width="512" height="512" rx="102" fill="#0f172a" />
+  <rect x="97" y="97" width="318" height="70" rx="8" fill="#f8fafc" />
+  <rect x="218" y="97" width="76" height="318" rx="8" fill="#f8fafc" />
+</svg>

@@ -238,8 +238,76 @@ che include entrambi i valori; il piano verifica pushdown e indici
 sondaggi conservando le bozze. La scheda sondaggio mostra stato, risultati e
 votanti sempre; i risultati sono pubblici per natura del gruppo. La pagina
 `/admin/polls` elenca tutti i sondaggi con filtri di stato, autore, votanti e
-azioni rapide. Verificare l'interfaccia con `npm run test:polls-ui` a 320 CSS
+azioni rapide. Verificare l'interfaccia con `npm run test:polls-ui
+npm run test:push-ui` a 320 CSS
 pixel su server locale.
+
+### PWA e notifiche push
+
+Applicare la migration delle notifiche push soltanto a un progetto Supabase di
+sviluppo/test dedicato, dal SQL Editor come `postgres`:
+
+1. Eseguire una volta
+   [la migration push](supabase/migrations/20261207120000_push_notifications.sql),
+   dopo quelle di auth-and-roles, del feed, dei profili e dei sondaggi. Crea
+   `public.push_subscriptions` (`id` uuid, `user_id` con `ON DELETE CASCADE`,
+   `endpoint` univoco, `p256dh`, `auth`, `user_agent` nullable fino a 300
+   caratteri, `created_at` e `updated_at`, indice `push_subscriptions_user_id_idx`),
+   aggiunge a `public.profiles` le preferenze booleane `notify_new_posts` e
+   `notify_new_polls` con default `true`, e chiude con `NOTIFY pgrst, 'reload schema'`.
+   `npm run db:migrate` esegue solo la migration auth iniziale e non va usato
+   per questa.
+2. Eseguire integralmente
+   [i test SQL delle notifiche push](supabase/tests/push_notifications.sql), poi
+   rieseguire quelli di auth-and-roles, del feed, dei profili e dei sondaggi per
+   confermare che nulla sia regredito. Tutti terminano con `ROLLBACK`.
+3. Rigenerare i tipi con `npm run db:types` e verificare con
+   `npm run typecheck`.
+4. Eseguire `npm run test:push-rls` sul progetto di sviluppo: crea account
+   temporanei e verifica via API REST la matrice RLS (proprietario, altro membro,
+   anonimo), il trigger di immutabilita e la cascata alla cancellazione
+   dell'utente Auth, tentando il cleanup di tutti gli account.
+
+Il trigger `push_subscriptions_protect_fields` rende `id`, `created_at` e
+`user_id` immutabili per ogni chiamante, compresi SQL Editor e `service_role`, e
+aggiorna `updated_at` a `clock_timestamp()`. Le quattro policy RLS su
+`push_subscriptions` consentono `SELECT`, `INSERT`, `UPDATE` e `DELETE`
+esclusivamente al proprietario (`user_id = (SELECT auth.uid())`) per il ruolo
+`authenticated`, senza policy per `anon`.
+
+La configurazione PWA include:
+- `app/manifest.ts` (`/manifest.webmanifest`, `display: "standalone"`,
+  `orientation: "portrait"`, `start_url` e `scope` `/`, icone `192x192`, `512x512`
+  e `512x512` `maskable`) e i metadati Apple (`appleWebApp`, `apple-touch-icon`
+  180x180, `viewport.themeColor`) in `app/layout.tsx`.
+- Icone in `public/icons/` e `public/apple-touch-icon.png`: per rigenerarle con
+  soli moduli Node eseguire `node scripts/generate-pwa-icons.mjs`.
+- Service Worker minimalista `public/sw.js` senza librerie di caching e senza
+  handler `fetch`, così nessuna pagina o risposta autenticata viene salvata in
+  cache; `next.config.ts` serve `/sw.js` con `Content-Type: application/javascript; charset=utf-8`,
+  `Cache-Control: no-cache, no-store, must-revalidate` e `X-Content-Type-Options: nosniff`.
+- `proxy.ts` esclude dal redirect al login `/sw.js`, `/manifest.webmanifest`,
+  `/apple-touch-icon.png` e `/icons/` mantenendo protette tutte le rotte
+  applicative.
+- Verificare manifest, icone, Service Worker e intestazioni con
+  `npm run test:pwa`.
+
+Le notifiche Web Push usano `web-push` lato server con tre variabili
+d'ambiente documentate in `.env.example`:
+- `NEXT_PUBLIC_VAPID_PUBLIC_KEY`: chiave pubblica VAPID inclusa nel bundle
+  client (su Vercel va impostata prima del build).
+- `VAPID_PRIVATE_KEY`: chiave privata VAPID, solo server.
+- `VAPID_SUBJECT`: contatto `mailto:` (o `https:`), solo server.
+
+Generare una coppia di chiavi con:
+
+```powershell
+npx web-push generate-vapid-keys
+```
+
+Se una o piu variabili mancano o sono incomplete, build, test e pubblicazione
+continuano a funzionare: il server registra un avviso una sola volta e non
+invia notifiche. Verificare validazione e invio con `npm run test:push`.
 
 ### Primo amministratore
 
@@ -305,7 +373,8 @@ il middleware e i link UI non sono una barriera sufficiente per operazioni admin
 Errori operativi sono registrati senza token; la shell deve distinguere profilo
 mancante da errore database e offrire logout senza assegnare ruoli impliciti.
 
-`npm run test:proxy` controlla autorizzazione, errori e cookie del middleware
+`npm run test:proxy
+npm run test:pwa` controlla autorizzazione, errori e cookie del middleware
 con mock di modulo del test runner Node. Per verificare sessioni reali su un
 server locale gia avviato:
 
@@ -392,6 +461,28 @@ un UPDATE fallito non si riesce a rimuovere il nuovo upload l'esito e
 `rollback`. I log registrano operation ID, ID del profilo e percorsi relativi,
 mai bio o URL firmati. Verificare con `npm run test:profile`.
 
+### Notifiche push: Actions e aggancio al feed
+
+`app/actions/push.ts` espone quattro Server Actions che rileggono sessione e
+profilo sul server:
+- `savePushSubscription`: valida endpoint `https:`, chiavi Base64 URL-safe e
+  `userAgent` (troncato a 300 code point), rimuove eventuali righe con lo stesso
+  endpoint intestate a un altro utente tramite `createAdminClient()` e salva con
+  il client cookie `read-write`.
+- `removePushSubscription`: elimina la subscription del dispositivo corrente
+  filtrando su `endpoint` e `user_id` del chiamante.
+- `updateNotificationPreferences`: aggiorna soltanto `notify_new_posts` e
+  `notify_new_polls` sul proprio profilo e rivalida `/settings/profile`.
+- `sendTestPushNotification`: invia una notifica di prova ai soli dispositivi
+  dell'utente corrente (o restituisce `not_configured` se mancano le chiavi
+  VAPID).
+
+`createPost` e `createPoll` pianificano l'avviso al gruppo con `after()` di
+`next/server` sul ramo di successo, escludendo l'autore e i membri con la
+relativa preferenza disattiva: eventuali errori di invio sono isolati nel
+callback e non alterano l'esito della creazione. Gli endpoint che rispondono
+`404` o `410` vengono eliminati in batch lato server.
+
 ## Pagine e flusso
 
 - `/login`: email/password, errori accessibili e pulsante disabilitato durante
@@ -414,7 +505,18 @@ mai bio o URL firmati. Verificare con `npm run test:profile`.
   selettore del tema con sei swatch e anteprima immediata, avatar con
   anteprima circolare locale e rimozione. Username e ruolo sono in sola
   lettura. Salvataggio con conferma accessibile; in caso di errore i dati
-  inseriti restano nel form.
+  inseriti restano nel form. Sotto il form compare la sezione **Notifiche** con
+  lo stato del dispositivo (valutato dopo il mount tra *Attive su questo
+  dispositivo*, *Disattivate*, *Permesso bloccato nelle impostazioni del
+  browser*, *Installa l'app su Home su iOS per attivarle*, *Browser non
+  supportato* e *Notifiche non configurate*), il pulsante di attivazione o
+  disattivazione, il conteggio dei dispositivi collegati (o *non disponibile*
+  in caso di errore), i toggle **Avvisami per nuovi post** e **Avvisami per
+  nuovi sondaggi** (salvati al cambio) e **Invia notifica di prova**.
+- `/`: in cima alla home compare il banner di installazione PWA (nascosto in
+  modalita autonoma o dopo la chiusura salvata in `localStorage`) con pulsante
+  **Installa app** su Android/Chrome oppure istruzioni in due passi su iOS
+  Safari.
 - `/admin/users`: elenco con avatar o iniziali, username e nome cliccabili
   verso `/u/<username>`, link **Modifica** per ogni riga, ruolo e data di
   creazione, dal piu recente (timestamp assenti in fondo, username come
@@ -438,9 +540,12 @@ Dopo il bootstrap, accedere con il primo admin e aprire **Gestione utenti**.
 Creare gli altri membri qui: gli account sono subito pronti al login e la
 sessione dell'admin non cambia. Trasmettere le credenziali al membro con un
 canale sicuro esterno; non incollarle in chat o nel repository. Le notifiche
-push e la configurazione PWA non sono implementate; i sondaggi sono
-descritti nella sezione dedicata; cambio email/password ed eliminazione
-dell'account restano fuori perimetro.
+push e la configurazione PWA sono descritte nelle sezioni dedicate (verifica
+manuale consigliata: su Android Chrome installazione dal banner e ricezione
+notifica; su iOS Safari aggiunta a schermata Home, apertura dall'app
+installata, attivazione dalla sezione Notifiche e ricezione notifica); i
+sondaggi sono descritti nella sezione dedicata; cambio email/password ed
+eliminazione dell'account restano fuori perimetro.
 
 ### Test riproducibili
 
@@ -450,10 +555,12 @@ I test mirati senza accesso al progetto Supabase sono:
 npm run test:db-tools
 npm run test:config
 npm run test:proxy
+npm run test:pwa
 npm run test:actions
 npm run test:feed
 npm run test:profile
 npm run test:polls
+npm run test:push
 npm run test:media
 npm run test:opengraph
 npm run test:pages
@@ -461,6 +568,7 @@ npm run test:feed-ui
 npm run test:cleanup-ui
 npm run test:profile-ui
 npm run test:polls-ui
+npm run test:push-ui
 ```
 
 `test:pages` verifica rendering della shell, guard admin prima della query
@@ -477,6 +585,7 @@ In un terminale avviare il server locale con `npm run build`, poi
 ```powershell
 $env:LOCAL_TEST_URL = "http://127.0.0.1:3000"
 npm run test:rls
+npm run test:push-rls
 npm run test:ui
 Remove-Item Env:LOCAL_TEST_URL
 ```

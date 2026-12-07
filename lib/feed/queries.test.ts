@@ -209,6 +209,8 @@ const profile: ProfileResult = {
     avatar_path: null,
     theme_color: "slate",
     updated_at: "2026-01-01T00:00:00Z",
+    notify_new_posts: true,
+    notify_new_polls: true,
   },
 };
 

@@ -20,6 +20,7 @@ import {
   validateVotePoll,
 } from "../../lib/polls/validation.ts";
 import { createClient } from "../../lib/supabase/server.ts";
+import { notifyGroupOfNewPoll } from "../../lib/push/send-notifications.ts";
 import type { Database } from "../../lib/supabase/database.types";
 
 const POLL_CLOSED_MESSAGE = "Il sondaggio e chiuso o scaduto.";
@@ -101,8 +102,7 @@ function checkViewer(authorization: ActionFailure | { ok: true }): PollActionFai
 
 export async function createPoll(input: unknown): Promise<CreatePollResult> {
   const authorization = await getCurrentProfile();
-  const denied = checkViewer(authorization);
-  if (denied) return denied;
+  if (!authorization.ok) return pollFailureFrom(authorization);
   const validation = validateCreatePoll(input);
   if (!validation.ok) {
     return { ok: false, code: "validation", message: validation.message, fieldErrors: validation.fieldErrors };
@@ -125,6 +125,11 @@ export async function createPoll(input: unknown): Promise<CreatePollResult> {
   }
 
   revalidatePath("/");
+  notifyGroupOfNewPoll({
+    excludeUserId: authorization.user.id,
+    authorName: authorization.profile.display_name,
+    question: validation.data.question,
+  });
   return { ok: true, pollId: data };
 }
 
@@ -133,8 +138,7 @@ export async function votePoll(
   optionIds: unknown,
 ): Promise<PollMutationResult> {
   const authorization = await getCurrentProfile();
-  const denied = checkViewer(authorization);
-  if (denied) return denied;
+  if (!authorization.ok) return pollFailureFrom(authorization);
   const validation = validateVotePoll(pollId, optionIds);
   if (!validation.ok) {
     return { ok: false, code: "validation", message: validation.message, fieldErrors: validation.fieldErrors };
@@ -161,8 +165,7 @@ export async function updatePoll(
   input: unknown,
 ): Promise<PollMutationResult> {
   const authorization = await getCurrentProfile();
-  const denied = checkViewer(authorization);
-  if (denied) return denied;
+  if (!authorization.ok) return pollFailureFrom(authorization);
   if (!authorization.ok || !isUuid(pollId)) {
     return { ok: false, code: "validation", message: "Il sondaggio richiesto non e valido." };
   }
@@ -216,8 +219,7 @@ export async function togglePollClosed(
   shouldClose: unknown,
 ): Promise<PollMutationResult> {
   const authorization = await getCurrentProfile();
-  const denied = checkViewer(authorization);
-  if (denied) return denied;
+  if (!authorization.ok) return pollFailureFrom(authorization);
   if (!authorization.ok || !isUuid(pollId) || typeof shouldClose !== "boolean") {
     return { ok: false, code: "validation", message: "La richiesta non e valida." };
   }
@@ -271,8 +273,7 @@ export async function togglePollClosed(
 
 export async function deletePoll(pollId: unknown): Promise<PollDeletionResult> {
   const authorization = await getCurrentProfile();
-  const denied = checkViewer(authorization);
-  if (denied) return denied;
+  if (!authorization.ok) return pollFailureFrom(authorization);
   if (!authorization.ok || !isUuid(pollId)) {
     return { ok: false, code: "validation", message: "Il sondaggio richiesto non e valido." };
   }

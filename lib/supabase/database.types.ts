@@ -181,6 +181,8 @@ export type Database = {
           created_at: string | null
           display_name: string
           id: string
+          notify_new_polls: boolean
+          notify_new_posts: boolean
           role: string
           theme_color: string
           updated_at: string
@@ -193,6 +195,8 @@ export type Database = {
           created_at?: string | null
           display_name: string
           id: string
+          notify_new_polls?: boolean
+          notify_new_posts?: boolean
           role?: string
           theme_color?: string
           updated_at?: string
@@ -204,12 +208,56 @@ export type Database = {
           created_at?: string | null
           display_name?: string
           id?: string
+          notify_new_polls?: boolean
+          notify_new_posts?: boolean
           role?: string
           theme_color?: string
           updated_at?: string
           username?: string
         }
         Relationships: []
+      }
+      push_subscriptions: {
+        Row: {
+          auth: string
+          created_at: string
+          endpoint: string
+          id: string
+          p256dh: string
+          updated_at: string
+          user_agent: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          auth: string
+          created_at?: string
+          endpoint: string
+          id?: string
+          p256dh: string
+          updated_at?: string
+          user_agent?: string | null
+          user_id: string
+        }
+        Update: {
+          auth?: string
+          created_at?: string
+          endpoint?: string
+          id?: string
+          p256dh?: string
+          updated_at?: string
+          user_agent?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "push_subscriptions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {

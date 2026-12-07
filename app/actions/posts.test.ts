@@ -25,6 +25,8 @@ const profile: ProfileResult = {
     avatar_path: null,
     theme_color: "slate",
     updated_at: "2026-01-01T00:00:00Z",
+    notify_new_posts: true,
+    notify_new_polls: true,
   },
 };
 
@@ -49,6 +51,15 @@ const updated: Array<Record<string, unknown>> = [];
 const updateFilters: Array<[string, unknown]> = [];
 const signedActions: string[] = [];
 const invalidated: string[] = [];
+const postNotifications: Array<Record<string, unknown>> = [];
+
+mock.module(new URL("../../lib/push/send-notifications.ts", import.meta.url).href, {
+  exports: {
+    notifyGroupOfNewPost: (params: Record<string, unknown>) => {
+      postNotifications.push(params);
+    },
+  },
+});
 
 mock.module(new URL("../../lib/auth/session.ts", import.meta.url).href, {
   exports: { getCurrentProfile: async () => state.identity, requireAdmin: async () => state.identity },
@@ -189,7 +200,7 @@ beforeEach(() => {
   state.removeError = null;
   state.storageRemoved = false;
   state.openGraph = { ok: true, metadata: { title: "title", description: null, imageUrl: null } };
-  for (const values of [inserted, updated, updateFilters, signedActions, invalidated]) values.length = 0;
+  for (const values of [inserted, updated, updateFilters, signedActions, invalidated, postNotifications]) values.length = 0;
 });
 
 test("createPost uses the authenticated author and persists OpenGraph in database columns", async () => {
@@ -210,6 +221,32 @@ test("createPost uses the authenticated author and persists OpenGraph in databas
   }]);
   assert.deepEqual(signedActions, ["opengraph"]);
   assert.deepEqual(invalidated, ["/"]);
+  assert.deepEqual(postNotifications, [{
+    excludeUserId: userId,
+    authorName: "Member",
+    content: "hello",
+    hasImage: false,
+    hasLink: true,
+  }]);
+});
+
+test("createPost does not schedule push notification on validation, db error, or missing auth", async (t) => {
+  t.mock.method(console, "error", () => {});
+  assert.equal((await createPost({})).ok, false);
+  assert.equal(postNotifications.length, 0);
+
+  state.insertError = { code: "XX000" };
+  assert.equal((await createPost({ content: "fail" })).ok, false);
+  assert.equal(postNotifications.length, 0);
+
+  state.insertError = null;
+  state.identity = { ok: false, code: "unauthenticated", message: "Accedi." };
+  assert.equal((await createPost({ content: "unauth" })).ok, false);
+  assert.equal(postNotifications.length, 0);
+
+  state.identity = { ok: false, code: "profile_missing", message: "Profilo mancante." };
+  assert.equal((await createPost({ content: "missing" })).ok, false);
+  assert.equal(postNotifications.length, 0);
 });
 
 test("createPost verifies the uploaded object and still accepts a link when OpenGraph fails", async (t) => {
