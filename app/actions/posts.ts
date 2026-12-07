@@ -4,10 +4,11 @@ import { revalidatePath } from "next/cache.js";
 import { randomUUID } from "node:crypto";
 import { getCurrentProfile } from "../../lib/auth/session.ts";
 import { createClient } from "../../lib/supabase/server.ts";
-import { fetchOpenGraph } from "../../lib/opengraph.ts";
+import { fetchOpenGraph, parseHttpUrl } from "../../lib/opengraph.ts";
 import { notifyGroupOfNewPost } from "../../lib/push/send-notifications.ts";
 import { validateCreatePost, validateUpdatePost } from "../../lib/feed/validation.ts";
 import type {
+  LinkPreviewResult,
   PostActionFailure,
   PostActionResult,
   PostDeletionResult,
@@ -41,6 +42,54 @@ function logOpenGraphFailure(result: Awaited<ReturnType<typeof fetchOpenGraph>>)
     link_title: result.metadata.title,
     link_description: result.metadata.description,
     link_image_url: result.metadata.imageUrl,
+  };
+}
+
+export async function previewPostLink(urlInput: unknown): Promise<LinkPreviewResult> {
+  const authorization = await getCurrentProfile();
+  if (!authorization.ok) return failureFromProfile(authorization);
+
+  const parsed = parseHttpUrl(urlInput);
+  if (!parsed) {
+    return {
+      ok: false,
+      code: "validation",
+      message: "Inserisci un link HTTP o HTTPS valido.",
+    };
+  }
+
+  const og = await fetchOpenGraph(parsed.href);
+  if (!og.ok) {
+    if (og.reason === "unsafe-destination" || og.reason === "invalid-url") {
+      return {
+        ok: false,
+        code: "validation",
+        message: "Questo link non puo essere visualizzato in anteprima.",
+      };
+    }
+    console.warn("OpenGraph preview unavailable", { reason: og.reason });
+    return {
+      ok: true,
+      data: {
+        url: parsed.href,
+        title: null,
+        description: null,
+        imageUrl: null,
+        metadataAvailable: false,
+      },
+    };
+  }
+
+  const { title, description, imageUrl } = og.metadata;
+  return {
+    ok: true,
+    data: {
+      url: parsed.href,
+      title,
+      description,
+      imageUrl,
+      metadataAvailable: Boolean(title || description || imageUrl),
+    },
   };
 }
 

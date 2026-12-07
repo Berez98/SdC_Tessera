@@ -15,6 +15,10 @@ const pollFixture: FeedPoll = {
   allow_multiple: false,
   closes_at: null,
   closed_at: null,
+  poll_type: "standard",
+  event_color: null,
+  resolution_status: "none",
+  tie_notified_at: null,
   created_at: "2026-01-01T00:00:00+00:00",
   updated_at: "2026-01-01T00:00:00+00:00",
   itemType: "poll",
@@ -30,6 +34,8 @@ const pollFixture: FeedPoll = {
   totalVotes: 0,
   myVotes: [],
   isOpen: true,
+  tiedOptionIds: [],
+  linkedEvent: null,
 };
 
 const memberProfile: ProfileResult = {
@@ -103,6 +109,9 @@ const state = {
     | { ok: false; code: string; message: string },
   revalidated: [] as string[],
   pollNotifications: [] as Array<Record<string, unknown>>,
+  finalizeCalls: [] as Array<{ pollId?: string }>,
+  adminRpcCalls: [] as Array<{ name: string; args: Record<string, unknown> }>,
+  adminRpcError: null as { code: string | null; message: string | null } | null,
 };
 
 function failureFromProfile(result: { code: string; message: string }) {
@@ -121,7 +130,38 @@ function failureFromProfile(result: { code: string; message: string }) {
 mock.module(new URL("../../lib/auth/session.ts", import.meta.url).href, {
   exports: {
     getCurrentProfile: async () => state.identity,
-    requireAdmin: async () => state.identity,
+    requireAdmin: async () => {
+      if (!state.identity.ok) return state.identity;
+      if (state.identity.profile.role !== "admin") {
+        return {
+          ok: false as const,
+          code: "forbidden" as const,
+          message: "Accesso riservato agli amministratori.",
+        };
+      }
+      return state.identity;
+    },
+  },
+});
+
+mock.module(new URL("../../lib/calendar/finalize.ts", import.meta.url).href, {
+  exports: {
+    finalizeDueEventPolls: async (options: { pollId?: string } = {}) => {
+      state.finalizeCalls.push(options);
+      return { processed: 0, resolved: 0, ties: 0, noVotes: 0, errors: 0 };
+    },
+  },
+});
+
+mock.module(new URL("../../lib/supabase/admin.ts", import.meta.url).href, {
+  exports: {
+    createAdminClient: () => ({
+      rpc: async (name: string, args: Record<string, unknown>) => {
+        state.adminRpcCalls.push({ name, args });
+        if (state.adminRpcError) return { data: null, error: state.adminRpcError };
+        return { data: "00000000-0000-4000-8000-00000000e001", error: null };
+      },
+    }),
   },
 });
 
@@ -203,9 +243,11 @@ mock.module(new URL("../../lib/supabase/server.ts", import.meta.url).href, {
 
 const {
   createPoll,
+  createEventPoll,
   votePoll,
   updatePoll,
   togglePollClosed,
+  resolveEventPollTie,
   deletePoll,
   getFeedPoll,
 } = await import("./polls.ts");
@@ -219,11 +261,17 @@ beforeEach(() => {
   state.rpcError = null;
   state.rpcData = pollId;
   state.pollNotifications.length = 0;
+  state.finalizeCalls.length = 0;
+  state.adminRpcCalls.length = 0;
+  state.adminRpcError = null;
   state.lookupRow = {
     id: pollId,
     author_id: memberId,
     closes_at: null,
     closed_at: null,
+    poll_type: "standard",
+    resolution_status: "none",
+    event_color: null,
     updated_at: UPDATE_AT,
   };
   state.lookupError = null;
@@ -260,7 +308,7 @@ test("creates a poll with the validated rpc arguments", async () => {
       p_options: ["Prima", "Seconda"],
     },
   }]);
-  assert.deepEqual(state.revalidated, ["/"]);
+  assert.deepEqual(state.revalidated, ["/", "/polls"]);
 });
 
 test("denies anonymous callers and rejects invalid inputs before writing", async () => {
@@ -323,7 +371,7 @@ test("votes through set_poll_votes and returns the refreshed poll", async () => 
     name: "set_poll_votes",
     args: { p_poll_id: pollId, p_option_ids: [optionId] },
   }]);
-  assert.deepEqual(state.revalidated, []);
+  assert.deepEqual(state.revalidated, ["/polls"]);
   assert.equal(result.poll.id, pollId);
 
   const invalid = await votePoll("not-a-uuid", []);
@@ -374,7 +422,7 @@ test("updates question, description and deadline for author or admin", async (t)
     description: "Descrizione",
     closes_at: "2027-01-01T00:00:00.000Z",
   }]);
-  assert.deepEqual(state.revalidated, ["/", "/admin/polls"]);
+  assert.deepEqual(state.revalidated, ["/", "/polls", "/admin/polls"]);
   assert.equal(result.poll.id, pollId);
 
   state.updateCalls.length = 0;
@@ -450,7 +498,7 @@ test("closes and reopens polls writing only the state change", async () => {
   assert.equal(closed.ok, true);
   assert.equal(state.updateCalls.length, 1);
   assert.ok(typeof state.updateCalls[0].closed_at === "string");
-  assert.deepEqual(state.revalidated, ["/", "/admin/polls"]);
+  assert.deepEqual(state.revalidated, ["/", "/polls", "/admin/polls"]);
 
   state.updateCalls.length = 0;
   state.lookupRow = {
@@ -509,7 +557,7 @@ test("deletes polls for author or admin and revalidates the pages", async () => 
   if (!result.ok) return;
   assert.equal(result.pollId, pollId);
   assert.equal(state.deleteCalls, 1);
-  assert.deepEqual(state.revalidated, ["/", "/admin/polls"]);
+  assert.deepEqual(state.revalidated, ["/", "/polls", "/admin/polls"]);
 
   state.lookupRow = { ...state.lookupRow!, author_id: "00000000-0000-4000-8000-000000000009" };
   const foreign = await deletePoll(pollId);
@@ -582,4 +630,84 @@ test("createPoll schedules push notification once on success and never on failur
   state.identity = { ok: false, code: "profile_missing", message: "Profilo mancante." };
   assert.equal((await createPoll({ question: "Valida?", options: ["A", "B"] })).ok, false);
   assert.equal(state.pollNotifications.length, 0);
+});
+
+test("createEventPoll allows members, validates dates, invokes RPC and notifies group", async () => {
+  const futureDate = "2099-05-10";
+  const futureDate2 = "2099-05-11";
+  const closesAt = "2099-05-01T12:00:00.000Z";
+
+  const created = await createEventPoll({
+    question: "  Gita sociale  ",
+    description: "  In montagna  ",
+    eventColor: "emerald",
+    allowMultiple: true,
+    closesAt,
+    options: [
+      { eventDate: futureDate, eventTime: "09:30" },
+      { eventDate: futureDate2, eventTime: null },
+    ],
+  });
+  assert.equal(created.ok, true);
+  assert.deepEqual(state.rpcCalls, [{
+    name: "create_event_poll_with_options",
+    args: {
+      p_question: "Gita sociale",
+      p_description: "In montagna",
+      p_event_color: "emerald",
+      p_allow_multiple: true,
+      p_closes_at: closesAt,
+      p_dates: [futureDate, futureDate2],
+      p_times: ["09:30", null],
+    },
+  }]);
+  assert.deepEqual(state.revalidated, ["/", "/polls", "/calendar"]);
+  assert.equal(state.pollNotifications.length, 1);
+});
+
+test("event poll manual close triggers finalization and resolved event polls cannot reopen", async () => {
+  state.lookupRow = {
+    id: pollId,
+    author_id: memberId,
+    closes_at: "2099-05-01T12:00:00.000Z",
+    closed_at: null,
+    poll_type: "event",
+    resolution_status: "pending",
+    event_color: "blue",
+    updated_at: UPDATE_AT,
+  };
+
+  const closed = await togglePollClosed(pollId, true);
+  assert.equal(closed.ok, true);
+  assert.deepEqual(state.finalizeCalls, [{ pollId }]);
+  assert.deepEqual(state.revalidated, ["/", "/polls", "/admin/polls", "/calendar"]);
+
+  state.lookupRow = {
+    ...state.lookupRow,
+    closed_at: "2026-01-02T00:00:00.000Z",
+    resolution_status: "resolved",
+  };
+  const reopenResolved = await togglePollClosed(pollId, false);
+  assert.equal(reopenResolved.ok, false);
+  if (!reopenResolved.ok) assert.equal(reopenResolved.code, "forbidden");
+});
+
+test("resolveEventPollTie requires admin role and invokes resolve_event_poll_tie RPC", async () => {
+  const denied = await resolveEventPollTie(pollId, optionId);
+  assert.equal(denied.ok, false);
+  if (!denied.ok) assert.equal(denied.code, "forbidden");
+  assert.equal(state.adminRpcCalls.length, 0);
+
+  state.identity = adminProfile;
+  const resolved = await resolveEventPollTie(pollId, optionId);
+  assert.equal(resolved.ok, true);
+  assert.deepEqual(state.adminRpcCalls, [{
+    name: "resolve_event_poll_tie",
+    args: {
+      p_poll_id: pollId,
+      p_option_id: optionId,
+      p_admin_id: adminProfile.user.id,
+    },
+  }]);
+  assert.deepEqual(state.revalidated, ["/", "/polls", "/admin/polls", "/calendar"]);
 });

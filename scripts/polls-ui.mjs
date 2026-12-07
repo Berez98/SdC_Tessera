@@ -1,4 +1,4 @@
-﻿import assert from "node:assert/strict";
+import assert from "node:assert/strict";
 import { chromium, expect } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import {
@@ -46,9 +46,9 @@ async function tokenFor(identity) {
 }
 
 async function openActions(card, actionLabel) {
-  const action = card.getByRole("button", { name: actionLabel });
+  const action = card.getByRole("menuitem", { name: actionLabel });
   if (await action.isVisible().catch(() => false)) return action;
-  await card.getByText("Azioni").click();
+  await card.getByRole("button", { name: "Azioni", exact: true }).click();
   await action.waitFor();
   return action;
 }
@@ -70,9 +70,12 @@ try {
   page.setDefaultTimeout(15000);
   expect.configure({ timeout: 15000 });
 
-  // The author publishes a poll from the composer switch
+  // The author publishes a poll from the dedicated /polls tab
   await login(page, author);
-  await page.getByRole("radio", { name: "Sondaggio" }).click();
+  await page.getByRole("link", { name: "Sondaggi", exact: true }).click();
+  await page.waitForURL(new URL("/polls", base).href);
+  await expect(page.getByRole("heading", { name: "Sondaggi", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Nuovo sondaggio" }).click();
   await page.getByLabel("Domanda").fill("Dove facciamo la cena di Natale?");
   await page.getByLabel("Opzione 1", { exact: true }).fill("Trattoria");
   await page.getByLabel("Opzione 2", { exact: true }).fill("Pizzeria");
@@ -85,25 +88,26 @@ try {
   const card = page.locator("article").filter({ hasText: "Dove facciamo la cena di Natale?" });
   await card.getByText("Aperto").waitFor();
 
-  // The filters narrow the mixed feed and the address keeps the choice
-  await page.getByRole("link", { name: "Sondaggi", exact: true }).click();
-  await page.waitForURL(new URL("/?filter=poll", base).href);
-  await card.waitFor();
+  // Separate tabs keep posts on / and polls on /polls, and legacy ?filter=poll redirects
   await page.getByRole("link", { name: "Post", exact: true }).click();
-  await page.waitForURL(new URL("/?filter=post", base).href);
-  await expect(card).toHaveCount(0);
-  await page.getByRole("link", { name: "Tutti", exact: true }).click();
   await page.waitForURL(new URL("/", base).href);
+  await expect(card).toHaveCount(0);
+  await page.goto(new URL("/?filter=poll", base).href);
+  await page.waitForURL(new URL("/polls", base).href);
+  await card.waitFor();
 
-  // The post draft survives the composer switch
-  await page.getByLabel("Testo").fill("Il mio post di prova");
-  await page.getByRole("radio", { name: "Sondaggio" }).click();
-  await page.getByRole("radio", { name: "Post" }).click();
-  await expect(page.getByLabel("Testo")).toHaveValue("Il mio post di prova");
+  // The poll draft survives collapsing and reopening the composer
+  await page.getByRole("button", { name: "Nuovo sondaggio" }).click();
+  await page.getByLabel("Domanda").fill("Bozza sondaggio conservata");
+  await page.getByRole("button", { name: "Riduci" }).click();
+  await page.getByRole("button", { name: "Nuovo sondaggio" }).click();
+  await expect(page.getByLabel("Domanda")).toHaveValue("Bozza sondaggio conservata");
 
   // A member votes, changes and withdraws the single choice ballot
   await logout(page);
   await login(page, voter);
+  await page.getByRole("link", { name: "Sondaggi", exact: true }).click();
+  await page.waitForURL(new URL("/polls", base).href);
   await card.getByRole("button", { name: "Trattoria" }).click();
   await card.getByText("Voto registrato.").waitFor();
   await card.getByText("1 voto (100%)").waitFor();
@@ -147,6 +151,8 @@ try {
   // The author edits the poll from the card
   await logout(page);
   await login(page, author);
+  await page.getByRole("link", { name: "Sondaggi", exact: true }).click();
+  await page.waitForURL(new URL("/polls", base).href);
   await (await openActions(card, "Modifica")).click();
   await card.getByLabel("Domanda").fill("Dove facciamo la cena di Natale? Edizione 2027");
   await card.getByRole("button", { name: "Salva modifiche" }).click();
@@ -186,6 +192,7 @@ try {
   // Admin quick actions on /admin/polls
   await logout(page);
   await login(page, admin);
+  await page.getByRole("button", { name: "Admin" }).click();
   await page.getByRole("link", { name: "Gestione sondaggi" }).click();
   await page.waitForURL(new URL("/admin/polls", base).href);
   const dinnerRow = () => page.locator("li").filter({ hasText: "Edizione 2027" });
@@ -213,13 +220,16 @@ try {
 
   await page.getByRole("link", { name: "Tutti", exact: true }).click();
   await page.waitForURL(new URL("/admin/polls", base).href);
-  page.once("dialog", (dialog) => dialog.accept());
   await expiredRow.getByRole("button", { name: "Elimina" }).click();
+  const confirmDialog = page.getByRole("alertdialog");
+  await expect(confirmDialog).toBeVisible();
+  await confirmDialog.getByRole("button", { name: "Elimina", exact: true }).click();
   await expect(expiredRow).toHaveCount(0, { timeout: 15000 });
 
   // Members see no admin link and the guarded page redirects home
   await logout(page);
   await login(page, voter);
+  await expect(page.getByRole("button", { name: "Admin" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Gestione sondaggi" })).toHaveCount(0);
   await page.goto(new URL("/admin/polls", base).href);
   await page.waitForURL(new URL("/", base).href);

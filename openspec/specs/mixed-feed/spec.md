@@ -6,15 +6,34 @@ Unico feed cronologico del gruppo che alterna post e sondaggi, con paginazione a
 
 ## Requirements
 
+### Requirement: Schede separate per Post e Sondaggi
+L'applicazione MUST separare post e sondaggi in due schede distinte: `/` per i soli post con il relativo composer dedicato e `/polls` per i soli sondaggi con il relativo composer dedicato. Entrambe le schede MUST essere raggiungibili direttamente dalla navigazione principale web e mobile; gli indirizzi legacy `/?filter=poll` e `/?compose=poll` MUST reindirizzare verso `/polls` (conservando `compose=poll` se presente) e le notifiche push per nuovi sondaggi MUST puntare a `/polls`.
+
+#### Scenario: Apertura della scheda Post
+- **WHEN** un membro autenticato apre `/`
+- **THEN** vede l'elenco dei soli post con il trigger del solo composer post (`Nuovo post`) e nessuna barra filtri né sondaggi
+
+#### Scenario: Apertura della scheda Sondaggi
+- **WHEN** un membro autenticato apre `/polls`
+- **THEN** vede l'elenco dei soli sondaggi con il trigger del solo composer sondaggi (`Nuovo sondaggio`) e nessun post
+
+#### Scenario: Reindirizzamento retrocompatibile verso Sondaggi
+- **WHEN** un membro apre `/?filter=poll` oppure `/?compose=poll`
+- **THEN** viene reindirizzato automaticamente a `/polls` (o `/polls?compose=poll` quando è richiesto il composer)
+
+#### Scenario: Notifica push per nuovo sondaggio
+- **WHEN** viene inviata una notifica push per la creazione di un nuovo sondaggio
+- **THEN** il collegamento associato alla notifica punta a `/polls`
+
 ### Requirement: Feed misto ordinato e paginato
-Il feed principale SHALL restituire pagine di massimo 20 elementi tra post e sondaggi, ordinate per data di creazione decrescente e id decrescente a parità di data. Il cursore MUST includere entrambi i valori; un filtro opzionale per tipo MUST limitare la pagina ai soli post, ai soli sondaggi oppure a entrambi.
+I feed delle schede `/` (solo post) e `/polls` (solo sondaggi) SHALL restituire pagine di massimo 20 elementi ordinate per data di creazione decrescente e id decrescente a parità di data. Il cursore MUST includere entrambi i valori e la paginazione successiva MUST restare limitata al tipo della scheda corrente.
 
 #### Scenario: Timestamp uguali e pagine successive
-- **WHEN** più elementi condividono lo stesso timestamp e l'utente carica la pagina successiva
+- **WHEN** più elementi nella stessa scheda condividono lo stesso timestamp e l'utente carica la pagina successiva
 - **THEN** nessun elemento viene saltato o duplicato e ogni pagina contiene al massimo 20 elementi
 
 #### Scenario: Filtro per tipo
-- **WHEN** l'utente applica il filtro Post oppure Sondaggi
+- **WHEN** il membro apre la scheda Post (`/`) oppure la scheda Sondaggi (`/polls`)
 - **THEN** la pagina restituisce soltanto elementi di quel tipo e "Carica altri" prosegue solo su quel tipo
 
 #### Scenario: Elemento eliminato tra le letture
@@ -23,7 +42,7 @@ Il feed principale SHALL restituire pagine di massimo 20 elementi tra post e son
 
 #### Scenario: Fine feed ed errori
 - **WHEN** non esistono altri elementi oppure una lettura fallisce
-- **THEN** la fine del feed viene distinta da un errore, e un errore non viene rappresentato come lista vuota
+- **THEN** la fine dell'elenco viene distinta da un errore, e un errore non viene rappresentato come lista vuota
 
 ### Requirement: Dettagli dei sondaggi caricati in batch
 Per i sondaggi presenti nella pagina il sistema MUST caricare opzioni, voti con nome, username e avatar dei votanti e conteggi, e MUST richiedere in un'unica chiamata gli URL firmati di tutti gli avatar della pagina, compresi autori di post e sondaggi e votanti.
@@ -44,39 +63,23 @@ Per i sondaggi presenti nella pagina il sistema MUST caricare opzioni, voti con 
 - **WHEN** la firma di un avatar fallisce
 - **THEN** quell'avatar mostra le iniziali e il resto della pagina resta disponibile
 
-### Requirement: Barra filtri del feed
-Sopra l'elenco del feed SHALL comparire una barra compatta con le opzioni "Tutti", "Post" e "Sondaggi". Il filtro MUST restare nell'indirizzo della pagina, così da essere conservato al ricaricamento e nei collegamenti; un valore non ammesso MUST equivalere a "Tutti".
+### Requirement: Lightbox foto safe-area e chiusura da sfondo
+Il lightbox a schermo intero per le foto dei post MUST posizionare il pulsante di chiusura rispettando `env(safe-area-inset-top)` e consentire la chiusura tramite tasto `Escape`, pulsante "Chiudi" oppure clic/tocco sullo sfondo esterno all'immagine.
 
-#### Scenario: Selezione del filtro
-- **WHEN** il membro sceglie "Sondaggi"
-- **THEN** l'elenco viene ricaricato con i soli sondaggi e l'indirizzo della pagina conserva il filtro
+#### Scenario: Chiusura toccando lo sfondo
+- **WHEN** il membro apre una foto nel lightbox e tocca l'area esterna all'immagine
+- **THEN** il lightbox si chiude e il focus torna al pulsante della foto
 
-#### Scenario: Ricaricamento con filtro nell'indirizzo
-- **WHEN** il membro ricarica la pagina con un filtro valido nell'indirizzo
-- **THEN** la barra mostra il filtro attivo e l'elenco è già filtrato al primo rendering
+#### Scenario: Conferma eliminazione post tramite dialogo in-app
+- **WHEN** autore o amministratore sceglie "Elimina" su un post
+- **THEN** compare il dialogo accessibile `ConfirmDialog` e il post viene eliminato solo dopo conferma esplicita
 
-#### Scenario: Valore non ammesso
-- **WHEN** l'indirizzo contiene un filtro diverso da `all`, `post` e `poll`
-- **THEN** la pagina si comporta come "Tutti"
+### Requirement: Banner installazione PWA e filtri feed rifiniti
+La barra filtri del feed MUST adottare uno stile a controllo segmentato con stato attivo chiaramente leggibile in Light e Dark mode. Il banner `InstallPwaBanner` MUST fornire indicazioni visive chiare per l'installazione su iOS (icona Condividi) e il pulsante diretto su Android/desktop.
 
-#### Scenario: Paginazione con filtro
-- **WHEN** il membro preme "Carica altri" con un filtro attivo
-- **THEN** vengono aggiunti solo elementi di quel tipo più vecchi del cursore
-
-### Requirement: Composer unico con switch
-Il composer della home SHALL mostrare in cima uno switch compatto tra "Post" e "Sondaggio" che mostra un solo composer alla volta. Il testo già inserito nell'altro composer MUST essere conservato quando il membro torna indietro.
-
-#### Scenario: Cambio di contenuto
-- **WHEN** il membro passa da Post a Sondaggio
-- **THEN** il composer del post viene nascosto e compare quello del sondaggio con domanda, opzioni, scelta multipla e scadenza
-
-#### Scenario: Bozze conservate
-- **WHEN** il membro scrive un testo nel composer del post, passa a Sondaggio e torna a Post
-- **THEN** il testo scritto è ancora presente
-
-#### Scenario: Pubblicazione con un filtro che la esclude
-- **WHEN** il membro pubblica un contenuto mentre è attivo un filtro che non lo include
-- **THEN** la pubblicazione riesce e un messaggio indica quale filtro mostra il contenuto
+#### Scenario: Guida installazione su iOS Safari
+- **WHEN** un utente iOS non in modalità standalone vede il banner di installazione
+- **THEN** visualizza i passaggi illustrati con l'icona Condividi e può chiudere il banner
 
 ### Requirement: Pagina profilo limitata ai post
 La pagina `/u/[username]` MUST continuare a elencare soltanto i post dell'utente, senza sondaggi e senza barra filtri; il numero di post nell'intestazione MUST contare solo i post.

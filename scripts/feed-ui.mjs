@@ -35,15 +35,12 @@ async function noOverflow(page) {
 }
 
 async function deleteCard(page, card, confirm) {
-  const actionMenu = card.locator("details");
-  if (!await actionMenu.evaluate((element) => element.open)) {
-    await actionMenu.locator("summary").click();
-  }
-  page.once("dialog", (dialog) => {
-    assert.equal(dialog.type(), "confirm");
-    void (confirm ? dialog.accept() : dialog.dismiss());
-  });
-  await card.getByRole("button", { name: "Elimina", exact: true }).click();
+  await card.getByRole("button", { name: "Azioni", exact: true }).click();
+  await card.getByRole("menuitem", { name: "Elimina", exact: true }).click();
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: confirm ? "Elimina" : "Annulla", exact: true }).click();
+  await expect(dialog).toHaveCount(0);
   if (confirm) await expect(card).toHaveCount(0);
   else await expect(card).toBeVisible();
 }
@@ -93,9 +90,10 @@ try {
   assert.equal(await page.getByRole("link", { name: "Pulizia post" }).count(), 0);
   await noOverflow(page);
 
+  await page.getByRole("button", { name: "Nuovo post" }).click();
   const content = page.getByLabel("Testo", { exact: true });
-  const linkInput = page.getByLabel("Link a un articolo (facoltativo)", { exact: true });
   const photoInput = page.getByLabel("Foto (facoltativa, una sola)", { exact: true });
+  assert.equal(await page.getByLabel("Link a un articolo (facoltativo)").count(), 0);
   const pngData = await page.evaluate(() => ["#2463eb", "#b91c1c"].map((color) => {
     const canvas = document.createElement("canvas");
     canvas.width = 2;
@@ -152,8 +150,17 @@ try {
   await expect.poll(() => page.evaluate(() =>
     window.__feedObjectUrls.revoked.length)).toBe(2);
   await photoInput.setInputFiles(photo);
-  await content.fill("Feed UI post\nwith a preserved line break");
-  await linkInput.fill("https://example.com/feed-ui-article");
+  await content.fill("Link da rimuovere https://example.com/to-remove");
+  const previewCard = page.getByLabel("Anteprima del link rilevato");
+  await expect(previewCard).toBeVisible();
+  await expect(previewCard.getByText("Anteprima link", { exact: true })).toBeVisible({ timeout: 10000 });
+  await previewCard.getByRole("button", { name: "Rimuovi anteprima" }).click();
+  await expect(previewCard).toHaveCount(0);
+
+  const postTextWithLink = "Feed UI post\nwith a preserved line break\nhttps://example.com/feed-ui-article";
+  await content.fill(postTextWithLink);
+  await expect(previewCard).toBeVisible();
+  await expect(previewCard.getByText("Anteprima link", { exact: true })).toBeVisible({ timeout: 10000 });
   let rejectedPublishes = 0;
   const rejectPublish = async (route) => {
     const request = route.request();
@@ -173,20 +180,19 @@ try {
   await expect(page.getByText("Impossibile pubblicare il post. Riprova.", { exact: true }))
     .toBeVisible();
   assert.equal(rejectedPublishes, 1, "The failed publish request should be attempted once");
-  await expect(content).toHaveValue("Feed UI post\nwith a preserved line break");
-  await expect(linkInput).toHaveValue("https://example.com/feed-ui-article");
-  await expect(page.getByAltText("Anteprima della foto selezionata")).toBeVisible();
+  await expect(content).toHaveValue(postTextWithLink);
+  await expect(previewCard).toBeVisible();
   await page.unroute("**/*", rejectPublish);
   await page.getByRole("button", { name: "Pubblica", exact: true }).click();
 
   const article = page.locator("article").filter({ hasText: `@${user.username}` });
-  await expect(article).toContainText("Feed UI post\nwith a preserved line break");
+  await expect(article).toContainText(postTextWithLink);
   const rows = expectSuccess(await request(secretKey,
     `/rest/v1/posts?author_id=eq.${user.id}&select=id,image_path,created_at`), "Read UI post fixture");
   assert.equal(rows.length, 1, "Exactly one feed post should be created");
   assert.equal(
     await article.locator("p.whitespace-pre-wrap").textContent(),
-    "Feed UI post\nwith a preserved line break",
+    postTextWithLink,
   );
   await expect(article.getByText("Feed UI Member", { exact: true })).toBeVisible();
   await expect(article.getByText(`@${user.username}`, { exact: true })).toBeVisible();
@@ -217,8 +223,8 @@ try {
   await expect(imageButton).toBeFocused();
 
   stage = "edit";
-  await article.getByText("Azioni", { exact: true }).click();
-  await article.getByRole("button", { name: "Modifica", exact: true }).click();
+  await article.getByRole("button", { name: "Azioni", exact: true }).click();
+  await article.getByRole("menuitem", { name: "Modifica", exact: true }).click();
   await article.getByLabel("Testo", { exact: true }).fill("Edited feed post");
   await article.getByRole("button", { name: "Salva modifiche", exact: true }).click();
   await expect(article).toContainText("Edited feed post");
@@ -254,11 +260,14 @@ try {
     "Post text must remain inert text, not executable markup");
   await deleteCard(page, textOnlyCard, true);
 
-  await linkInput.fill("https://example.com/feed-ui-link-only");
+  await content.fill("https://example.com/feed-ui-link-only");
+  await expect(previewCard).toBeVisible();
+  await expect(previewCard.getByText("Anteprima link", { exact: true })).toBeVisible({ timeout: 10000 });
   await page.getByRole("button", { name: "Pubblica", exact: true }).click();
   const linkOnlyCard = page.locator("article").filter({ hasText: "feed-ui-link-only" });
   await expect(linkOnlyCard.locator('a[target="_blank"]'))
     .toHaveAttribute("rel", "noopener noreferrer");
+  await expect(linkOnlyCard.locator("p.whitespace-pre-wrap")).toHaveCount(0);
   await deleteCard(page, linkOnlyCard, true);
 
   await photoInput.setInputFiles(photo);
@@ -309,7 +318,7 @@ try {
     "Untrusted metadata must not become executable markup or an unsafe image URL");
   await expect(foreignCard.locator('a[target="_blank"]'))
     .toHaveAttribute("rel", "noopener noreferrer");
-  assert.equal(await foreignCard.locator("details").count(), 0,
+  assert.equal(await foreignCard.getByRole("button", { name: "Azioni", exact: true }).count(), 0,
     "A different member must not see post mutation actions");
 
   const adminContext = await browser.newContext({ viewport: { width: 320, height: 760 } });
@@ -318,15 +327,18 @@ try {
   adminPage.on("pageerror", (error) => adminPageErrors.push(error));
   await login(adminPage, admin);
   await adminPage.waitForLoadState("networkidle");
+  await adminPage.getByRole("button", { name: "Admin" }).click();
   await expect(adminPage.getByRole("link", { name: "Pulizia post" })).toBeVisible();
+  await adminPage.getByRole("button", { name: "Chiudi menu amministrazione" }).click();
   const adminForeignCard = adminPage.locator("article").filter({
     hasText: foreignContent,
   });
   await expect(adminForeignCard).toContainText("Other Feed Member");
-  await expect(adminForeignCard.locator("details")).toHaveCount(1);
-  await adminForeignCard.locator("summary").click();
-  await expect(adminForeignCard.getByRole("button", { name: "Modifica", exact: true }))
+  await expect(adminForeignCard.getByRole("button", { name: "Azioni", exact: true })).toHaveCount(1);
+  await adminForeignCard.getByRole("button", { name: "Azioni", exact: true }).click();
+  await expect(adminForeignCard.getByRole("menuitem", { name: "Modifica", exact: true }))
     .toHaveCount(0);
+  await adminForeignCard.getByRole("button", { name: "Azioni", exact: true }).click();
   await deleteCard(adminPage, adminForeignCard, true);
   const foreignRows = expectSuccess(await request(
     secretKey,

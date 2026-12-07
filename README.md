@@ -610,3 +610,22 @@ upload dell'avatar dell'admin per altri utenti, redirect anonimo e layout a
 320 CSS pixel. Tutti richiedono il server locale e le credenziali Supabase
 di sviluppo in `.env.local`; per la pagina cleanup il server deve inoltre
 ricevere `CLEANUP_CONFIRMATION_SECRET`.
+
+### Calendario e sondaggi evento (Riprendiamoci)
+
+La scheda `/calendar` e i sondaggi di tipo evento sono gestiti dalla migration
+[calendar_and_event_polls](supabase/migrations/20261208120000_calendar_and_event_polls.sql).
+La finalizzazione dei sondaggi evento scaduti avviene:
+- immediatamente alla chiusura manuale anticipata;
+- in modo lazy idempotente al caricamento server di `/calendar`, `/polls` e `/admin/polls`;
+- tramite l'endpoint protetto `GET /api/cron/finalize-event-polls` autenticabile
+  con header `Authorization: Bearer <CRON_SECRET>` (ad es. da Vercel Cron o
+  scheduler esterno / `pg_cron` + `pg_net` su Supabase).
+
+Verifiche dedicate:
+
+```powershell
+npm run test:calendar
+npm run test:calendar-rls
+npm run test:calendar-ui
+```

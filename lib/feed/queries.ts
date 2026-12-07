@@ -20,6 +20,7 @@ import {
   pollAvatarPaths,
   withSignedAvatars,
 } from "../polls/queries.ts";
+import { finalizeDueEventPolls } from "../calendar/finalize.ts";
 import type { FeedPoll } from "../polls/types.ts";
 
 export type {
@@ -105,6 +106,10 @@ export async function getFeedPage(
 
   const authorization = await getCurrentProfile();
   if (!authorization.ok) return failureFromProfile(authorization);
+
+  if (effectiveFilter === "poll" || effectiveFilter === "all") {
+    await finalizeDueEventPolls();
+  }
 
   const client = await createClient();
   let query = client

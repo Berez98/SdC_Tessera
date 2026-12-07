@@ -65,6 +65,10 @@ function makePollRow(index: number, avatarPath: string | null = null) {
     allow_multiple: false,
     closes_at: null,
     closed_at: null,
+    poll_type: "standard",
+    event_color: null,
+    resolution_status: "none",
+    tie_notified_at: null,
     created_at: stamp(index),
     updated_at: stamp(index),
     author: authorData(avatarPath),
@@ -81,6 +85,8 @@ function makeOption(pollIndex: number, position: number) {
     poll_id: uuid(pollIndex),
     label: `Opzione ${position}`,
     position,
+    event_date: null,
+    event_time: null,
   };
 }
 
@@ -100,6 +106,18 @@ function makeVote(
 }
 
 const voterId = "00000000-0000-4000-8000-000000000002";
+
+mock.module(new URL("../calendar/finalize.ts", import.meta.url).href, {
+  exports: {
+    finalizeDueEventPolls: async () => ({
+      processed: 0,
+      resolved: 0,
+      ties: 0,
+      noVotes: 0,
+      errors: 0,
+    }),
+  },
+});
 
 mock.module(new URL("../auth/session.ts", import.meta.url).href, {
   exports: {

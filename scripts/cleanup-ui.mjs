@@ -50,6 +50,7 @@ try {
   await page.getByRole("button", { name: "Accedi", exact: true }).click();
   await page.waitForURL(new URL("/", base).href);
   await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Admin" }).click();
   await page.getByRole("link", { name: "Pulizia post" }).click();
   await expect(page.getByRole("heading", { name: "Pulizia post" })).toBeVisible();
   stage = "preview";
@@ -91,13 +92,13 @@ try {
     const confirmationButton = page.getByRole("button", {
       name: `Elimina ${expectedCandidates} post e ${imageCount} file`,
     });
-    page.once("dialog", (dialog) => {
-      assert.equal(dialog.type(), "confirm");
-      assert.ok(dialog.message().includes(`${expectedCandidates} post`));
-      assert.ok(dialog.message().includes(`${imageCount} file`));
-      void dialog.dismiss();
-    });
     await confirmationButton.click();
+    const dialog = page.getByRole("alertdialog");
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toContainText(`${expectedCandidates} post`);
+    await expect(dialog).toContainText(`${imageCount} file`);
+    await dialog.getByRole("button", { name: "Annulla" }).click();
+    await expect(dialog).toHaveCount(0);
     await expect(confirmationButton).toBeVisible();
   } else {
     await expect(page.getByText("Nessun post corrisponde alla soglia selezionata.")).toBeVisible();

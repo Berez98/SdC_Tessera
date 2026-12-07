@@ -1,4 +1,4 @@
-﻿import assert from "node:assert/strict";
+import assert from "node:assert/strict";
 import { beforeEach, mock, test } from "node:test";
 import type { ProfileResult } from "../auth/session.ts";
 
@@ -86,6 +86,8 @@ const state = {
   orFilters: [] as string[],
   limit: -1,
   signedCalls: [] as Array<{ bucket: string; paths: string[]; expiresIn: number }>,
+  calendarEvents: [] as Array<Record<string, unknown>>,
+  finalizeCalls: 0,
 };
 
 function makePollRow(index: number, overrides: Record<string, unknown> = {}) {
@@ -97,6 +99,10 @@ function makePollRow(index: number, overrides: Record<string, unknown> = {}) {
     allow_multiple: false,
     closes_at: null,
     closed_at: null,
+    poll_type: "standard",
+    event_color: null,
+    resolution_status: "none",
+    tie_notified_at: null,
     created_at: stamp(index),
     updated_at: stamp(index),
     author: authorData(),
@@ -110,6 +116,8 @@ function makeOption(pollIndex: number, position: number, label = `Opzione ${posi
     poll_id: uuid(pollIndex),
     label,
     position,
+    event_date: null,
+    event_time: null,
   };
 }
 
@@ -122,6 +130,15 @@ function makeVote(pollIndex: number, position: number, userId: string) {
     user: authorData("member/avatar.webp"),
   };
 }
+
+mock.module(new URL("../calendar/finalize.ts", import.meta.url).href, {
+  exports: {
+    finalizeDueEventPolls: async () => {
+      state.finalizeCalls += 1;
+      return { processed: 0, resolved: 0, ties: 0, noVotes: 0, errors: 0 };
+    },
+  },
+});
 
 mock.module(new URL("../auth/session.ts", import.meta.url).href, {
   exports: {
@@ -183,9 +200,15 @@ mock.module(new URL("../supabase/server.ts", import.meta.url).href, {
                 return this;
               }
               const ids = values.map(String);
-              const rows = table === "poll_options" ? state.pollOptions : state.pollVotes;
+              const rows = table === "poll_options"
+                ? state.pollOptions
+                : table === "calendar_events"
+                  ? state.calendarEvents
+                  : state.pollVotes;
               result = {
-                data: rows.filter((row) => ids.includes(String(row.poll_id))),
+                data: rows.filter((row) =>
+                  ids.includes(String(row.poll_id)) || ids.includes(String(row.source_poll_id)),
+                ),
                 error: state.detailError,
               };
               return this;
@@ -249,6 +272,8 @@ beforeEach(() => {
   state.orFilters.length = 0;
   state.limit = -1;
   state.signedCalls.length = 0;
+  state.calendarEvents = [];
+  state.finalizeCalls = 0;
 });
 
 test("computes the open state from closure and deadline", () => {
@@ -508,4 +533,55 @@ test("distinguishes an empty list from a database failure", async (t) => {
   const detailFailed = await getAdminPolls("all");
   assert.equal(detailFailed.ok, false);
   if (!detailFailed.ok) assert.equal(detailFailed.code, "database");
+});
+
+test("computes tiedOptionIds for tie_pending and linkedEvent for resolved event polls", async () => {
+  state.polls = [
+    makePollRow(1, {
+      poll_type: "event",
+      event_color: "emerald",
+      resolution_status: "tie_pending",
+      closes_at: "2026-01-01T00:00:00Z",
+    }),
+    makePollRow(2, {
+      poll_type: "event",
+      event_color: "rose",
+      resolution_status: "resolved",
+      closes_at: "2026-01-01T00:00:00Z",
+    }),
+  ];
+  state.pollOptions = [
+    { ...makeOption(1, 0, "10/01/2026"), event_date: "2026-01-10", event_time: null },
+    { ...makeOption(1, 1, "11/01/2026 · 20:00"), event_date: "2026-01-11", event_time: "20:00:00" },
+    { ...makeOption(1, 2, "12/01/2026"), event_date: "2026-01-12", event_time: null },
+    { ...makeOption(2, 0, "15/01/2026"), event_date: "2026-01-15", event_time: "19:30:00" },
+  ];
+  state.pollVotes = [
+    makeVote(1, 0, memberId),
+    makeVote(1, 1, otherId),
+  ];
+  state.calendarEvents = [
+    {
+      id: uuid(99),
+      source_poll_id: uuid(2),
+      event_date: "2026-01-15",
+      event_time: "19:30:00",
+    },
+  ];
+
+  const client = await (await import("../supabase/server.ts")).createClient();
+  const details = await loadPollDetails(
+    client,
+    state.polls as Parameters<typeof loadPollDetails>[1],
+    memberId,
+  );
+  assert.equal(details.ok, true);
+  if (!details.ok) return;
+  assert.deepEqual(details.data[0].tiedOptionIds, [uuid(1010), uuid(1011)]);
+  assert.equal(details.data[0].options[1].event_time, "20:00");
+  assert.deepEqual(details.data[1].linkedEvent, {
+    id: uuid(99),
+    event_date: "2026-01-15",
+    event_time: "19:30",
+  });
 });

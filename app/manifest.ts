@@ -3,9 +3,9 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "SdC Tessera",
-    short_name: "SdC Tessera",
-    description: "La community SdC Tessera",
+    name: "Riprendiamoci",
+    short_name: "Riprendiamoci",
+    description: "La community Riprendiamoci",
     start_url: "/",
     scope: "/",
     display: "standalone",

@@ -1,4 +1,4 @@
-const DEFAULT_TITLE = "SdC Tessera";
+const DEFAULT_TITLE = "Riprendiamoci";
 const DEFAULT_BODY = "Hai una nuova notifica.";
 const ICON_PATH = "/icons/icon-192.png";
 

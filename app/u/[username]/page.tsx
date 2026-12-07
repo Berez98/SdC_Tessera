@@ -1,13 +1,14 @@
 import Link from "next/link.js";
 import { notFound, redirect } from "next/navigation.js";
+import { CalendarDays, FileText, Pencil } from "lucide-react";
 import { getCurrentProfile } from "../../../lib/auth/session.ts";
 import { getProfileByUsername, signAvatar } from "../../../lib/profile/queries.ts";
 import { getProfileThemeClasses } from "../../../lib/profile-themes.ts";
 import { createClient } from "../../../lib/supabase/server.ts";
+import { AppShell } from "../../components/app-shell.tsx";
 import { Avatar } from "../../components/avatar.tsx";
 import { LogoutButton } from "../../components/auth-forms.tsx";
 import { FeedList } from "../../components/feed-list.tsx";
-import { SiteHeader } from "../../components/site-header.tsx";
 
 export const dynamic = "force-dynamic";
 
@@ -32,9 +33,11 @@ export default async function ProfilePage({ params }: PageProps) {
     if (identity.code === "unauthenticated") redirect("/login");
     return (
       <main className="mx-auto max-w-lg space-y-4 px-4 py-12">
-        <h1 className="text-2xl font-semibold">Profilo</h1>
-        <p role="alert" className="text-red-800">{identity.message}</p>
-        <LogoutButton />
+        <div className="card space-y-4">
+          <h1 className="text-2xl font-bold text-ink">Profilo</h1>
+          <p role="alert" className="text-sm text-red-700 dark:text-red-400">{identity.message}</p>
+          <LogoutButton />
+        </div>
       </main>
     );
   }
@@ -45,9 +48,11 @@ export default async function ProfilePage({ params }: PageProps) {
     if (result.code === "not_found") notFound();
     return (
       <main className="mx-auto max-w-lg space-y-4 px-4 py-12">
-        <h1 className="text-2xl font-semibold">Profilo</h1>
-        <p role="alert" className="text-red-800">{result.message}</p>
-        <LogoutButton />
+        <div className="card space-y-4">
+          <h1 className="text-2xl font-bold text-ink">Profilo</h1>
+          <p role="alert" className="text-sm text-red-700 dark:text-red-400">{result.message}</p>
+          <LogoutButton />
+        </div>
       </main>
     );
   }
@@ -60,59 +65,75 @@ export default async function ProfilePage({ params }: PageProps) {
   const viewerAvatarUrl = await signAvatar(client, identity.profile.avatar_path);
 
   return (
-    <>
-      <SiteHeader profile={identity.profile} avatarUrl={viewerAvatarUrl} />
-      <main className="mx-auto max-w-3xl space-y-6 px-4 py-8">
-        <section aria-labelledby="profile-heading">
-          <div aria-hidden="true" className={`h-24 rounded-2xl sm:h-32 ${theme.banner}`}></div>
-          <div className="-mt-10 space-y-3 px-1 sm:-mt-14 sm:px-6">
-            <div className="flex flex-wrap items-center gap-4">
-              <Avatar src={avatarUrl} name={profile.display_name} themeColor={profile.theme_color} size="lg" />
-              <div className="min-w-0 flex-1">
-                <h1 className="break-words text-2xl font-semibold" id="profile-heading">
-                  {profile.display_name}
-                </h1>
-                <p className="break-all text-slate-600">@{profile.username}</p>
-              </div>
+    <AppShell profile={identity.profile} avatarUrl={viewerAvatarUrl}>
+      <section
+        aria-labelledby="profile-heading"
+        className="overflow-hidden rounded-2xl border border-border-subtle bg-surface shadow-xs"
+      >
+        <div aria-hidden="true" className={`h-28 sm:h-36 ${theme.banner}`} />
+        <div className="px-4 pb-5 sm:px-6 sm:pb-6">
+          <div className="-mt-12 flex flex-wrap items-end justify-between gap-3">
+            <Avatar src={avatarUrl} name={profile.display_name} themeColor={profile.theme_color} size="lg" />
+            <div className="flex flex-wrap items-center gap-2 pt-2">
               {profile.role === "admin" && (
-                <span className="rounded-full bg-slate-900 px-3 py-1 text-sm font-medium text-white">Admin</span>
+                <span className="rounded-full bg-slate-900 px-3 py-1 text-xs font-semibold text-white dark:bg-zinc-100 dark:text-zinc-950">
+                  Admin
+                </span>
               )}
+              {isOwner ? (
+                <Link className={`button ${theme.button}`} href="/settings/profile">
+                  <Pencil className="h-4 w-4" aria-hidden="true" />
+                  <span>Modifica profilo</span>
+                </Link>
+              ) : viewerIsAdmin ? (
+                <Link className={`button ${theme.button}`} href={`/admin/users/${profile.id}/edit`}>
+                  <Pencil className="h-4 w-4" aria-hidden="true" />
+                  <span>Modifica utente</span>
+                </Link>
+              ) : null}
             </div>
-            {profile.bio && <p className="break-words whitespace-pre-wrap">{profile.bio}</p>}
-            <dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-slate-600">
-              <div className="flex gap-2">
+          </div>
+
+          <div className="mt-4 space-y-3">
+            <div className="min-w-0">
+              <h1 className="break-words text-2xl font-bold tracking-tight text-ink" id="profile-heading">
+                {profile.display_name}
+              </h1>
+              <p className="break-all text-sm text-ink-muted">@{profile.username}</p>
+            </div>
+            {profile.bio && (
+              <p className="break-words whitespace-pre-wrap text-sm leading-relaxed text-ink sm:text-base">
+                {profile.bio}
+              </p>
+            )}
+            <dl className="flex flex-wrap gap-x-6 gap-y-2 border-t border-border-subtle pt-3 text-sm text-ink-muted">
+              <div className="flex items-center gap-1.5">
+                <CalendarDays className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <dt>Membro dal</dt>
-                <dd>{joinDate(profile.created_at)}</dd>
+                <dd className="font-medium text-ink">{joinDate(profile.created_at)}</dd>
               </div>
-              <div className="flex gap-2">
+              <div className="flex items-center gap-1.5">
+                <FileText className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <dt>Post</dt>
                 <dd>{postCount}</dd>
               </div>
             </dl>
-            {isOwner ? (
-              <Link className={`button inline-block ${theme.button}`} href="/settings/profile">
-                Modifica profilo
-              </Link>
-            ) : viewerIsAdmin ? (
-              <Link className={`button inline-block ${theme.button}`} href={`/admin/users/${profile.id}/edit`}>
-                Modifica utente
-              </Link>
-            ) : null}
           </div>
-        </section>
-        <section aria-labelledby="profile-posts-heading">
-          <h2 className="mb-4 text-xl font-semibold" id="profile-posts-heading">Post</h2>
-          <FeedList
-            initialPage={firstPage}
-            initialError={pageError}
-            currentUserId={identity.user.id}
-            isAdmin={viewerIsAdmin}
-            authorId={profile.id}
-            showComposer={false}
-            emptyMessage="Nessun post pubblicato."
-          />
-        </section>
-      </main>
-    </>
+        </div>
+      </section>
+
+      <section aria-labelledby="profile-posts-heading" className="space-y-4">
+        <h2 className="text-xl font-bold tracking-tight text-ink" id="profile-posts-heading">Post</h2>
+        <FeedList
+          initialPage={firstPage}
+          initialError={pageError}
+          currentUserId={identity.user.id}
+          isAdmin={viewerIsAdmin}
+          authorId={profile.id}
+          showComposer={false}
+          emptyMessage="Nessun post pubblicato."
+        />
+      </section>
+    </AppShell>
   );
 }

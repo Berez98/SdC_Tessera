@@ -9,15 +9,18 @@ const FILTERS: Array<{ value: FeedFilter; label: string }> = [
 
 export function FeedFilterBar({ filter }: { filter: FeedFilter }) {
   return (
-    <nav aria-label="Filtro del feed" className="flex flex-wrap gap-2">
+    <nav
+      aria-label="Filtro del feed"
+      className="inline-flex flex-wrap gap-1 rounded-xl border border-border-subtle bg-surface-muted p-1"
+    >
       {FILTERS.map(({ value, label }) => (
         <Link
           key={value}
           href={value === "all" ? "/" : `/?filter=${value}`}
           aria-current={filter === value ? "page" : undefined}
           className={filter === value
-            ? "inline-flex min-h-11 items-center rounded-lg bg-slate-900 px-4 py-2 font-medium text-white"
-            : "inline-flex min-h-11 items-center rounded-lg border bg-white px-4 py-2 text-slate-700 hover:bg-slate-50"}
+            ? "inline-flex min-h-10 items-center rounded-lg bg-surface px-4 py-1.5 text-sm font-semibold text-ink shadow-xs"
+            : "inline-flex min-h-10 items-center rounded-lg px-4 py-1.5 text-sm font-medium text-ink-muted transition-colors hover:text-ink"}
         >
           {label}
         </Link>

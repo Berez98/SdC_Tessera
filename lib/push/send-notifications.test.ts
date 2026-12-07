@@ -57,7 +57,12 @@ mock.module(new URL("../supabase/admin.ts", import.meta.url).href, {
             select: () => ({
               eq: (col: string, val: unknown) => {
                 state.profileFilters.push({ col, val });
+                const resultPromise = Promise.resolve({
+                  data: state.profilesData,
+                  error: state.profilesError,
+                });
                 return {
+                  then: resultPromise.then.bind(resultPromise),
                   neq: async (neqCol: string, neqVal: unknown) => {
                     state.profileNeq.push({ col: neqCol, val: neqVal });
                     return { data: state.profilesData, error: state.profilesError };
@@ -98,9 +103,11 @@ mock.module(new URL("../supabase/admin.ts", import.meta.url).href, {
 const {
   readVapidConfig,
   sendPushToGroup,
+  sendPushToAdmins,
   sendPushToUser,
   notifyGroupOfNewPost,
   notifyGroupOfNewPoll,
+  notifyAdminsOfEventPollTie,
 } = await import("./send-notifications.ts");
 
 function setValidVapidEnv() {
@@ -276,7 +283,45 @@ test("notifyGroupOfNewPost and notifyGroupOfNewPoll format payloads and schedule
   const pollPayload = JSON.parse(state.sentCalls[0].payload);
   assert.equal(pollPayload.title, "Nuovo sondaggio da Elena");
   assert.equal(pollPayload.body, `${"b".repeat(100)}…`);
-  assert.equal(pollPayload.url, "/");
+  assert.equal(pollPayload.url, "/polls");
   assert.equal(pollPayload.tag, "new-poll");
   assert.equal(state.sentCalls[0].options.topic, "new-poll");
+});
+
+test("sendPushToAdmins and notifyAdminsOfEventPollTie target only admins and degrade safely", async () => {
+  clearVapidEnv();
+  const unconfigured = await sendPushToAdmins({
+    title: "Pareggio",
+    body: "Testo",
+    url: "/polls",
+  });
+  assert.deepEqual(unconfigured, { configured: false, sent: 0, failed: 0, removed: 0 });
+
+  setValidVapidEnv();
+  state.profilesData = [{ id: "admin-1" }];
+  state.subsData = [{ endpoint: "https://push.example/admin1", p256dh: "k", auth: "a" }];
+
+  notifyAdminsOfEventPollTie({
+    pollId: "00000000-0000-4000-8000-0000000000p1",
+    question: "Cena di Natale",
+  });
+  await Promise.all(state.afterPromises.splice(0));
+
+  assert.deepEqual(state.profileFilters, [{ col: "role", val: "admin" }]);
+  assert.deepEqual(state.subsInIds, ["admin-1"]);
+  const tiePayload = JSON.parse(state.sentCalls[0].payload);
+  assert.equal(tiePayload.title, "Pareggio nel sondaggio evento");
+  assert.equal(tiePayload.body, "Scegli la data per: Cena di Natale");
+  assert.equal(tiePayload.url, "/polls");
+  assert.ok(tiePayload.tag.startsWith("tie-"));
+  assert.ok(tiePayload.tag.length <= 32);
+
+  state.sentCalls = [];
+  const immediateRes = await notifyAdminsOfEventPollTie({
+    pollId: "00000000-0000-4000-8000-0000000000p2",
+    question: "Riunione",
+    immediate: true,
+  });
+  assert.deepEqual(immediateRes, { configured: true, sent: 1, failed: 0, removed: 0 });
+  assert.equal(state.sentCalls.length, 1);
 });

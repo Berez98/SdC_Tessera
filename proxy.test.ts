@@ -100,15 +100,21 @@ test("matcher excludes public PWA assets and keeps app routes protected", () => 
   for (const excluded of [
     "/sw.js",
     "/manifest.webmanifest",
+    "/favicon.ico",
+    "/icons/logo.png",
+    "/icons/favicon-32.png",
     "/icons/icon-192.png",
     "/apple-touch-icon.png",
+    "/api/cron/finalize-event-polls",
   ]) {
     assert.equal(regex.test(excluded), false, `${excluded} should be excluded`);
   }
   for (const protectedPath of [
     "/",
+    "/calendar",
     "/settings/profile",
     "/admin/polls",
+    "/api/cron/finalize-event-polls/extra",
     "/sw.js.backup",
   ]) {
     assert.equal(regex.test(protectedPath), true, `${protectedPath} should match`);
