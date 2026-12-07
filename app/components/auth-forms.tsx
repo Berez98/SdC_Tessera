@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef } from "react";
+import { LogOut, UserPlus } from "lucide-react";
 import { submitSignIn, submitSignOut } from "../actions/auth";
 import { submitCreateUser } from "../actions/admin";
 import type { FormState, UserField } from "../../lib/auth/types";
@@ -8,8 +9,13 @@ import type { FormState, UserField } from "../../lib/auth/types";
 function Feedback({ state }: { state: FormState }) {
   if (!state) return null;
   return (
-    <p role={state.ok ? "status" : "alert"} aria-live="polite"
-      className={state.ok ? "mt-3 text-sm text-green-800" : "mt-3 text-sm text-red-800"}>
+    <p
+      role={state.ok ? "status" : "alert"}
+      aria-live="polite"
+      className={state.ok
+        ? "mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm font-medium text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/50 dark:text-emerald-200"
+        : "mt-3 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm font-medium text-red-900 dark:border-red-900/60 dark:bg-red-950/50 dark:text-red-200"}
+    >
       {state.message}
     </p>
   );
@@ -20,14 +26,29 @@ export function LoginForm() {
   return (
     <form action={action} className="space-y-4">
       <div>
-        <label htmlFor="login-email">Email</label>
-        <input className="field" id="login-email" name="email" type="email"
-          autoComplete="username" required maxLength={254} />
+        <label className="text-sm font-medium text-ink" htmlFor="login-email">Email</label>
+        <input
+          className="field"
+          id="login-email"
+          name="email"
+          type="email"
+          autoComplete="username"
+          placeholder="nome@esempio.it"
+          required
+          maxLength={254}
+        />
       </div>
       <div>
-        <label htmlFor="login-password">Password</label>
-        <input className="field" id="login-password" name="password" type="password"
-          autoComplete="current-password" required />
+        <label className="text-sm font-medium text-ink" htmlFor="login-password">Password</label>
+        <input
+          className="field"
+          id="login-password"
+          name="password"
+          type="password"
+          autoComplete="current-password"
+          placeholder="••••••••"
+          required
+        />
       </div>
       <button className="button w-full" type="submit" disabled={pending}>
         {pending ? "Accesso in corso..." : "Accedi"}
@@ -37,14 +58,22 @@ export function LoginForm() {
   );
 }
 
-export function LogoutButton() {
+export function LogoutButton({ compact = false }: { compact?: boolean }) {
   const [state, action, pending] = useActionState<FormState, FormData>(submitSignOut, null);
+  const label = pending ? "Uscita in corso..." : "Esci";
   return (
     <form action={action}>
-      <button className="button" type="submit" disabled={pending}>
-        {pending ? "Uscita in corso..." : "Esci"}
+      <button
+        className={compact ? "button-ghost min-w-11 px-2.5 sm:px-3" : "button-secondary"}
+        type="submit"
+        disabled={pending}
+        aria-label={compact ? label : undefined}
+        title={compact ? label : undefined}
+      >
+        <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
+        <span className={compact ? "hidden sm:inline" : ""}>{label}</span>
       </button>
-      <Feedback state={state} />
+      {!compact && <Feedback state={state} />}
     </form>
   );
 }
@@ -68,33 +97,50 @@ export function CreateUserForm() {
     <form ref={form} action={action} className="space-y-4">
       {fields.map((field) => (
         <div key={field.name}>
-          <label htmlFor={`create-${field.name}`}>{field.label}</label>
-          <input className="field" id={`create-${field.name}`} name={field.name}
-            type={field.type} maxLength={field.maxLength} required
+          <label className="text-sm font-medium text-ink" htmlFor={`create-${field.name}`}>{field.label}</label>
+          <input
+            className="field"
+            id={`create-${field.name}`}
+            name={field.name}
+            type={field.type}
+            maxLength={field.maxLength}
+            required
             minLength={field.name === "password" ? 8 : undefined}
             pattern={field.name === "username" ? "[a-z0-9_]+" : undefined}
             autoComplete={field.name === "password" ? "new-password" : "off"}
             aria-invalid={!!errorFor(field.name)}
-            aria-describedby={errorFor(field.name) ? `error-${field.name}` : undefined} />
+            aria-describedby={errorFor(field.name) ? `error-${field.name}` : undefined}
+          />
           {errorFor(field.name) && (
-            <p className="mt-1 text-sm text-red-800" id={`error-${field.name}`}>{errorFor(field.name)}</p>
+            <p className="mt-1 text-sm text-red-700 dark:text-red-400" id={`error-${field.name}`}>
+              {errorFor(field.name)}
+            </p>
           )}
         </div>
       ))}
       <div>
-        <label htmlFor="create-role">Ruolo</label>
-        <select className="field" id="create-role" name="role" defaultValue="user" required
+        <label className="text-sm font-medium text-ink" htmlFor="create-role">Ruolo</label>
+        <select
+          className="field"
+          id="create-role"
+          name="role"
+          defaultValue="user"
+          required
           aria-invalid={!!errorFor("role")}
-          aria-describedby={errorFor("role") ? "error-role" : undefined}>
+          aria-describedby={errorFor("role") ? "error-role" : undefined}
+        >
           <option value="user">user</option>
           <option value="admin">admin</option>
         </select>
         {errorFor("role") && (
-          <p className="mt-1 text-sm text-red-800" id="error-role">{errorFor("role")}</p>
+          <p className="mt-1 text-sm text-red-700 dark:text-red-400" id="error-role">
+            {errorFor("role")}
+          </p>
         )}
       </div>
       <button className="button w-full" type="submit" disabled={pending}>
-        {pending ? "Creazione in corso..." : "Crea utente"}
+        <UserPlus className="h-4 w-4" aria-hidden="true" />
+        <span>{pending ? "Creazione in corso..." : "Crea utente"}</span>
       </button>
       <Feedback state={state} />
     </form>

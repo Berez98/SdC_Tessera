@@ -1,12 +1,15 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import Link from "next/link.js";
+import { ExternalLink, RefreshCw, X } from "lucide-react";
 import { deletePost, updatePost } from "../actions/posts.ts";
 import type { PostDeletionResult } from "../../lib/feed/action-types.ts";
 import type { FeedPost } from "../../lib/feed/queries.ts";
 import { formatRelativeDate } from "../../lib/relative-date.ts";
+import { ActionMenu, type ActionMenuItem } from "./action-menu.tsx";
 import { Avatar } from "./avatar.tsx";
+import { ConfirmDialog } from "./confirm-dialog.tsx";
 
 type Props = {
   post: FeedPost;
@@ -54,6 +57,7 @@ export function PostCard({
   const [previewImageError, setPreviewImageError] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const busyRef = useRef(false);
   const imageButton = useRef<HTMLButtonElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
@@ -114,19 +118,22 @@ export function PostCard({
     }
   }
 
-  async function confirmDelete() {
-    if (busyRef.current || !window.confirm("Eliminare questo post e la sua eventuale foto?")) return;
+  async function executeDelete() {
+    if (busyRef.current) return;
     busyRef.current = true;
     setBusy(true);
     setMessage("");
     try {
       const result = await deletePost(post.id);
       if (result.ok || result.recordDeleted) {
+        setConfirmOpen(false);
         onDeleted(post.id, result);
       } else {
+        setConfirmOpen(false);
         setMessage(result.message);
       }
     } catch {
+      setConfirmOpen(false);
       setMessage("Esito dell'eliminazione non verificato. Ricarica il feed prima di riprovare.");
     } finally {
       busyRef.current = false;
@@ -146,8 +153,28 @@ export function PostCard({
     }
   }
 
+  const menuItems: ActionMenuItem[] = [];
+  if (isAuthor) {
+    menuItems.push({
+      label: "Modifica",
+      onSelect: () => {
+        setMessage("");
+        setContent(post.content ?? "");
+        setLinkUrl(post.link_url ?? "");
+        setEditing(true);
+      },
+    });
+  }
+  if (canDelete) {
+    menuItems.push({
+      label: "Elimina",
+      variant: "danger",
+      onSelect: () => setConfirmOpen(true),
+    });
+  }
+
   return (
-    <article className="min-w-0 rounded-xl border bg-white p-4 shadow-sm" aria-labelledby={`post-author-${post.id}`}>
+    <article className="card min-w-0" aria-labelledby={`post-author-${post.id}`}>
       <header className="flex min-w-0 items-start gap-3">
         <Link
           className="shrink-0 rounded-full"
@@ -161,59 +188,32 @@ export function PostCard({
           />
         </Link>
         <div className="min-w-0 flex-1">
-          <h2 className="break-words font-semibold" id={`post-author-${post.id}`}>
+          <h2 className="break-words text-sm font-semibold text-ink sm:text-base" id={`post-author-${post.id}`}>
             <Link className="hover:underline" href={`/u/${post.author.username}`}>
               {post.author.display_name}
             </Link>
           </h2>
-          <p className="break-all text-sm text-slate-600">@{post.author.username}</p>
+          <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-ink-muted sm:text-sm">
+            <Link className="break-all hover:underline" href={`/u/${post.author.username}`}>
+              @{post.author.username}
+            </Link>
+            <span aria-hidden="true">·</span>
+            <time
+              dateTime={post.created_at}
+              title={time.absolute}
+              suppressHydrationWarning
+            >
+              {time.relative}
+            </time>
+          </p>
         </div>
-        <time
-          className="shrink-0 text-right text-xs text-slate-600"
-          dateTime={post.created_at}
-          title={time.absolute}
-          suppressHydrationWarning
-        >
-          {time.relative}
-        </time>
-        {canDelete && (
-          <details className="relative shrink-0">
-            <summary className="min-h-11 cursor-pointer list-none rounded-md px-2 py-2 text-sm underline underline-offset-4">
-              Azioni
-            </summary>
-            <div className="absolute right-0 z-10 mt-1 flex min-w-36 flex-col gap-1 rounded-lg border bg-white p-2 shadow-lg">
-              {isAuthor && (
-                <button
-                  type="button"
-                  className="min-h-10 rounded px-2 text-left hover:bg-slate-100"
-                  onClick={() => {
-                    setMessage("");
-                    setContent(post.content ?? "");
-                    setLinkUrl(post.link_url ?? "");
-                    setEditing(true);
-                  }}
-                  disabled={busy}
-                >
-                  Modifica
-                </button>
-              )}
-              <button
-                type="button"
-                className="min-h-10 rounded px-2 text-left text-red-800 hover:bg-red-50"
-                onClick={confirmDelete}
-                disabled={busy}
-              >
-                Elimina
-              </button>
-            </div>
-          </details>
-        )}
+        {menuItems.length > 0 && <ActionMenu items={menuItems} disabled={busy} />}
       </header>
 
       {editing ? (
-        <form className="mt-4 space-y-3" onSubmit={saveEdit}>
+        <form className="mt-4 space-y-3 border-t border-border-subtle pt-4" onSubmit={saveEdit}>
           <div>
-            <label htmlFor={`edit-content-${post.id}`}>Testo</label>
+            <label className="text-sm font-medium text-ink" htmlFor={`edit-content-${post.id}`}>Testo</label>
             <textarea
               className="field min-h-24 resize-y"
               id={`edit-content-${post.id}`}
@@ -224,7 +224,7 @@ export function PostCard({
             />
           </div>
           <div>
-            <label htmlFor={`edit-link-${post.id}`}>Link</label>
+            <label className="text-sm font-medium text-ink" htmlFor={`edit-link-${post.id}`}>Link</label>
             <input
               className="field"
               id={`edit-link-${post.id}`}
@@ -238,7 +238,7 @@ export function PostCard({
             <button className="button" type="submit" disabled={busy}>
               {busy ? "Salvataggio..." : "Salva modifiche"}
             </button>
-            <button className="button bg-slate-600" type="button" onClick={() => setEditing(false)} disabled={busy}>
+            <button className="button-secondary" type="button" onClick={() => setEditing(false)} disabled={busy}>
               Annulla
             </button>
           </div>
@@ -246,11 +246,13 @@ export function PostCard({
       ) : (
         <>
           {post.content && (
-            <p className="mt-4 break-words whitespace-pre-wrap">{post.content}</p>
+            <p className="mt-4 break-words whitespace-pre-wrap text-[15px] leading-relaxed text-ink sm:text-base">
+              {post.content}
+            </p>
           )}
           {link && (
             <a
-              className="mt-4 block overflow-hidden rounded-lg border hover:bg-slate-50"
+              className="mt-4 block overflow-hidden rounded-xl border border-border-subtle bg-surface-muted/40 transition-colors hover:bg-surface-muted"
               href={link}
               target="_blank"
               rel="noopener noreferrer"
@@ -264,38 +266,47 @@ export function PostCard({
                   onError={() => setPreviewImageError(true)}
                 />
               )}
-              <span className="block p-3">
-                <span className="block break-words font-medium">
-                  {post.link_title || link}
+              <span className="block space-y-1 p-3.5">
+                <span className="flex items-start justify-between gap-2 font-semibold text-ink">
+                  <span className="break-words">{post.link_title || link}</span>
+                  <ExternalLink className="mt-0.5 h-4 w-4 shrink-0 text-ink-muted" aria-hidden="true" />
                 </span>
                 {post.link_description && (
-                  <span className="mt-1 block break-words text-sm text-slate-600">
+                  <span className="block break-words text-sm text-ink-muted">
                     {post.link_description}
                   </span>
                 )}
-                <span className="mt-2 block break-all text-sm text-blue-800">{link}</span>
+                <span className="block break-all text-xs font-medium text-blue-700 dark:text-blue-400">
+                  {link}
+                </span>
               </span>
             </a>
           )}
           {post.image_path && (
             <div className="mt-4">
               {imageError || !post.imageUrl ? (
-                <div className="rounded-lg bg-slate-100 p-3 text-sm">
+                <div className="rounded-xl border border-border-subtle bg-surface-muted p-4 text-sm text-ink-muted">
                   <p role="status">La foto non e disponibile al momento.</p>
-                  <button className="link mt-2" type="button" onClick={refreshImage} disabled={refreshing}>
-                    {refreshing ? "Ricaricamento..." : "Ricarica foto"}
+                  <button
+                    className="button-secondary mt-3"
+                    type="button"
+                    onClick={refreshImage}
+                    disabled={refreshing}
+                  >
+                    <RefreshCw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} aria-hidden="true" />
+                    <span>{refreshing ? "Ricaricamento..." : "Ricarica foto"}</span>
                   </button>
                 </div>
               ) : (
                 <button
-                  className="block max-w-full overflow-hidden rounded-lg focus-visible:outline"
+                  className="block max-w-full overflow-hidden rounded-xl border border-border-subtle bg-surface-muted/40 transition-opacity hover:opacity-95 focus-visible:outline"
                   type="button"
                   ref={imageButton}
                   onClick={() => setLightboxOpen(true)}
                   aria-label={`Ingrandisci la foto del post di ${post.author.display_name}`}
                 >
                   <img
-                    className="max-h-[28rem] max-w-full rounded-lg object-contain"
+                    className="max-h-[28rem] max-w-full rounded-xl object-contain"
                     src={post.imageUrl}
                     alt={`Foto condivisa da ${post.author.display_name}`}
                     referrerPolicy="no-referrer"
@@ -307,29 +318,49 @@ export function PostCard({
           )}
         </>
       )}
-      {message && <p className="mt-3 text-sm text-red-800" role="alert" aria-live="polite">{message}</p>}
+      {message && (
+        <p className="mt-3 text-sm font-medium text-red-700 dark:text-red-400" role="alert" aria-live="polite">
+          {message}
+        </p>
+      )}
+
+      <ConfirmDialog
+        open={confirmOpen}
+        title="Eliminare questo post?"
+        description="Il post e la sua eventuale foto verranno eliminati definitivamente."
+        confirmLabel="Elimina"
+        busy={busy}
+        onCancel={() => setConfirmOpen(false)}
+        onConfirm={() => void executeDelete()}
+      />
 
       {lightboxOpen && post.imageUrl && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[max(4rem,env(safe-area-inset-top))]"
           role="dialog"
           aria-modal="true"
           aria-label={`Foto del post di ${post.author.display_name}`}
           onKeyDown={onLightboxKeyDown}
+          onClick={() => setLightboxOpen(false)}
         >
           <button
-            className="absolute right-4 top-4 min-h-11 rounded-md bg-white px-4 py-2 text-slate-900"
+            className="absolute right-4 top-[max(1rem,env(safe-area-inset-top))] inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-white/95 px-4 py-2 text-sm font-semibold text-slate-900 shadow-lg hover:bg-white"
             type="button"
             ref={closeButton}
-            onClick={() => setLightboxOpen(false)}
+            onClick={(event) => {
+              event.stopPropagation();
+              setLightboxOpen(false);
+            }}
           >
-            Chiudi
+            <X className="h-4 w-4" aria-hidden="true" />
+            <span>Chiudi</span>
           </button>
           <img
-            className="max-h-[85vh] max-w-full object-contain"
+            className="max-h-[82dvh] max-w-full rounded-lg object-contain"
             src={post.imageUrl}
             alt={`Foto condivisa da ${post.author.display_name}`}
             referrerPolicy="no-referrer"
+            onClick={(event) => event.stopPropagation()}
             onError={() => {
               setImageError(true);
               setLightboxOpen(false);

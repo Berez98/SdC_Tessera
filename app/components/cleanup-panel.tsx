@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { Trash2 } from "lucide-react";
 import {
   cleanupOldPosts,
   getOldPostsCleanupPreview,
@@ -9,6 +10,7 @@ import type {
   CleanupExecutionResult,
   CleanupPreviewResult,
 } from "../../lib/feed/action-types.ts";
+import { ConfirmDialog } from "./confirm-dialog.tsx";
 
 type Preview = Extract<CleanupPreviewResult, { ok: true }>["data"];
 type Threshold = "30" | "90" | "180" | "custom";
@@ -27,6 +29,7 @@ export function CleanupPanel() {
   const [threshold, setThreshold] = useState<Threshold>("30");
   const [customDays, setCustomDays] = useState("");
   const [preview, setPreview] = useState<Preview | null>(null);
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [feedback, setFeedback] = useState("");
@@ -37,6 +40,7 @@ export function CleanupPanel() {
 
   function invalidatePreview() {
     setPreview(null);
+    setConfirmOpen(false);
     setErrorMessage("");
     setFeedback("");
     setPendingPaths([]);
@@ -66,14 +70,8 @@ export function CleanupPanel() {
     }
   }
 
-  async function runCleanup() {
+  async function executeCleanup() {
     if (pendingRef.current || !preview || !validDays) return;
-    const confirmed = window.confirm(
-      `Eliminare ${preview.postCount} post e ${preview.imageCount} file immagine ` +
-      `piu vecchi di ${preview.olderThanDays} giorni? L'operazione non e annullabile.`,
-    );
-    if (!confirmed) return;
-
     pendingRef.current = true;
     setPending(true);
     setErrorMessage("");
@@ -84,6 +82,7 @@ export function CleanupPanel() {
         days,
         preview.confirmationToken,
       );
+      setConfirmOpen(false);
       setPreview(null);
       if (result.ok) {
         setFeedback(
@@ -101,6 +100,7 @@ export function CleanupPanel() {
         );
       }
     } catch {
+      setConfirmOpen(false);
       setPreview(null);
       setErrorMessage("Esito della pulizia non verificato. Richiedi una nuova anteprima.");
     } finally {
@@ -110,10 +110,10 @@ export function CleanupPanel() {
   }
 
   return (
-    <section className="space-y-5 rounded-xl border bg-white p-4 shadow-sm" aria-labelledby="cleanup-options">
+    <section className="card space-y-5" aria-labelledby="cleanup-options">
       <div>
-        <h2 className="text-lg font-semibold" id="cleanup-options">Soglia di conservazione</h2>
-        <label className="mt-3 block" htmlFor="cleanup-days-choice">Post piu vecchi di</label>
+        <h2 className="text-lg font-semibold text-ink" id="cleanup-options">Soglia di conservazione</h2>
+        <label className="mt-3 block text-sm font-medium text-ink" htmlFor="cleanup-days-choice">Post piu vecchi di</label>
         <select
           className="field max-w-sm"
           id="cleanup-days-choice"
@@ -131,7 +131,7 @@ export function CleanupPanel() {
         </select>
         {threshold === "custom" && (
           <div className="mt-3 max-w-sm">
-            <label htmlFor="cleanup-custom-days">Numero di giorni</label>
+            <label className="text-sm font-medium text-ink" htmlFor="cleanup-custom-days">Numero di giorni</label>
             <input
               className="field"
               id="cleanup-custom-days"
@@ -146,7 +146,7 @@ export function CleanupPanel() {
               }}
               aria-describedby="cleanup-days-help"
             />
-            <p className="mt-1 text-sm text-slate-600" id="cleanup-days-help">
+            <p className="mt-1 text-xs text-ink-muted sm:text-sm" id="cleanup-days-help">
               Inserisci un intero positivo.
             </p>
           </div>
@@ -157,35 +157,81 @@ export function CleanupPanel() {
         {pending ? "Attendi..." : "Mostra anteprima"}
       </button>
 
-      {errorMessage && <p role="alert" aria-live="polite" className="break-words text-red-800">{errorMessage}</p>}
-      {feedback && <p role={errorMessage ? "alert" : "status"} aria-live="polite">{feedback}</p>}
+      {errorMessage && (
+        <p role="alert" aria-live="polite" className="break-words text-sm font-medium text-red-700 dark:text-red-400">
+          {errorMessage}
+        </p>
+      )}
+      {feedback && (
+        <p
+          role={errorMessage ? "alert" : "status"}
+          aria-live="polite"
+          className={errorMessage
+            ? "text-sm font-medium text-red-700 dark:text-red-400"
+            : "text-sm font-medium text-emerald-700 dark:text-emerald-400"}
+        >
+          {feedback}
+        </p>
+      )}
       {preview && (
-        <div className="space-y-3 rounded-lg bg-slate-50 p-4" aria-labelledby="cleanup-preview-heading">
-          <h3 className="font-semibold" id="cleanup-preview-heading">Anteprima non distruttiva</h3>
+        <div
+          className="space-y-4 rounded-xl border border-border-subtle bg-surface-muted/60 p-4"
+          aria-labelledby="cleanup-preview-heading"
+        >
+          <h3 className="font-semibold text-ink" id="cleanup-preview-heading">Anteprima non distruttiva</h3>
           <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div><dt className="text-sm text-slate-600">Post da rimuovere</dt><dd className="text-xl font-semibold">{preview.postCount}</dd></div>
-            <div><dt className="text-sm text-slate-600">File immagine presenti</dt><dd className="text-xl font-semibold">{preview.imageCount}</dd></div>
-            <div><dt className="text-sm text-slate-600">Cutoff UTC</dt><dd><time dateTime={preview.cutoff}>{formatDate(preview.cutoff)}</time></dd></div>
-            <div><dt className="text-sm text-slate-600">Conferma valida fino a</dt><dd><time dateTime={preview.expiresAt}>{formatDate(preview.expiresAt)}</time></dd></div>
+            <div>
+              <dt className="text-xs font-medium text-ink-muted">Post da rimuovere</dt>
+              <dd className="text-xl font-bold text-ink">{preview.postCount}</dd>
+            </div>
+            <div>
+              <dt className="text-xs font-medium text-ink-muted">File immagine presenti</dt>
+              <dd className="text-xl font-bold text-ink">{preview.imageCount}</dd>
+            </div>
+            <div>
+              <dt className="text-xs font-medium text-ink-muted">Cutoff UTC</dt>
+              <dd className="text-sm text-ink"><time dateTime={preview.cutoff}>{formatDate(preview.cutoff)}</time></dd>
+            </div>
+            <div>
+              <dt className="text-xs font-medium text-ink-muted">Conferma valida fino a</dt>
+              <dd className="text-sm text-ink"><time dateTime={preview.expiresAt}>{formatDate(preview.expiresAt)}</time></dd>
+            </div>
           </dl>
           {preview.postCount === 0 ? (
-            <p>Nessun post corrisponde alla soglia selezionata.</p>
+            <p className="text-sm text-ink-muted">Nessun post corrisponde alla soglia selezionata.</p>
           ) : (
-            <button className="button w-full bg-red-800 sm:w-auto" type="button"
-              onClick={runCleanup} disabled={pending}>
-              Elimina {preview.postCount} post e {preview.imageCount} file
+            <button
+              className="button-danger w-full sm:w-auto"
+              type="button"
+              onClick={() => setConfirmOpen(true)}
+              disabled={pending}
+            >
+              <Trash2 className="h-4 w-4" aria-hidden="true" />
+              <span>Elimina {preview.postCount} post e {preview.imageCount} file</span>
             </button>
           )}
         </div>
       )}
       {pendingPaths.length > 0 && (
-        <div className="rounded-lg border border-amber-300 bg-amber-50 p-4">
+        <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
           <h3 className="font-semibold">Percorsi da riconciliare</h3>
           <ul className="mt-2 list-inside list-disc break-all text-sm">
             {pendingPaths.map((path) => <li key={path}>{path}</li>)}
           </ul>
         </div>
       )}
+
+      <ConfirmDialog
+        open={confirmOpen && preview !== null}
+        title="Confermare la pulizia?"
+        description={preview
+          ? `Eliminare ${preview.postCount} post e ${preview.imageCount} file immagine piu vecchi di ${preview.olderThanDays} giorni? L'operazione non e annullabile.`
+          : ""}
+        confirmLabel="Elimina definitivamente"
+        busy={pending}
+        onCancel={() => setConfirmOpen(false)}
+        onConfirm={() => void executeCleanup()}
+      />
     </section>
   );
 }

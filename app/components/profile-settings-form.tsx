@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation.js";
 import { useRef, useState, type FormEvent } from "react";
+import { Save } from "lucide-react";
 import { updateOwnProfile } from "../actions/profile.ts";
 import type { Profile } from "../../lib/auth/session.ts";
 import type { ProfileField } from "../../lib/profile/action-types.ts";
@@ -107,7 +108,7 @@ export function ProfileSettingsForm({ profile, avatarUrl }: Props) {
   return (
     <form className="space-y-6" onSubmit={submit}>
       <div>
-        <label htmlFor="settings-display-name">Nome visualizzato</label>
+        <label className="text-sm font-medium text-ink" htmlFor="settings-display-name">Nome visualizzato</label>
         <input
           className="field"
           id="settings-display-name"
@@ -117,12 +118,12 @@ export function ProfileSettingsForm({ profile, avatarUrl }: Props) {
           disabled={busy}
         />
         {fieldErrors.displayName && (
-          <p className="mt-1 text-sm text-red-800" role="alert">{fieldErrors.displayName}</p>
+          <p className="mt-1 text-sm text-red-700 dark:text-red-400" role="alert">{fieldErrors.displayName}</p>
         )}
       </div>
 
       <div>
-        <label htmlFor="settings-bio">Bio</label>
+        <label className="text-sm font-medium text-ink" htmlFor="settings-bio">Bio</label>
         <textarea
           className="field min-h-24 resize-y"
           id="settings-bio"
@@ -131,23 +132,23 @@ export function ProfileSettingsForm({ profile, avatarUrl }: Props) {
           onChange={(event) => setBio(event.target.value)}
           disabled={busy}
         />
-        <p aria-live="polite" className="mt-1 text-sm text-slate-600">{bioLength}/300</p>
+        <p aria-live="polite" className="mt-1 text-right text-xs text-ink-muted">{bioLength}/300</p>
         {fieldErrors.bio && (
-          <p className="mt-1 text-sm text-red-800" role="alert">{fieldErrors.bio}</p>
+          <p className="mt-1 text-sm text-red-700 dark:text-red-400" role="alert">{fieldErrors.bio}</p>
         )}
       </div>
 
       <div>
         {fieldErrors.themeColor && (
-          <p className="mb-2 text-sm text-red-800" role="alert">{fieldErrors.themeColor}</p>
+          <p className="mb-2 text-sm text-red-700 dark:text-red-400" role="alert">{fieldErrors.themeColor}</p>
         )}
         <ThemeSelector value={themeColor} onChange={setThemeColor} disabled={busy} />
       </div>
 
       <div>
-        <h2 className="mb-2 font-medium">Avatar</h2>
+        <h2 className="mb-2 text-sm font-medium text-ink">Avatar</h2>
         {fieldErrors.avatarPath && (
-          <p className="mb-2 text-sm text-red-800" role="alert">{fieldErrors.avatarPath}</p>
+          <p className="mb-2 text-sm text-red-700 dark:text-red-400" role="alert">{fieldErrors.avatarPath}</p>
         )}
         <AvatarUploader
           currentUrl={avatarUrl}
@@ -161,30 +162,36 @@ export function ProfileSettingsForm({ profile, avatarUrl }: Props) {
         />
       </div>
 
-      <dl className="space-y-1 rounded-lg border bg-white p-4 text-sm">
-        <div className="flex gap-2">
-          <dt className="text-slate-600">Username</dt>
-          <dd className="break-all">@{profile.username}</dd>
+      <dl className="space-y-1.5 rounded-xl border border-border-subtle bg-surface-muted/50 p-4 text-sm">
+        <div className="flex flex-wrap gap-2">
+          <dt className="text-ink-muted">Username</dt>
+          <dd className="break-all font-medium text-ink">@{profile.username}</dd>
         </div>
-        <div className="flex gap-2">
-          <dt className="text-slate-600">Ruolo</dt>
-          <dd>{profile.role}</dd>
+        <div className="flex flex-wrap gap-2">
+          <dt className="text-ink-muted">Ruolo</dt>
+          <dd className="font-medium text-ink">{profile.role}</dd>
         </div>
-        <div className="flex gap-2">
-          <dt className="text-slate-600">Gestione</dt>
-          <dd>solo un amministratore puo cambiare username e ruolo</dd>
+        <div className="flex flex-wrap gap-2">
+          <dt className="text-ink-muted">Gestione</dt>
+          <dd className="text-ink-muted">solo un amministratore puo cambiare username e ruolo</dd>
         </div>
       </dl>
 
       {message && (
-        <p aria-live="polite" role={messageIsError ? "alert" : "status"}
-          className={messageIsError ? "break-words text-red-800" : "text-green-800"}>
+        <p
+          aria-live="polite"
+          role={messageIsError ? "alert" : "status"}
+          className={messageIsError
+            ? "break-words text-sm font-medium text-red-700 dark:text-red-400"
+            : "text-sm font-medium text-emerald-700 dark:text-emerald-400"}
+        >
           {message}
         </p>
       )}
 
-      <button className="button" type="submit" disabled={busy}>
-        {busy ? "Salvataggio..." : "Salva modifiche"}
+      <button className="button w-full sm:w-auto" type="submit" disabled={busy}>
+        <Save className="h-4 w-4" aria-hidden="true" />
+        <span>{busy ? "Salvataggio..." : "Salva modifiche"}</span>
       </button>
     </form>
   );

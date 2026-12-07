@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Download, Share, Smartphone, X } from "lucide-react";
 import { isIosDevice, isStandaloneMode } from "../../lib/push/client.ts";
 
 const DISMISSED_KEY = "sdc:pwa-banner-dismissed";
@@ -101,33 +102,45 @@ export function InstallPwaBanner() {
   return (
     <aside
       aria-label="Installa l'app"
-      className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-800 shadow-xs"
+      className="flex flex-col gap-3 rounded-2xl border border-blue-200/80 bg-blue-50/70 p-4 text-sm text-ink shadow-xs dark:border-blue-900/60 dark:bg-blue-950/30"
     >
       <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0 flex-1 space-y-1">
-          <p className="font-semibold text-slate-900">Installa SdC Tessera</p>
-          {ios ? (
-            <ol className="list-decimal space-y-1 pl-4 text-slate-700">
-              <li>Tocca l&apos;icona Condividi in basso.</li>
-              <li>Scegli &ldquo;Aggiungi alla schermata Home&rdquo; per attivare le notifiche.</li>
-            </ol>
-          ) : installPrompt ? (
-            <p className="text-slate-700">
-              Installa l&apos;app sulla schermata Home per aprirla a schermo intero e ricevere avvisi.
-            </p>
-          ) : (
-            <p className="text-slate-700">
-              Dal menu del browser scegli Installa app o Aggiungi a schermata Home.
-            </p>
-          )}
+        <div className="flex min-w-0 flex-1 items-start gap-3">
+          <span
+            aria-hidden="true"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent"
+          >
+            <Smartphone className="h-5 w-5" />
+          </span>
+          <div className="min-w-0 flex-1 space-y-1">
+            <p className="font-semibold text-ink">Installa SdC Tessera</p>
+            {ios ? (
+              <ol className="list-decimal space-y-1 pl-4 text-ink-muted">
+                <li>
+                  Tocca l&apos;icona Condividi{" "}
+                  <Share className="inline h-4 w-4 align-text-bottom text-accent" aria-hidden="true" /> in basso.
+                </li>
+                <li>Scegli &ldquo;Aggiungi alla schermata Home&rdquo; per attivare le notifiche.</li>
+              </ol>
+            ) : installPrompt ? (
+              <p className="text-ink-muted">
+                Installa l&apos;app sulla schermata Home per aprirla a schermo intero e ricevere avvisi.
+              </p>
+            ) : (
+              <p className="text-ink-muted">
+                Dal menu del browser scegli Installa app o Aggiungi a schermata Home.
+              </p>
+            )}
+          </div>
         </div>
         <button
           type="button"
           onClick={dismiss}
           aria-label="Chiudi banner di installazione"
-          className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg border border-slate-300 px-3 text-xs font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+          className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl border border-border-subtle bg-surface px-2.5 text-xs font-medium text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink"
         >
-          Chiudi
+          <X className="h-4 w-4 sm:mr-1" aria-hidden="true" />
+          <span className="hidden sm:inline">Chiudi</span>
         </button>
       </div>
       {!ios && installPrompt ? (
@@ -136,9 +149,10 @@ export function InstallPwaBanner() {
             type="button"
             onClick={install}
             disabled={installing}
-            className="button w-full sm:w-auto"
+            className="button-accent w-full sm:w-auto"
           >
-            {installing ? "Installazione..." : "Installa app"}
+            <Download className="h-4 w-4" aria-hidden="true" />
+            <span>{installing ? "Installazione..." : "Installa app"}</span>
           </button>
         </div>
       ) : null}

@@ -11,8 +11,8 @@ type Props = {
 export function ThemeSelector({ value, onChange, disabled = false }: Props) {
   const preview = PROFILE_THEME_CLASSES[value];
   return (
-    <fieldset className="space-y-2">
-      <legend className="font-medium">Colore del tema</legend>
+    <fieldset className="space-y-3">
+      <legend className="text-sm font-medium text-ink">Colore del tema</legend>
       <div className="flex flex-wrap gap-3" role="radiogroup" aria-label="Colore del tema">
         {PROFILE_THEME_VALUES.map((theme) => {
           const selected = theme === value;
@@ -23,7 +23,7 @@ export function ThemeSelector({ value, onChange, disabled = false }: Props) {
               role="radio"
               aria-checked={selected}
               aria-pressed={selected}
-              className={`h-11 w-11 rounded-full ring-2 ${PROFILE_THEME_CLASSES[theme].swatch} ${PROFILE_THEME_CLASSES[theme].avatarRing} ${selected ? "outline outline-2 outline-offset-2 outline-slate-900" : ""}`}
+              className={`h-11 w-11 rounded-full ring-2 ring-offset-2 ring-offset-surface transition-transform hover:scale-105 ${PROFILE_THEME_CLASSES[theme].swatch} ${PROFILE_THEME_CLASSES[theme].avatarRing} ${selected ? "outline-2 outline-offset-3 outline-ink" : ""}`}
               onClick={() => onChange(theme)}
               disabled={disabled}
               title={theme}
@@ -33,12 +33,12 @@ export function ThemeSelector({ value, onChange, disabled = false }: Props) {
           );
         })}
       </div>
-      <div aria-hidden="true" className="overflow-hidden rounded-xl border">
-        <div className={`h-12 ${preview.banner}`}></div>
+      <div aria-hidden="true" className="overflow-hidden rounded-xl border border-border-subtle bg-surface">
+        <div className={`h-12 ${preview.banner}`} />
         <div className="flex flex-wrap items-center gap-2 p-3">
-          <span className={`rounded-full px-2 py-1 text-xs ${preview.badge}`}>Badge</span>
-          <span className={`rounded px-3 py-1 text-xs ${preview.button}`}>Bottone</span>
-          <span className="ml-auto text-xs text-slate-600">{value}</span>
+          <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${preview.badge}`}>Badge</span>
+          <span className={`rounded-lg px-3 py-1 text-xs font-medium ${preview.button}`}>Bottone</span>
+          <span className="ml-auto text-xs font-medium capitalize text-ink-muted">{value}</span>
         </div>
       </div>
     </fieldset>

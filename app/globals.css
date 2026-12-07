@@ -1,18 +1,114 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg-app: #f8fafc;
+  --bg-surface: #ffffff;
+  --bg-surface-muted: #f1f5f9;
+  --border-subtle: #e2e8f0;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --accent-fg: #ffffff;
+  --danger: #dc2626;
+  --danger-hover: #b91c1c;
+  --danger-fg: #ffffff;
+  color-scheme: light;
+}
+
+.dark {
+  --bg-app: #09090b;
+  --bg-surface: #18181b;
+  --bg-surface-muted: #27272a;
+  --border-subtle: #27272a;
+  --text-primary: #fafafa;
+  --text-secondary: #a1a1aa;
+  --accent: #3b82f6;
+  --accent-hover: #2563eb;
+  --accent-fg: #ffffff;
+  --danger: #dc2626;
+  --danger-hover: #b91c1c;
+  --danger-fg: #ffffff;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: var(--font-sans-jakarta), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --color-app: var(--bg-app);
+  --color-surface: var(--bg-surface);
+  --color-surface-muted: var(--bg-surface-muted);
+  --color-border-subtle: var(--border-subtle);
+  --color-ink: var(--text-primary);
+  --color-ink-muted: var(--text-secondary);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-fg: var(--accent-fg);
+  --color-danger: var(--danger);
+  --color-danger-hover: var(--danger-hover);
+  --color-danger-fg: var(--danger-fg);
+}
+
+@layer base {
+  html {
+    scroll-padding-top: 5rem;
+    scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+  }
+
+  html,
+  body {
+    overscroll-behavior-y: contain;
+  }
+
+  button,
+  a,
+  [role="button"],
+  summary {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
 @layer components {
   .field {
-    @apply mt-1 block min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-base;
+    @apply mt-1.5 block min-h-11 w-full rounded-xl border border-slate-300 bg-surface px-3.5 py-2.5 text-base text-ink placeholder:text-ink-muted/70 transition-colors focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25 disabled:cursor-not-allowed disabled:opacity-60 dark:border-zinc-700;
   }
+
   .button {
-    @apply min-h-11 rounded-lg bg-slate-900 px-4 py-2 text-white disabled:cursor-wait disabled:opacity-50;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-slate-800 active:scale-[0.99] disabled:cursor-wait disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-zinc-200;
   }
+
+  .button-accent {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-accent-fg shadow-xs transition-colors hover:bg-accent-hover active:scale-[0.99] disabled:cursor-wait disabled:opacity-50;
+  }
+
+  .button-secondary {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border-subtle bg-surface px-4 py-2.5 text-sm font-medium text-ink shadow-xs transition-colors hover:bg-surface-muted active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .button-ghost {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .button-danger {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-danger px-4 py-2.5 text-sm font-semibold text-danger-fg shadow-xs transition-colors hover:bg-danger-hover active:scale-[0.99] disabled:cursor-wait disabled:opacity-50;
+  }
+
+  .card {
+    @apply rounded-2xl border border-border-subtle bg-surface p-4 shadow-xs sm:p-5;
+  }
+
+  .badge {
+    @apply inline-flex items-center gap-1 rounded-full bg-surface-muted px-2.5 py-0.5 text-xs font-medium text-ink-muted;
+  }
+
   .link {
-    @apply text-blue-800 underline underline-offset-4;
+    @apply font-medium text-blue-700 underline decoration-blue-700/40 underline-offset-4 hover:decoration-current dark:text-blue-400 dark:decoration-blue-400/40;
   }
 }
 
 :focus-visible {
-  outline: 2px solid #2563eb;
-  outline-offset: 3px;
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }

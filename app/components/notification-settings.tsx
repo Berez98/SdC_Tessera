@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation.js";
 import { useEffect, useRef, useState } from "react";
+import { Bell, BellOff, Send } from "lucide-react";
 import {
   removePushSubscription,
   savePushSubscription,
@@ -215,23 +216,23 @@ export function NotificationSettings({
   return (
     <section
       aria-labelledby="notification-settings-heading"
-      className="space-y-4 rounded-xl border border-slate-200 bg-white p-4 sm:p-5"
+      className="card space-y-4"
     >
       <div className="space-y-1">
-        <h2 id="notification-settings-heading" className="text-lg font-semibold text-slate-900">
+        <h2 id="notification-settings-heading" className="text-lg font-semibold text-ink">
           Notifiche
         </h2>
-        <p className="text-sm text-slate-700">
+        <p className="text-sm text-ink-muted">
           Stato dispositivo:{" "}
-          <span className="font-medium text-slate-900">
+          <span className="font-semibold text-ink">
             {deviceStatus ? DEVICE_PUSH_STATUS_LABELS[deviceStatus] : "Verifica del dispositivo..."}
           </span>
         </p>
-        <p className="text-sm text-slate-600">{deviceCountLabel}</p>
+        <p className="text-xs text-ink-muted sm:text-sm">{deviceCountLabel}</p>
       </div>
 
       {explanation ? (
-        <p className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">
+        <p className="rounded-xl border border-border-subtle bg-surface-muted px-3.5 py-2.5 text-sm text-ink-muted">
           {explanation}
         </p>
       ) : null}
@@ -243,44 +244,50 @@ export function NotificationSettings({
           disabled={!canEnableOrDisable || busy || prefsBusy}
           className="button w-full sm:w-auto"
         >
-          {busy
-            ? "Aggiornamento..."
-            : deviceStatus === "active"
-              ? "Disattiva le notifiche su questo dispositivo"
-              : "Attiva le notifiche su questo dispositivo"}
+          {deviceStatus === "active"
+            ? <BellOff className="h-4 w-4" aria-hidden="true" />
+            : <Bell className="h-4 w-4" aria-hidden="true" />}
+          <span>
+            {busy
+              ? "Aggiornamento..."
+              : deviceStatus === "active"
+                ? "Disattiva le notifiche su questo dispositivo"
+                : "Attiva le notifiche su questo dispositivo"}
+          </span>
         </button>
 
         <button
           type="button"
           onClick={handleSendTest}
           disabled={deviceStatus !== "active" || busy || prefsBusy}
-          className="inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-900 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+          className="button-secondary w-full sm:w-auto"
         >
-          Invia notifica di prova
+          <Send className="h-4 w-4" aria-hidden="true" />
+          <span>Invia notifica di prova</span>
         </button>
       </div>
 
-      <fieldset className="space-y-2 border-t border-slate-200 pt-3">
-        <legend className="text-sm font-medium text-slate-900">
+      <fieldset className="space-y-2 border-t border-border-subtle pt-4">
+        <legend className="text-sm font-semibold text-ink">
           Preferenze di avviso
         </legend>
-        <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-slate-800">
+        <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-ink">
           <input
             type="checkbox"
             checked={postsEnabled}
             disabled={prefsBusy || busy}
             onChange={(event) => void handlePreferenceChange(event.target.checked, pollsEnabled)}
-            className="h-5 w-5 rounded border-slate-300 text-slate-900"
+            className="h-5 w-5 rounded border-slate-300 accent-accent dark:border-zinc-700"
           />
           <span>Avvisami per nuovi post</span>
         </label>
-        <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-slate-800">
+        <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-ink">
           <input
             type="checkbox"
             checked={pollsEnabled}
             disabled={prefsBusy || busy}
             onChange={(event) => void handlePreferenceChange(postsEnabled, event.target.checked)}
-            className="h-5 w-5 rounded border-slate-300 text-slate-900"
+            className="h-5 w-5 rounded border-slate-300 accent-accent dark:border-zinc-700"
           />
           <span>Avvisami per nuovi sondaggi</span>
         </label>
@@ -290,7 +297,9 @@ export function NotificationSettings({
         {message ? (
           <p
             role={messageIsError ? "alert" : "status"}
-            className={messageIsError ? "text-red-800" : "text-emerald-800"}
+            className={messageIsError
+              ? "font-medium text-red-700 dark:text-red-400"
+              : "font-medium text-emerald-700 dark:text-emerald-400"}
           >
             {message}
           </p>

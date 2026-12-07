@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
+import { Plus, Send, Trash2 } from "lucide-react";
 import { createPoll } from "../actions/polls.ts";
 import { datetimeLocalToIso, toDatetimeLocalValue } from "../../lib/polls/datetime.ts";
 
@@ -81,9 +82,9 @@ export function PollComposer({ onCreated }: Props) {
   const minClosesAt = toDatetimeLocalValue(new Date());
 
   return (
-    <form className="space-y-3" onSubmit={submit}>
+    <form className="space-y-4" onSubmit={submit}>
       <div>
-        <label htmlFor="poll-question">Domanda</label>
+        <label className="text-sm font-medium text-ink" htmlFor="poll-question">Domanda</label>
         <textarea
           className="field min-h-16 resize-y"
           id="poll-question"
@@ -95,15 +96,15 @@ export function PollComposer({ onCreated }: Props) {
           aria-describedby={fieldErrors.question ? "poll-question-error" : "poll-question-help"}
           placeholder="Cosa vuoi chiedere al gruppo?"
         />
-        <p className="mt-1 text-right text-sm text-slate-600" id="poll-question-help">
+        <p className="mt-1 text-right text-xs text-ink-muted" id="poll-question-help">
           {Array.from(question).length}/{QUESTION_MAX_LENGTH}
         </p>
         {fieldErrors.question && (
-          <p className="text-sm text-red-800" id="poll-question-error">{fieldErrors.question}</p>
+          <p className="text-sm text-red-700 dark:text-red-400" id="poll-question-error">{fieldErrors.question}</p>
         )}
       </div>
       <div>
-        <label htmlFor="poll-description">Descrizione (facoltativa)</label>
+        <label className="text-sm font-medium text-ink" htmlFor="poll-description">Descrizione (facoltativa)</label>
         <textarea
           className="field min-h-16 resize-y"
           id="poll-description"
@@ -115,70 +116,75 @@ export function PollComposer({ onCreated }: Props) {
           aria-describedby={fieldErrors.description ? "poll-description-error" : "poll-description-help"}
           placeholder="Aggiungi dettagli o il contesto della proposta..."
         />
-        <p className="mt-1 text-right text-sm text-slate-600" id="poll-description-help">
+        <p className="mt-1 text-right text-xs text-ink-muted" id="poll-description-help">
           {Array.from(description).length}/{DESCRIPTION_MAX_LENGTH}
         </p>
         {fieldErrors.description && (
-          <p className="text-sm text-red-800" id="poll-description-error">{fieldErrors.description}</p>
+          <p className="text-sm text-red-700 dark:text-red-400" id="poll-description-error">{fieldErrors.description}</p>
         )}
       </div>
       <div>
-        <p className="font-medium">Opzioni</p>
+        <p className="text-sm font-medium text-ink">Opzioni</p>
         {fieldErrors.options && (
-          <p className="mt-1 text-sm text-red-800" role="alert">{fieldErrors.options}</p>
+          <p className="mt-1 text-sm text-red-700 dark:text-red-400" role="alert">{fieldErrors.options}</p>
         )}
-        {options.map((label, index) => (
-          <div key={index} className="mt-2 flex items-center gap-2">
-            <label className="sr-only" htmlFor={`poll-option-${index}`}>Opzione {index + 1}</label>
-            <input
-              className="field"
-              id={`poll-option-${index}`}
-              type="text"
-              maxLength={OPTION_LABEL_MAX_LENGTH}
-              value={label}
-              onChange={(event) => setOption(index, event.target.value)}
-              disabled={busy}
-              placeholder={`Opzione ${index + 1}`}
-              aria-label={`Opzione ${index + 1}`}
-              aria-describedby={fieldErrors.options ? `poll-option-${index}-error` : undefined}
-            />
-            <button
-              className="button"
-              type="button"
-              onClick={() => removeOption(index)}
-              disabled={busy || !canRemoveOption}
-              aria-label={`Rimuovi opzione ${index + 1}`}
-            >
-              Rimuovi
-            </button>
-            {fieldErrors.options && (
-              <span className="sr-only" id={`poll-option-${index}-error`}>{fieldErrors.options}</span>
-            )}
-          </div>
-        ))}
+        <div className="mt-2 space-y-2">
+          {options.map((label, index) => (
+            <div key={index} className="flex items-center gap-2">
+              <label className="sr-only" htmlFor={`poll-option-${index}`}>Opzione {index + 1}</label>
+              <input
+                className="field mt-0"
+                id={`poll-option-${index}`}
+                type="text"
+                maxLength={OPTION_LABEL_MAX_LENGTH}
+                value={label}
+                onChange={(event) => setOption(index, event.target.value)}
+                disabled={busy}
+                placeholder={`Opzione ${index + 1}`}
+                aria-label={`Opzione ${index + 1}`}
+                aria-describedby={fieldErrors.options ? `poll-option-${index}-error` : undefined}
+              />
+              <button
+                className="button-secondary shrink-0 px-3"
+                type="button"
+                onClick={() => removeOption(index)}
+                disabled={busy || !canRemoveOption}
+                aria-label={`Rimuovi opzione ${index + 1}`}
+              >
+                <Trash2 className="h-4 w-4" aria-hidden="true" />
+                <span className="hidden sm:inline">Rimuovi</span>
+              </button>
+              {fieldErrors.options && (
+                <span className="sr-only" id={`poll-option-${index}-error`}>{fieldErrors.options}</span>
+              )}
+            </div>
+          ))}
+        </div>
         <button
-          className="button mt-2 w-full sm:w-auto"
+          className="button-secondary mt-3 w-full sm:w-auto"
           type="button"
           onClick={addOption}
           disabled={busy || !canAddOption}
         >
-          Aggiungi opzione
+          <Plus className="h-4 w-4" aria-hidden="true" />
+          <span>Aggiungi opzione</span>
         </button>
       </div>
       <div>
-        <label className="flex items-center gap-2" htmlFor="poll-multiple">
+        <label className="inline-flex min-h-11 cursor-pointer items-center gap-2.5 text-sm font-medium text-ink" htmlFor="poll-multiple">
           <input
             id="poll-multiple"
             type="checkbox"
+            className="h-4 w-4 rounded border-slate-300 accent-accent dark:border-zinc-700"
             checked={allowMultiple}
             onChange={(event) => setAllowMultiple(event.target.checked)}
             disabled={busy}
           />
-          Scelta multipla
+          <span>Scelta multipla</span>
         </label>
       </div>
       <div>
-        <label htmlFor="poll-closes-at">Scadenza (facoltativa)</label>
+        <label className="text-sm font-medium text-ink" htmlFor="poll-closes-at">Scadenza (facoltativa)</label>
         <input
           className="field"
           id="poll-closes-at"
@@ -190,17 +196,18 @@ export function PollComposer({ onCreated }: Props) {
           aria-invalid={Boolean(fieldErrors.closesAt)}
           aria-describedby={fieldErrors.closesAt ? "poll-closes-error" : "poll-closes-help"}
         />
-        <p className="mt-1 text-sm text-slate-600" id="poll-closes-help">
+        <p className="mt-1 text-xs text-ink-muted" id="poll-closes-help">
           Data e ora nel tuo fuso locale; scaduto il termine il sondaggio si chiude da solo.
         </p>
         {fieldErrors.closesAt && (
-          <p className="text-sm text-red-800" id="poll-closes-error">{fieldErrors.closesAt}</p>
+          <p className="text-sm text-red-700 dark:text-red-400" id="poll-closes-error">{fieldErrors.closesAt}</p>
         )}
       </div>
-      {notice && <p role="status" aria-live="polite" className="text-green-800">{notice}</p>}
-      {errorMessage && <p role="alert" aria-live="polite" className="text-red-800">{errorMessage}</p>}
+      {notice && <p role="status" aria-live="polite" className="text-sm font-medium text-emerald-700 dark:text-emerald-400">{notice}</p>}
+      {errorMessage && <p role="alert" aria-live="polite" className="text-sm font-medium text-red-700 dark:text-red-400">{errorMessage}</p>}
       <button className="button w-full sm:w-auto" type="submit" disabled={busy}>
-        {busy ? "Attendi..." : "Pubblica sondaggio"}
+        <Send className="h-4 w-4" aria-hidden="true" />
+        <span>{busy ? "Attendi..." : "Pubblica sondaggio"}</span>
       </button>
     </form>
   );

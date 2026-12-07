@@ -92,7 +92,7 @@ try {
   await login(page, member);
   await page.waitForLoadState("networkidle");
   stage = "header links";
-  await expect(page.getByRole("link", { name: "Apri il profilo di Profile UI Member" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Profilo", exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Impostazioni profilo" })).toBeVisible();
   await noOverflow(page);
 
@@ -122,7 +122,7 @@ try {
   await expect(page.getByText("Anteprima locale", { exact: false })).toHaveCount(0);
 
   stage = "own profile";
-  await page.getByRole("link", { name: "Apri il profilo di Profile UI Member Renamed" }).click();
+  await page.getByRole("link", { name: "Profilo", exact: true }).click();
   await page.waitForURL(new URL(`/u/${member.username}`, base).href);
   await page.waitForLoadState("networkidle");
   await expect(page.getByRole("heading", { name: "Profile UI Member Renamed", level: 1 })).toBeVisible();
@@ -173,7 +173,7 @@ try {
   await page.waitForLoadState("networkidle");
   await expect(page.getByRole("heading", { name: "Profile UI Member Renamed", level: 1 })).toBeVisible();
   await expect(page.getByRole("main").getByAltText("Avatar di Profile UI Member Renamed")).toBeVisible();
-  await expect(page.getByRole("link", { name: /Apri il profilo di Profile UI Member Renamed/ }))
+  await expect(page.getByRole("link", { name: "Profilo", exact: true }))
     .toHaveAttribute("href", `/u/${newUsername}`);
   const oldResponse = await page.goto(new URL(`/u/${member.username}`, base).href);
   assert.equal(oldResponse.status(), 404, "The old profile address must return 404");

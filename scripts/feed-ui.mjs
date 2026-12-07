@@ -35,15 +35,12 @@ async function noOverflow(page) {
 }
 
 async function deleteCard(page, card, confirm) {
-  const actionMenu = card.locator("details");
-  if (!await actionMenu.evaluate((element) => element.open)) {
-    await actionMenu.locator("summary").click();
-  }
-  page.once("dialog", (dialog) => {
-    assert.equal(dialog.type(), "confirm");
-    void (confirm ? dialog.accept() : dialog.dismiss());
-  });
-  await card.getByRole("button", { name: "Elimina", exact: true }).click();
+  await card.getByRole("button", { name: "Azioni", exact: true }).click();
+  await card.getByRole("menuitem", { name: "Elimina", exact: true }).click();
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: confirm ? "Elimina" : "Annulla", exact: true }).click();
+  await expect(dialog).toHaveCount(0);
   if (confirm) await expect(card).toHaveCount(0);
   else await expect(card).toBeVisible();
 }
@@ -93,6 +90,7 @@ try {
   assert.equal(await page.getByRole("link", { name: "Pulizia post" }).count(), 0);
   await noOverflow(page);
 
+  await page.getByRole("button", { name: "Nuovo post" }).click();
   const content = page.getByLabel("Testo", { exact: true });
   const linkInput = page.getByLabel("Link a un articolo (facoltativo)", { exact: true });
   const photoInput = page.getByLabel("Foto (facoltativa, una sola)", { exact: true });
@@ -217,8 +215,8 @@ try {
   await expect(imageButton).toBeFocused();
 
   stage = "edit";
-  await article.getByText("Azioni", { exact: true }).click();
-  await article.getByRole("button", { name: "Modifica", exact: true }).click();
+  await article.getByRole("button", { name: "Azioni", exact: true }).click();
+  await article.getByRole("menuitem", { name: "Modifica", exact: true }).click();
   await article.getByLabel("Testo", { exact: true }).fill("Edited feed post");
   await article.getByRole("button", { name: "Salva modifiche", exact: true }).click();
   await expect(article).toContainText("Edited feed post");
@@ -309,7 +307,7 @@ try {
     "Untrusted metadata must not become executable markup or an unsafe image URL");
   await expect(foreignCard.locator('a[target="_blank"]'))
     .toHaveAttribute("rel", "noopener noreferrer");
-  assert.equal(await foreignCard.locator("details").count(), 0,
+  assert.equal(await foreignCard.getByRole("button", { name: "Azioni", exact: true }).count(), 0,
     "A different member must not see post mutation actions");
 
   const adminContext = await browser.newContext({ viewport: { width: 320, height: 760 } });
@@ -318,15 +316,18 @@ try {
   adminPage.on("pageerror", (error) => adminPageErrors.push(error));
   await login(adminPage, admin);
   await adminPage.waitForLoadState("networkidle");
+  await adminPage.getByRole("button", { name: "Admin" }).click();
   await expect(adminPage.getByRole("link", { name: "Pulizia post" })).toBeVisible();
+  await adminPage.getByRole("button", { name: "Chiudi menu amministrazione" }).click();
   const adminForeignCard = adminPage.locator("article").filter({
     hasText: foreignContent,
   });
   await expect(adminForeignCard).toContainText("Other Feed Member");
-  await expect(adminForeignCard.locator("details")).toHaveCount(1);
-  await adminForeignCard.locator("summary").click();
-  await expect(adminForeignCard.getByRole("button", { name: "Modifica", exact: true }))
+  await expect(adminForeignCard.getByRole("button", { name: "Azioni", exact: true })).toHaveCount(1);
+  await adminForeignCard.getByRole("button", { name: "Azioni", exact: true }).click();
+  await expect(adminForeignCard.getByRole("menuitem", { name: "Modifica", exact: true }))
     .toHaveCount(0);
+  await adminForeignCard.getByRole("button", { name: "Azioni", exact: true }).click();
   await deleteCard(adminPage, adminForeignCard, true);
   const foreignRows = expectSuccess(await request(
     secretKey,

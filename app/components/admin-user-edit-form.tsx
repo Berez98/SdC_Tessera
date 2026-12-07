@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation.js";
 import { useRef, useState, type FormEvent } from "react";
+import { Save } from "lucide-react";
 import { updateUserProfileAsAdmin } from "../actions/admin.ts";
 import type { Profile } from "../../lib/auth/session.ts";
 import type { ProfileField } from "../../lib/profile/action-types.ts";
@@ -111,7 +112,7 @@ export function AdminUserEditForm({ profile, avatarUrl }: Props) {
   return (
     <form className="space-y-6" onSubmit={submit}>
       <div>
-        <label htmlFor="admin-edit-display-name">Nome visualizzato</label>
+        <label className="text-sm font-medium text-ink" htmlFor="admin-edit-display-name">Nome visualizzato</label>
         <input
           className="field"
           id="admin-edit-display-name"
@@ -121,12 +122,12 @@ export function AdminUserEditForm({ profile, avatarUrl }: Props) {
           disabled={busy}
         />
         {fieldErrors.displayName && (
-          <p className="mt-1 text-sm text-red-800" role="alert">{fieldErrors.displayName}</p>
+          <p className="mt-1 text-sm text-red-700 dark:text-red-400" role="alert">{fieldErrors.displayName}</p>
         )}
       </div>
 
       <div>
-        <label htmlFor="admin-edit-username">Username</label>
+        <label className="text-sm font-medium text-ink" htmlFor="admin-edit-username">Username</label>
         <input
           className="field"
           id="admin-edit-username"
@@ -137,17 +138,17 @@ export function AdminUserEditForm({ profile, avatarUrl }: Props) {
           autoComplete="off"
           spellCheck={false}
         />
-        <p className="mt-1 text-sm text-slate-600">
+        <p className="mt-1 text-xs text-ink-muted sm:text-sm">
           3-24 caratteri lowercase, numeri o underscore per i valori nuovi; cambiandolo
           cambiano anche gli indirizzi del profilo.
         </p>
         {fieldErrors.username && (
-          <p className="mt-1 text-sm text-red-800" role="alert">{fieldErrors.username}</p>
+          <p className="mt-1 text-sm text-red-700 dark:text-red-400" role="alert">{fieldErrors.username}</p>
         )}
       </div>
 
       <div>
-        <label htmlFor="admin-edit-bio">Bio</label>
+        <label className="text-sm font-medium text-ink" htmlFor="admin-edit-bio">Bio</label>
         <textarea
           className="field min-h-24 resize-y"
           id="admin-edit-bio"
@@ -156,21 +157,21 @@ export function AdminUserEditForm({ profile, avatarUrl }: Props) {
           onChange={(event) => setBio(event.target.value)}
           disabled={busy}
         />
-        <p aria-live="polite" className="mt-1 text-sm text-slate-600">{bioLength}/300</p>
+        <p aria-live="polite" className="mt-1 text-right text-xs text-ink-muted">{bioLength}/300</p>
         {fieldErrors.bio && (
-          <p className="mt-1 text-sm text-red-800" role="alert">{fieldErrors.bio}</p>
+          <p className="mt-1 text-sm text-red-700 dark:text-red-400" role="alert">{fieldErrors.bio}</p>
         )}
       </div>
 
       <div>
         {fieldErrors.themeColor && (
-          <p className="mb-2 text-sm text-red-800" role="alert">{fieldErrors.themeColor}</p>
+          <p className="mb-2 text-sm text-red-700 dark:text-red-400" role="alert">{fieldErrors.themeColor}</p>
         )}
         <ThemeSelector value={themeColor} onChange={setThemeColor} disabled={busy} />
       </div>
 
       <div>
-        <label htmlFor="admin-edit-role">Ruolo</label>
+        <label className="text-sm font-medium text-ink" htmlFor="admin-edit-role">Ruolo</label>
         <select
           className="field"
           id="admin-edit-role"
@@ -182,14 +183,14 @@ export function AdminUserEditForm({ profile, avatarUrl }: Props) {
           <option value="admin">admin</option>
         </select>
         {fieldErrors.role && (
-          <p className="mt-1 text-sm text-red-800" role="alert">{fieldErrors.role}</p>
+          <p className="mt-1 text-sm text-red-700 dark:text-red-400" role="alert">{fieldErrors.role}</p>
         )}
       </div>
 
       <div>
-        <h2 className="mb-2 font-medium">Avatar</h2>
+        <h2 className="mb-2 text-sm font-medium text-ink">Avatar</h2>
         {fieldErrors.avatarPath && (
-          <p className="mb-2 text-sm text-red-800" role="alert">{fieldErrors.avatarPath}</p>
+          <p className="mb-2 text-sm text-red-700 dark:text-red-400" role="alert">{fieldErrors.avatarPath}</p>
         )}
         <AvatarUploader
           currentUrl={avatarUrl}
@@ -204,14 +205,20 @@ export function AdminUserEditForm({ profile, avatarUrl }: Props) {
       </div>
 
       {message && (
-        <p aria-live="polite" role={messageIsError ? "alert" : "status"}
-          className={messageIsError ? "break-words text-red-800" : "text-green-800"}>
+        <p
+          aria-live="polite"
+          role={messageIsError ? "alert" : "status"}
+          className={messageIsError
+            ? "break-words text-sm font-medium text-red-700 dark:text-red-400"
+            : "text-sm font-medium text-emerald-700 dark:text-emerald-400"}
+        >
           {message}
         </p>
       )}
 
-      <button className="button" type="submit" disabled={busy}>
-        {busy ? "Salvataggio..." : "Salva modifiche"}
+      <button className="button w-full sm:w-auto" type="submit" disabled={busy}>
+        <Save className="h-4 w-4" aria-hidden="true" />
+        <span>{busy ? "Salvataggio..." : "Salva modifiche"}</span>
       </button>
     </form>
   );

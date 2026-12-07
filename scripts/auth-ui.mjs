@@ -61,9 +61,7 @@ try {
   await page.getByRole("button", { name: "Accedi", exact: true }).click();
   await expect(page.getByRole("alert").filter({ hasText: "Accesso non riuscito" })).toBeVisible();
   await login(page, admin);
-  await expect(page.getByText(admin.displayName, { exact: true })).toBeVisible();
-  await expect(page.getByText(`@${admin.username}`, { exact: true })).toBeVisible();
-  await expect(page.getByText("admin", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Admin" }).click();
   await expect(page.getByRole("link", { name: "Gestione utenti" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Pulizia post" })).toBeVisible();
   await noOverflow(page);
@@ -172,16 +170,15 @@ try {
   await page.getByRole("button", { name: "Crea utente" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "Email gia utilizzata" })).toBeVisible();
   await page.getByRole("link", { name: "Torna alla community" }).click();
-  await expect(page.getByText(admin.displayName, { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Feed del gruppo" })).toBeVisible();
   await page.getByRole("button", { name: "Esci", exact: true }).click();
   await page.waitForURL(new URL("/login", base).href);
   await page.goto(new URL("/", base).href);
   await page.waitForURL(new URL("/login", base).href);
 
   await login(page, user);
-  await expect(page.getByText(user.displayName, { exact: true })).toBeVisible();
-  await expect(page.getByText(`@${user.username}`, { exact: true })).toBeVisible();
-  await expect(page.getByText("user", { exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Profilo", exact: true })).toHaveAttribute("href", `/u/${user.username}`);
+  assert.equal(await page.getByRole("button", { name: "Admin" }).count(), 0);
   assert.equal(await page.getByRole("link", { name: "Gestione utenti" }).count(), 0);
   assert.equal(await page.getByRole("link", { name: "Pulizia post" }).count(), 0);
   await noOverflow(page);

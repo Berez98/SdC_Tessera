@@ -239,6 +239,7 @@ mock.module("next/navigation.js", { exports: {
   redirect: (path: string) => { throw new RedirectSignal(path); },
   notFound: () => { throw new NotFoundSignal(); },
   useRouter: () => ({ refresh: () => {}, push: () => {} }),
+  usePathname: () => "/",
 } });
 
 const { default: Home } = await import("./page.tsx");
@@ -798,7 +799,7 @@ test("profile page renders the themed header, the counts and the contextual acti
   expect(adminView).toContain('href="/admin/users/test-target/edit"');
   expect(adminView).toContain("Modifica utente");
   expect(adminView).not.toContain("Modifica profilo");
-  expect(adminView).not.toContain(">Admin</span>");
+  expect(adminView.slice(adminView.indexOf("<main"), adminView.indexOf("</main>"))).not.toContain(">Admin</span>");
   expect(adminView).toContain("Feed fixture");
 
   current = {
@@ -827,7 +828,7 @@ test("profile page renders the themed header, the counts and the contextual acti
     },
   };
   const adminTarget = renderToStaticMarkup(await profilePage("target"));
-  expect(adminTarget).toContain(">Admin</span>");
+  expect(adminTarget.slice(adminTarget.indexOf("<main"), adminTarget.indexOf("</main>"))).toContain(">Admin</span>");
   expect(adminTarget).toContain("Impossibile caricare i post. Riprova.");
   expect(adminTarget).not.toContain("https://storage.example/signed/target");
 });

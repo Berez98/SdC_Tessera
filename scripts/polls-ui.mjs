@@ -1,4 +1,4 @@
-﻿import assert from "node:assert/strict";
+import assert from "node:assert/strict";
 import { chromium, expect } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import {
@@ -46,9 +46,9 @@ async function tokenFor(identity) {
 }
 
 async function openActions(card, actionLabel) {
-  const action = card.getByRole("button", { name: actionLabel });
+  const action = card.getByRole("menuitem", { name: actionLabel });
   if (await action.isVisible().catch(() => false)) return action;
-  await card.getByText("Azioni").click();
+  await card.getByRole("button", { name: "Azioni", exact: true }).click();
   await action.waitFor();
   return action;
 }
@@ -72,6 +72,7 @@ try {
 
   // The author publishes a poll from the composer switch
   await login(page, author);
+  await page.getByRole("button", { name: "Nuovo sondaggio" }).click();
   await page.getByRole("radio", { name: "Sondaggio" }).click();
   await page.getByLabel("Domanda").fill("Dove facciamo la cena di Natale?");
   await page.getByLabel("Opzione 1", { exact: true }).fill("Trattoria");
@@ -96,6 +97,7 @@ try {
   await page.waitForURL(new URL("/", base).href);
 
   // The post draft survives the composer switch
+  await page.getByRole("button", { name: "Nuovo post" }).click();
   await page.getByLabel("Testo").fill("Il mio post di prova");
   await page.getByRole("radio", { name: "Sondaggio" }).click();
   await page.getByRole("radio", { name: "Post" }).click();
@@ -186,6 +188,7 @@ try {
   // Admin quick actions on /admin/polls
   await logout(page);
   await login(page, admin);
+  await page.getByRole("button", { name: "Admin" }).click();
   await page.getByRole("link", { name: "Gestione sondaggi" }).click();
   await page.waitForURL(new URL("/admin/polls", base).href);
   const dinnerRow = () => page.locator("li").filter({ hasText: "Edizione 2027" });
@@ -213,13 +216,16 @@ try {
 
   await page.getByRole("link", { name: "Tutti", exact: true }).click();
   await page.waitForURL(new URL("/admin/polls", base).href);
-  page.once("dialog", (dialog) => dialog.accept());
   await expiredRow.getByRole("button", { name: "Elimina" }).click();
+  const confirmDialog = page.getByRole("alertdialog");
+  await expect(confirmDialog).toBeVisible();
+  await confirmDialog.getByRole("button", { name: "Elimina", exact: true }).click();
   await expect(expiredRow).toHaveCount(0, { timeout: 15000 });
 
   // Members see no admin link and the guarded page redirects home
   await logout(page);
   await login(page, voter);
+  await expect(page.getByRole("button", { name: "Admin" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Gestione sondaggi" })).toHaveCount(0);
   await page.goto(new URL("/admin/polls", base).href);
   await page.waitForURL(new URL("/", base).href);
