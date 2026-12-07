@@ -1,6 +1,12 @@
 import type { FeedPoll } from "./types.ts";
 
-export type PollField = "question" | "description" | "options" | "closesAt";
+export type PollField =
+  | "question"
+  | "description"
+  | "options"
+  | "closesAt"
+  | "eventColor"
+  | "eventDates";
 
 export type PollActionCode =
   | "validation"

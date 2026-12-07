@@ -275,6 +275,12 @@ test("sendTestPushNotification sends only to current user and handles unconfigur
   assert.deepEqual(ok, { ok: true, sent: 2, failed: 0 });
   assert.equal(state.testPushCalls.length, 1);
   assert.equal(state.testPushCalls[0].userId, userId);
+  assert.deepEqual(state.testPushCalls[0].payload, {
+    title: "Riprendiamoci",
+    body: "Notifica di prova funzionante.",
+    url: "/settings/profile",
+    tag: "test-push",
+  });
 
   state.testPushResult = { configured: false, sent: 0, failed: 0, removed: 0 };
   const unconfigured = await sendTestPushNotification();

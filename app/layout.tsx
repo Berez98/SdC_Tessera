@@ -12,12 +12,12 @@ const plusJakartaSans = Plus_Jakarta_Sans({
 const THEME_INIT_SCRIPT = `(function(){try{var k="sdc:theme";var v=localStorage.getItem(k);var m=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;var d=v==="dark"||(v!=="light"&&m);document.documentElement.classList.toggle("dark",d);var c=d?"#09090b":"#f8fafc";var metas=document.querySelectorAll('meta[name="theme-color"]');for(var i=0;i<metas.length;i++){metas[i].setAttribute("content",c);}}catch(e){}})();`;
 
 export const metadata: Metadata = {
-  title: "SdC Tessera",
-  description: "La community SdC Tessera",
+  title: "Riprendiamoci",
+  description: "La community Riprendiamoci",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "SdC Tessera",
+    title: "Riprendiamoci",
   },
   icons: {
     icon: [

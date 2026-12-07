@@ -5,9 +5,9 @@ import manifest from "./manifest.ts";
 test("manifest exposes required PWA metadata and icons", () => {
   const result = manifest();
   assert.equal(result.id, "/");
-  assert.equal(result.name, "SdC Tessera");
-  assert.equal(result.short_name, "SdC Tessera");
-  assert.ok(typeof result.description === "string" && result.description.length > 0);
+  assert.equal(result.name, "Riprendiamoci");
+  assert.equal(result.short_name, "Riprendiamoci");
+  assert.equal(result.description, "La community Riprendiamoci");
   assert.equal(result.start_url, "/");
   assert.equal(result.scope, "/");
   assert.equal(result.display, "standalone");

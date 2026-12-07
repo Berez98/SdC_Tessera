@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation.js";
 import { useEffect, useRef, useState } from "react";
 import {
   BarChart3,
+  Calendar,
   ChevronDown,
   Home,
   Settings,
@@ -58,14 +59,16 @@ export function SiteHeader({ profile, avatarUrl = null }: Props) {
 
   const isPosts = pathname === "/";
   const isPolls = pathname === "/polls" || pathname.startsWith("/polls/");
+  const isCalendar = pathname === "/calendar" || pathname.startsWith("/calendar/");
+  const isSettings = pathname.startsWith("/settings");
 
   return (
     <header className="sticky top-0 z-30 border-b border-border-subtle bg-surface/90 pt-[env(safe-area-inset-top)] backdrop-blur-md">
-      <div className="mx-auto flex h-14 max-w-4xl items-center justify-between gap-2 px-4 sm:h-16 sm:gap-3">
+      <div className="mx-auto flex h-14 max-w-4xl items-center justify-between gap-2 px-3 sm:h-16 sm:gap-3 sm:px-4">
         <div className="flex min-w-0 items-center gap-2 sm:gap-4">
           <Link
             href="/"
-            className="flex min-h-11 items-center gap-2 rounded-xl px-1.5 font-bold tracking-tight text-ink transition-opacity hover:opacity-80"
+            className="flex min-h-11 min-w-0 items-center gap-2 rounded-xl px-1.5 font-bold tracking-tight text-ink transition-opacity hover:opacity-80"
           >
             <img
               src="/icons/logo.png"
@@ -75,7 +78,7 @@ export function SiteHeader({ profile, avatarUrl = null }: Props) {
               height={36}
               className="h-8 w-8 shrink-0 rounded-lg border border-border-subtle bg-white object-contain p-0.5 sm:h-9 sm:w-9"
             />
-            <span className="truncate text-sm sm:text-base">SdC Tessera</span>
+            <span className="truncate text-sm sm:text-base">Riprendiamoci</span>
           </Link>
 
           <nav aria-label="Navigazione principale" className="hidden items-center gap-1 md:flex">
@@ -100,10 +103,34 @@ export function SiteHeader({ profile, avatarUrl = null }: Props) {
               <BarChart3 className="h-4 w-4" aria-hidden="true" />
               <span>Sondaggi</span>
             </Link>
+
+            <Link
+              href="/calendar"
+              aria-current={isCalendar ? "page" : undefined}
+              className={isCalendar
+                ? "inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-surface-muted px-3 py-1.5 text-sm font-semibold text-ink"
+                : "inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3 py-1.5 text-sm font-medium text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink"}
+            >
+              <Calendar className="h-4 w-4" aria-hidden="true" />
+              <span>Calendario</span>
+            </Link>
           </nav>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+          <Link
+            href="/settings/profile"
+            aria-label="Impostazioni profilo"
+            aria-current={isSettings ? "page" : undefined}
+            title="Impostazioni profilo"
+            className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl transition-colors md:hidden ${
+              isSettings
+                ? "bg-surface-muted text-accent"
+                : "text-ink-muted hover:bg-surface-muted hover:text-ink"
+            }`}
+          >
+            <Settings className="h-4 w-4" aria-hidden="true" />
+          </Link>
           <div className="md:hidden">
             <LogoutButton compact />
           </div>

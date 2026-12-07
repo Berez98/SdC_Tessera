@@ -14,8 +14,109 @@ export type Database = {
   }
   public: {
     Tables: {
+      calendar_event_voters: {
+        Row: {
+          created_at: string
+          event_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          event_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          event_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "calendar_event_voters_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "calendar_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "calendar_event_voters_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      calendar_events: {
+        Row: {
+          color: string
+          created_at: string
+          created_by: string
+          description: string | null
+          event_date: string
+          event_time: string | null
+          id: string
+          source_option_id: string | null
+          source_poll_id: string | null
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          color?: string
+          created_at?: string
+          created_by: string
+          description?: string | null
+          event_date: string
+          event_time?: string | null
+          id?: string
+          source_option_id?: string | null
+          source_poll_id?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          color?: string
+          created_at?: string
+          created_by?: string
+          description?: string | null
+          event_date?: string
+          event_time?: string | null
+          id?: string
+          source_option_id?: string | null
+          source_poll_id?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "calendar_events_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "calendar_events_source_option_id_fkey"
+            columns: ["source_option_id"]
+            isOneToOne: false
+            referencedRelation: "poll_options"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "calendar_events_source_poll_id_fkey"
+            columns: ["source_poll_id"]
+            isOneToOne: true
+            referencedRelation: "polls"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       poll_options: {
         Row: {
+          event_date: string | null
+          event_time: string | null
           id: string
           label: string
           poll_id: string
@@ -23,12 +124,16 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          event_date?: string | null
+          event_time?: string | null
           id?: string
           label: string
           poll_id: string
           position: number
         }
         Update: {
+          event_date?: string | null
+          event_time?: string | null
           id?: string
           label?: string
           poll_id?: string
@@ -89,8 +194,12 @@ export type Database = {
           closes_at: string | null
           created_at: string
           description: string | null
+          event_color: string | null
           id: string
+          poll_type: string
           question: string
+          resolution_status: string
+          tie_notified_at: string | null
           updated_at: string
         }
         ComputedFields: never
@@ -101,8 +210,12 @@ export type Database = {
           closes_at?: string | null
           created_at?: string
           description?: string | null
+          event_color?: string | null
           id?: string
+          poll_type?: string
           question: string
+          resolution_status?: string
+          tie_notified_at?: string | null
           updated_at?: string
         }
         Update: {
@@ -112,8 +225,12 @@ export type Database = {
           closes_at?: string | null
           created_at?: string
           description?: string | null
+          event_color?: string | null
           id?: string
+          poll_type?: string
           question?: string
+          resolution_status?: string
+          tie_notified_at?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -273,6 +390,18 @@ export type Database = {
       }
     }
     Functions: {
+      create_event_poll_with_options: {
+        Args: {
+          p_allow_multiple: boolean
+          p_closes_at: string
+          p_dates: string[]
+          p_description: string
+          p_event_color: string
+          p_question: string
+          p_times?: string[]
+        }
+        Returns: string
+      }
       create_poll_with_options: {
         Args: {
           p_allow_multiple: boolean
@@ -283,7 +412,19 @@ export type Database = {
         }
         Returns: string
       }
+      finalize_event_poll: {
+        Args: { p_poll_id: string }
+        Returns: {
+          event_id: string
+          outcome: string
+          should_notify_tie: boolean
+        }[]
+      }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      resolve_event_poll_tie: {
+        Args: { p_admin_id: string; p_option_id: string; p_poll_id: string }
+        Returns: string
+      }
       set_poll_votes: {
         Args: { p_option_ids: string[]; p_poll_id: string }
         Returns: number

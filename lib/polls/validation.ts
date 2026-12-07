@@ -1,8 +1,15 @@
+import { isEventColor, type EventColor } from "../calendar/colors.ts";
+import {
+  getRomeTodayIso,
+  isValidIsoDate,
+  normalizeEventTime,
+} from "../calendar/validation.ts";
 import { isUuid } from "../feed/types.ts";
 import type {
   PollField,
   PollInputValidation,
 } from "./action-types.ts";
+import type { PollResolutionStatus, PollType } from "./types.ts";
 
 export type CreatePollInput = {
   question: string;
@@ -12,10 +19,25 @@ export type CreatePollInput = {
   closesAt: string | null;
 };
 
+export type EventPollOptionInput = {
+  eventDate: string;
+  eventTime: string | null;
+};
+
+export type CreateEventPollInput = {
+  question: string;
+  description: string | null;
+  eventColor: EventColor;
+  allowMultiple: boolean;
+  closesAt: string;
+  options: EventPollOptionInput[];
+};
+
 export type UpdatePollInput = {
   question: string;
   description: string | null;
   closesAt?: string | null;
+  eventColor?: EventColor;
 };
 
 export type VotePollInput = {
@@ -119,6 +141,69 @@ function readOptions(value: unknown): FieldResult<string[]> {
   return { ok: true, value: options };
 }
 
+function readEventOptions(value: unknown): FieldResult<EventPollOptionInput[]> {
+  if (!Array.isArray(value) || value.length < OPTIONS_MIN_COUNT || value.length > OPTIONS_MAX_COUNT) {
+    return {
+      ok: false,
+      field: "eventDates",
+      message: "Aggiungi da 2 a 10 date candidate.",
+    };
+  }
+
+  const todayRome = getRomeTodayIso();
+  const options: EventPollOptionInput[] = [];
+  const seenSlots = new Set<string>();
+
+  for (const item of value) {
+    if (!recordInput(item) || !isValidIsoDate(item.eventDate)) {
+      return {
+        ok: false,
+        field: "eventDates",
+        message: "Ogni opzione deve avere una data valida.",
+      };
+    }
+    const eventDate = item.eventDate.trim();
+    if (eventDate < todayRome) {
+      return {
+        ok: false,
+        field: "eventDates",
+        message: "Le date candidate non possono essere nel passato.",
+      };
+    }
+    const eventTime = normalizeEventTime(item.eventTime);
+    if (eventTime === false) {
+      return {
+        ok: false,
+        field: "eventDates",
+        message: "Inserisci un orario valido (HH:MM) o lascialo vuoto.",
+      };
+    }
+    const slotKey = `${eventDate}|${eventTime ?? ""}`;
+    if (seenSlots.has(slotKey)) {
+      return {
+        ok: false,
+        field: "eventDates",
+        message: "Le opzioni di data e orario devono essere diverse tra loro.",
+      };
+    }
+    seenSlots.add(slotKey);
+    options.push({ eventDate, eventTime });
+  }
+
+  return { ok: true, value: options };
+}
+
+function readEventColor(value: unknown): FieldResult<EventColor> {
+  if (!isEventColor(value)) {
+    return {
+      ok: false,
+      field: "eventColor",
+      message: "Seleziona un colore valido per il cerchio del calendario.",
+    };
+  }
+  return { ok: true, value };
+}
+
 function readAllowMultiple(value: unknown): value is boolean | undefined {
   return value === undefined || typeof value === "boolean";
 }
@@ -138,18 +223,50 @@ function readFutureClosesAt(value: unknown): FieldResult<string | null> {
   return { ok: true, value: new Date(parsed).toISOString() };
 }
 
+function readRequiredFutureClosesAt(value: unknown): FieldResult<string> {
+  if (value === undefined || value === null || value === "") {
+    return { ok: false, field: "closesAt", message: "La scadenza e obbligatoria per i sondaggi evento." };
+  }
+  const res = readFutureClosesAt(value);
+  if (!res.ok) return res;
+  if (res.value === null) {
+    return { ok: false, field: "closesAt", message: "La scadenza e obbligatoria per i sondaggi evento." };
+  }
+  return { ok: true, value: res.value };
+}
+
 function readUpdatedClosesAt(
   value: unknown,
   currentClosesAt: string | null,
+  options?: { pollType?: PollType; resolutionStatus?: PollResolutionStatus },
 ): FieldResult<string | null | undefined> {
+  const isEvent = options?.pollType === "event";
+  const isResolved = isEvent && options?.resolutionStatus === "resolved";
+
   if (value === undefined) return { ok: true, value: undefined };
-  if (value === null) return { ok: true, value: null };
+  if (value === null) {
+    if (isEvent) {
+      return {
+        ok: false,
+        field: "closesAt",
+        message: "La scadenza non puo essere rimossa in un sondaggio evento.",
+      };
+    }
+    return { ok: true, value: null };
+  }
   if (typeof value !== "string" || !Number.isFinite(Date.parse(value))) {
     return { ok: false, field: "closesAt", message: "Inserisci una scadenza valida." };
   }
   const parsed = Date.parse(value);
   if (currentClosesAt !== null && parsed === Date.parse(currentClosesAt)) {
     return { ok: true, value: currentClosesAt };
+  }
+  if (isResolved) {
+    return {
+      ok: false,
+      field: "closesAt",
+      message: "La scadenza di un sondaggio evento gia risolto non puo essere modificata.",
+    };
   }
   if (parsed <= Date.now()) {
     return { ok: false, field: "closesAt", message: "La scadenza deve essere nel futuro." };
@@ -183,25 +300,70 @@ export function validateCreatePoll(input: unknown): PollInputValidation<CreatePo
   };
 }
 
+export function validateCreateEventPoll(
+  input: unknown,
+): PollInputValidation<CreateEventPollInput> {
+  if (!recordInput(input)) {
+    return { ok: false, message: "I dati del sondaggio evento non sono validi.", fieldErrors: {} };
+  }
+  if (!readAllowMultiple(input.allowMultiple)) {
+    return { ok: false, message: "I dati del sondaggio evento non sono validi.", fieldErrors: {} };
+  }
+
+  const question = readQuestion(input.question);
+  const description = readDescription(input.description);
+  const eventColor = readEventColor(input.eventColor);
+  const closesAt = readRequiredFutureClosesAt(input.closesAt);
+  const options = readEventOptions(input.options);
+
+  if (!question.ok || !description.ok || !eventColor.ok || !closesAt.ok || !options.ok) {
+    return failed([question, description, eventColor, closesAt, options]);
+  }
+
+  return {
+    ok: true,
+    data: {
+      question: question.value,
+      description: description.value,
+      eventColor: eventColor.value,
+      allowMultiple: input.allowMultiple === undefined ? true : input.allowMultiple,
+      closesAt: closesAt.value,
+      options: options.value,
+    },
+  };
+}
+
 export function validateUpdatePoll(
   input: unknown,
   currentClosesAt: string | null,
+  options?: { pollType?: PollType; resolutionStatus?: PollResolutionStatus },
 ): PollInputValidation<UpdatePollInput> {
   if (!recordInput(input)) {
     return { ok: false, message: "I dati del sondaggio non sono validi.", fieldErrors: {} };
   }
   const question = readQuestion(input.question);
   const description = readDescription(input.description);
-  const closesAt = readUpdatedClosesAt(input.closesAt, currentClosesAt);
-  if (!question.ok || !description.ok || !closesAt.ok) {
-    return failed([question, description, closesAt]);
+  const closesAt = readUpdatedClosesAt(input.closesAt, currentClosesAt, options);
+
+  const checks: Array<FieldResult<unknown>> = [question, description, closesAt];
+  let eventColorValue: EventColor | undefined;
+
+  if (options?.pollType === "event" && input.eventColor !== undefined) {
+    const colorCheck = readEventColor(input.eventColor);
+    checks.push(colorCheck);
+    if (colorCheck.ok) eventColorValue = colorCheck.value;
+  }
+
+  if (checks.some((check) => !check.ok)) {
+    return failed(checks);
   }
   return {
     ok: true,
     data: {
-      question: question.value,
-      description: description.value,
-      closesAt: closesAt.value,
+      question: (question as { ok: true; value: string }).value,
+      description: (description as { ok: true; value: string | null }).value,
+      closesAt: (closesAt as { ok: true; value: string | null | undefined }).value,
+      ...(eventColorValue !== undefined ? { eventColor: eventColorValue } : {}),
     },
   };
 }

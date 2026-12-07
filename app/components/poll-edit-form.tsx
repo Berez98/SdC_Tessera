@@ -2,8 +2,10 @@
 
 import { useRef, useState, type FormEvent } from "react";
 import { updatePoll } from "../actions/polls.ts";
+import { getEventColor, type EventColor } from "../../lib/calendar/colors.ts";
 import type { FeedPoll } from "../../lib/polls/types.ts";
 import { datetimeLocalToIso, isoToDatetimeLocal } from "../../lib/polls/datetime.ts";
+import { CalendarColorPicker } from "./calendar-color-picker.tsx";
 
 type Props = {
   poll: FeedPoll;
@@ -15,8 +17,12 @@ const QUESTION_MAX_LENGTH = 300;
 const DESCRIPTION_MAX_LENGTH = 1000;
 
 export function PollEditForm({ poll, onSaved, onCancel }: Props) {
+  const isEvent = poll.poll_type === "event";
+  const isResolvedEvent = isEvent && poll.resolution_status === "resolved";
+
   const [question, setQuestion] = useState(poll.question);
   const [description, setDescription] = useState(poll.description ?? "");
+  const [eventColor, setEventColor] = useState<EventColor>(getEventColor(poll.event_color));
   const [closesAtValue, setClosesAtValue] = useState(isoToDatetimeLocal(poll.closes_at));
   const [closesAtTouched, setClosesAtTouched] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -40,6 +46,7 @@ export function PollEditForm({ poll, onSaved, onCancel }: Props) {
         question,
         description: description || null,
         closesAt,
+        ...(isEvent && !isResolvedEvent ? { eventColor } : {}),
       });
       if (!result.ok) {
         setErrorMessage(result.message);
@@ -58,7 +65,9 @@ export function PollEditForm({ poll, onSaved, onCancel }: Props) {
   return (
     <form className="space-y-4" onSubmit={submit}>
       <div>
-        <label className="text-sm font-medium text-ink" htmlFor="poll-edit-question">Domanda</label>
+        <label className="text-sm font-medium text-ink" htmlFor="poll-edit-question">
+          {isEvent ? "Nome evento" : "Domanda"}
+        </label>
         <textarea
           className="field min-h-16 resize-y"
           id="poll-edit-question"
@@ -92,8 +101,19 @@ export function PollEditForm({ poll, onSaved, onCancel }: Props) {
           <p className="text-sm text-red-700 dark:text-red-400" id="poll-edit-description-error">{fieldErrors.description}</p>
         )}
       </div>
+      {isEvent && !isResolvedEvent && (
+        <div>
+          <CalendarColorPicker
+            value={eventColor}
+            onChange={setEventColor}
+            disabled={busy}
+          />
+        </div>
+      )}
       <div>
-        <label className="text-sm font-medium text-ink" htmlFor="poll-edit-closes-at">Scadenza (facoltativa)</label>
+        <label className="text-sm font-medium text-ink" htmlFor="poll-edit-closes-at">
+          {isEvent ? "Scadenza (obbligatoria)" : "Scadenza (facoltativa)"}
+        </label>
         <input
           className="field"
           id="poll-edit-closes-at"
@@ -103,27 +123,32 @@ export function PollEditForm({ poll, onSaved, onCancel }: Props) {
             setClosesAtValue(event.target.value);
             setClosesAtTouched(true);
           }}
-          disabled={busy}
+          disabled={busy || isResolvedEvent}
+          required={isEvent}
           aria-invalid={Boolean(fieldErrors.closesAt)}
           aria-describedby={fieldErrors.closesAt ? "poll-edit-closes-error" : "poll-edit-closes-help"}
         />
         <p className="mt-1 text-xs text-ink-muted" id="poll-edit-closes-help">
-          Data e ora nel tuo fuso locale. Salvando senza modifiche la scadenza resta com&apos;era.
+          {isResolvedEvent
+            ? "Sondaggio evento gia risolto in calendario: la scadenza non e piu modificabile."
+            : "Data e ora nel tuo fuso locale. Salvando senza modifiche la scadenza resta com'era."}
         </p>
         {fieldErrors.closesAt && (
           <p className="text-sm text-red-700 dark:text-red-400" id="poll-edit-closes-error">{fieldErrors.closesAt}</p>
         )}
-        <button
-          className="link mt-2 text-sm"
-          type="button"
-          onClick={() => {
-            setClosesAtValue("");
-            setClosesAtTouched(true);
-          }}
-          disabled={busy}
-        >
-          Rimuovi scadenza
-        </button>
+        {!isEvent && (
+          <button
+            className="link mt-2 text-sm"
+            type="button"
+            onClick={() => {
+              setClosesAtValue("");
+              setClosesAtTouched(true);
+            }}
+            disabled={busy}
+          >
+            Rimuovi scadenza
+          </button>
+        )}
       </div>
       {errorMessage && (
         <p role="alert" aria-live="polite" className="text-sm font-medium text-red-700 dark:text-red-400">

@@ -3,7 +3,7 @@
 import Link from "next/link.js";
 import { usePathname } from "next/navigation.js";
 import { useEffect, useState } from "react";
-import { BarChart3, Home, Settings, Shield, Trash2, User, Users, X } from "lucide-react";
+import { BarChart3, Calendar, Home, Shield, Trash2, User, Users, X } from "lucide-react";
 import type { Profile } from "../../lib/auth/session.ts";
 
 export const OPEN_COMPOSER_EVENT = "sdc:open-composer";
@@ -34,8 +34,8 @@ export function MobileBottomNav({ profile }: Props) {
 
   const isPosts = pathname === "/";
   const isPolls = pathname === "/polls" || pathname.startsWith("/polls/");
+  const isCalendar = pathname === "/calendar" || pathname.startsWith("/calendar/");
   const isProfile = pathname === `/u/${profile.username}`;
-  const isSettings = pathname.startsWith("/settings");
   const isAdmin = pathname.startsWith("/admin");
 
   return (
@@ -127,6 +127,17 @@ export function MobileBottomNav({ profile }: Props) {
           </Link>
 
           <Link
+            href="/calendar"
+            aria-current={isCalendar ? "page" : undefined}
+            className={`flex min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium transition-colors ${
+              isCalendar ? "text-accent" : "text-ink-muted hover:text-ink"
+            }`}
+          >
+            <Calendar className="h-5 w-5" aria-hidden="true" />
+            <span>Calendario</span>
+          </Link>
+
+          <Link
             href={`/u/${profile.username}`}
             aria-current={isProfile ? "page" : undefined}
             className={`flex min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium transition-colors ${
@@ -135,18 +146,6 @@ export function MobileBottomNav({ profile }: Props) {
           >
             <User className="h-5 w-5" aria-hidden="true" />
             <span>Profilo</span>
-          </Link>
-
-          <Link
-            href="/settings/profile"
-            aria-label="Impostazioni profilo"
-            aria-current={isSettings ? "page" : undefined}
-            className={`flex min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium transition-colors ${
-              isSettings ? "text-accent" : "text-ink-muted hover:text-ink"
-            }`}
-          >
-            <Settings className="h-5 w-5" aria-hidden="true" />
-            <span>Impostazioni</span>
           </Link>
 
           {profile.role === "admin" && (

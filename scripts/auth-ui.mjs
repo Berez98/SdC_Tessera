@@ -48,7 +48,7 @@ try {
   const context = await browser.newContext({ viewport: { width: 320, height: 720 } });
   const page = await context.newPage();
   await page.goto(new URL("/login", base).href);
-  await expect(page.getByRole("heading", { name: "Accedi a SdC Tessera" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Accedi a Riprendiamoci" })).toBeVisible();
   assert.equal(await page.getByRole("link", { name: /registr/i }).count(), 0);
   await noOverflow(page);
   await page.getByLabel("Email", { exact: true }).focus();

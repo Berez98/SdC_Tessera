@@ -5,6 +5,7 @@ import { test, expect } from "@playwright/test";
 import type { Profile, ProfileResult } from "../lib/auth/session";
 import type { Tables } from "../lib/supabase/database.types";
 import type { FeedPoll } from "../lib/polls/types";
+import type { CalendarMonthResult } from "../lib/calendar/action-types";
 
 class RedirectSignal extends Error {
   path: string;
@@ -89,6 +90,16 @@ let adminPollsResult:
   | { ok: false; message: string } = {
   ok: true,
   data: { polls: [] },
+};
+let calendarMonthCalls: Array<{ month: unknown }> = [];
+let calendarMonthResult: CalendarMonthResult = {
+  ok: true,
+  data: {
+    month: "2026-12",
+    today: "2026-12-07",
+    events: [],
+    pendingTiePolls: [],
+  },
 };
 let viewerAvatarUrl: string | null = "https://storage.example/signed/viewer";
 let profilePageResult:
@@ -227,11 +238,24 @@ mock.module(new URL("./actions/posts.ts", import.meta.url).href, { exports: {
 } });
 mock.module(new URL("./actions/polls.ts", import.meta.url).href, { exports: {
   createPoll: async () => ({ ok: true, pollId: "fixture" }),
+  createEventPoll: async () => ({ ok: true, pollId: "fixture" }),
   votePoll: async () => ({ ok: true, poll: {} }),
   updatePoll: async () => ({ ok: true, poll: {} }),
   togglePollClosed: async () => ({ ok: true, poll: {} }),
+  resolveEventPollTie: async () => ({ ok: true, poll: {} }),
   deletePoll: async () => ({ ok: true, pollId: "fixture" }),
   getFeedPoll: async () => ({ ok: true, data: {} }),
+} });
+mock.module(new URL("../lib/calendar/queries.ts", import.meta.url).href, { exports: {
+  getCalendarMonthData: async (month: unknown) => {
+    calendarMonthCalls.push({ month });
+    return calendarMonthResult;
+  },
+} });
+mock.module(new URL("./actions/calendar.ts", import.meta.url).href, { exports: {
+  createCalendarEvent: async () => ({ ok: true, event: {} }),
+  updateCalendarEvent: async () => ({ ok: true, event: {} }),
+  deleteCalendarEvent: async () => ({ ok: true, eventId: "fixture" }),
 } });
 mock.module("next/link.js", { exports: {
   default: ({
@@ -248,6 +272,7 @@ mock.module("next/navigation.js", { exports: {
 
 const { default: Home } = await import("./page.tsx");
 const { default: PollsPage } = await import("./polls/page.tsx");
+const { default: CalendarPage } = await import("./calendar/page.tsx");
 const { default: AdminUsersPage } = await import("./admin/users/page.tsx");
 const { default: AdminCleanupPage } = await import("./admin/cleanup/page.tsx");
 const { default: AdminPollsPage } = await import("./admin/polls/page.tsx");
@@ -277,6 +302,8 @@ const home = (searchParams: Record<string, string> = {}) =>
   Home({ searchParams: Promise.resolve(searchParams) });
 const pollsPage = (searchParams: Record<string, string> = {}) =>
   PollsPage({ searchParams: Promise.resolve(searchParams) });
+const calendarPage = (searchParams: Record<string, string> = {}) =>
+  CalendarPage({ searchParams: Promise.resolve(searchParams) });
 
 function pollFixture(overrides: Record<string, unknown> = {}): FeedPoll {
   const optionA = "00000000-0000-4000-8000-0000000001a1";
@@ -291,6 +318,10 @@ function pollFixture(overrides: Record<string, unknown> = {}): FeedPoll {
     allow_multiple: false,
     closes_at: null,
     closed_at: null,
+    poll_type: "standard",
+    event_color: null,
+    resolution_status: "none",
+    tie_notified_at: null,
     created_at: "2026-01-01T00:00:00+00:00",
     updated_at: "2026-01-01T00:00:00+00:00",
     itemType: "poll",
@@ -307,6 +338,8 @@ function pollFixture(overrides: Record<string, unknown> = {}): FeedPoll {
         poll_id: "00000000-0000-4000-8000-0000000000p1",
         label: "Sabato",
         position: 0,
+        event_date: null,
+        event_time: null,
         voteCount: 3,
         voters: [
           { id: voterOne, username: "anna", display_name: "Anna Bianchi", avatar_path: null, theme_color: "rose", avatarUrl: null },
@@ -318,6 +351,8 @@ function pollFixture(overrides: Record<string, unknown> = {}): FeedPoll {
         poll_id: "00000000-0000-4000-8000-0000000000p1",
         label: "Domenica",
         position: 1,
+        event_date: null,
+        event_time: null,
         voteCount: 1,
         voters: [
           { id: "00000000-0000-4000-8000-0000000002v3", username: "sara", display_name: "Sara Neri", avatar_path: null, theme_color: "emerald", avatarUrl: null },
@@ -328,6 +363,8 @@ function pollFixture(overrides: Record<string, unknown> = {}): FeedPoll {
         poll_id: "00000000-0000-4000-8000-0000000000p1",
         label: "Lunedì",
         position: 2,
+        event_date: null,
+        event_time: null,
         voteCount: 0,
         voters: [],
       },
@@ -336,6 +373,8 @@ function pollFixture(overrides: Record<string, unknown> = {}): FeedPoll {
     totalVotes: 4,
     myVotes: [],
     isOpen: true,
+    tiedOptionIds: [],
+    linkedEvent: null,
     ...overrides,
   };
 }
@@ -361,6 +400,16 @@ test.beforeEach(() => {
   feedResult = { ok: true, data: { items: [], nextCursor: null } };
   adminPollsCalls = [];
   adminPollsResult = { ok: true, data: { polls: [] } };
+  calendarMonthCalls = [];
+  calendarMonthResult = {
+    ok: true,
+    data: {
+      month: "2026-12",
+      today: "2026-12-07",
+      events: [],
+      pendingTiePolls: [],
+    },
+  };
   viewerAvatarUrl = "https://storage.example/signed/viewer";
   profilePageResult = {
     ok: true,
@@ -395,6 +444,8 @@ test("home includes the posts feed, user dropdown links in the header and report
   expect(html).toContain("filtro:post");
   expect(feedPageCalls).toEqual([{ filter: "post" }]);
   expect(html).toContain('href="/polls"');
+  expect(html).toContain('href="/calendar"');
+  expect(html).toContain("Riprendiamoci");
   expect(html).toContain("Il mio profilo");
   expect(html).toContain('href="/admin/cleanup"');
   expect(html).toContain('href="/admin/polls"');
@@ -419,16 +470,18 @@ test("the admin items in user dropdown and bottom nav are hidden from plain memb
   expect(html).not.toContain('href="/admin/cleanup"');
 });
 
-test("mobile bottom nav links Post, Sondaggi, Profilo, Impostazioni and conditional Admin", () => {
+test("mobile bottom nav links Post, Sondaggi, Calendario, Profilo and conditional Admin", () => {
   const adminNav = renderToStaticMarkup(createElement(MobileBottomNav, {
     profile: authorized.ok ? authorized.profile : targetProfile,
   }));
   expect(adminNav).toContain('href="/"');
   expect(adminNav).toContain('href="/polls"');
+  expect(adminNav).toContain('href="/calendar"');
   expect(adminNav).toContain('href="/u/test_admin"');
-  expect(adminNav).toContain('href="/settings/profile"');
   expect(adminNav).toContain(">Post</span>");
   expect(adminNav).toContain(">Sondaggi</span>");
+  expect(adminNav).toContain(">Calendario</span>");
+  expect(adminNav).toContain(">Profilo</span>");
   expect(adminNav).toContain(">Admin</span>");
   expect(adminNav).not.toContain(">Crea</span>");
 
@@ -647,7 +700,7 @@ test("theme selector previews the selected theme with an accessible radio state"
   expect(html).not.toContain("from-rose-500");
 });
 
-test("composer renders dedicated post or poll composer without dual switch", () => {
+test("composer renders dedicated post or poll composer without dual post/poll switch", () => {
   const postHtml = renderToStaticMarkup(createElement(ComposerTabs, {
     userId: "test-member",
     mode: "post",
@@ -666,7 +719,8 @@ test("composer renders dedicated post or poll composer without dual switch", () 
     onPollCreated: () => {},
   }));
   expect(pollHtml).toContain("Nuovo sondaggio");
-  expect(pollHtml).not.toContain('role="radiogroup"');
+  expect(pollHtml).toContain("Sondaggio classico");
+  expect(pollHtml).toContain("Sondaggio evento");
   expect(pollHtml).toContain("Domanda");
   expect(pollHtml).toContain("Pubblica sondaggio");
   expect(pollHtml).not.toContain('id="post-content"');
@@ -869,6 +923,79 @@ test("poll edit form precompiles question, description and deadline", () => {
   expect(html).toContain("Rimuovi scadenza");
   expect(html).toContain("Salva modifiche");
   expect(html).toContain("Annulla");
+
+  const eventEditHtml = renderToStaticMarkup(createElement(PollEditForm, {
+    poll: pollFixture({
+      poll_type: "event",
+      event_color: "emerald",
+      resolution_status: "resolved",
+      closes_at: "2027-03-01T14:30:00+00:00",
+    }),
+    onSaved: () => {},
+    onCancel: () => {},
+  }));
+  expect(eventEditHtml).toContain("Nome evento");
+  expect(eventEditHtml).toContain("Scadenza (obbligatoria)");
+  expect(eventEditHtml).not.toContain("Rimuovi scadenza");
+  expect(eventEditHtml).toContain("disabled");
+});
+
+test("poll card renders event poll states and restricts tie resolution to admins", () => {
+  const tiePoll = pollFixture({
+    poll_type: "event",
+    event_color: "amber",
+    resolution_status: "tie_pending",
+    isOpen: false,
+    tiedOptionIds: ["00000000-0000-4000-8000-0000000001a1", "00000000-0000-4000-8000-0000000001b2"],
+  });
+
+  const memberTieHtml = renderToStaticMarkup(createElement(PollCard, {
+    poll: tiePoll,
+    currentUserId: "someone-else",
+    isAdmin: false,
+    onPollUpdated: () => {},
+    onDeleted: () => {},
+    onRefresh: async () => null,
+  }));
+  expect(memberTieHtml).toContain("Sondaggio evento");
+  expect(memberTieHtml).toContain("in attesa della scelta di un amministratore");
+  expect(memberTieHtml).not.toContain("Conferma data nel calendario");
+
+  const adminTieHtml = renderToStaticMarkup(createElement(PollCard, {
+    poll: tiePoll,
+    currentUserId: "test-admin",
+    isAdmin: true,
+    onPollUpdated: () => {},
+    onDeleted: () => {},
+    onRefresh: async () => null,
+  }));
+  expect(adminTieHtml).toContain("Conferma data nel calendario");
+  expect(adminTieHtml).toContain("Date a pari merito");
+
+  const resolvedHtml = renderToStaticMarkup(createElement(PollCard, {
+    poll: pollFixture({
+      poll_type: "event",
+      event_color: "emerald",
+      resolution_status: "resolved",
+      isOpen: false,
+      linkedEvent: { id: "e1", event_date: "2026-12-20", event_time: "20:00" },
+    }),
+    currentUserId: "test-member",
+    isAdmin: false,
+    onPollUpdated: () => {},
+    onDeleted: () => {},
+    onRefresh: async () => null,
+  }));
+  expect(resolvedHtml).toContain("Evento inserito in calendario: 20/12/2026 · 20:00");
+  expect(resolvedHtml).toContain('href="/calendar?mese=2026-12&amp;giorno=2026-12-20"');
+  expect(resolvedHtml).not.toContain("Riapri sondaggio");
+
+  const adminPanelTie = renderToStaticMarkup(createElement(AdminPollsPanel, {
+    polls: [tiePoll],
+  }));
+  expect(adminPanelTie).toContain("Evento");
+  expect(adminPanelTie).toContain("Pareggio da risolvere");
+  expect(adminPanelTie).toContain("Conferma data nel calendario");
 });
 
 test("profile page redirects anonymous visitors and returns 404 for unknown usernames", async () => {
@@ -1010,4 +1137,84 @@ test("admin edit page guards access, returns 404 and precompiles the target iden
   const failed = renderToStaticMarkup(await adminEditPage("test-target"));
   expect(failed).toContain('role="alert"');
   expect(failed).toContain("Impossibile caricare l&#x27;utente. Riprova.");
+});
+
+test("calendar page enforces auth, hides admin actions from members, and renders colored circles and poll voters", async () => {
+  current = { ok: false, code: "unauthenticated", message: "Accedi per continuare." };
+  await expectRedirect(() => calendarPage(), "/login");
+
+  current = member;
+  calendarMonthResult = {
+    ok: true,
+    data: {
+      month: "2026-12",
+      today: "2026-12-07",
+      events: [
+        {
+          id: "00000000-0000-4000-8000-00000000e001",
+          title: "Cena natalizia",
+          description: "Piazza centrale",
+          event_date: "2026-12-07",
+          event_time: "20:30",
+          color: "emerald",
+          created_by: "test-admin",
+          source_poll_id: "00000000-0000-4000-8000-0000000000p1",
+          source_option_id: "00000000-0000-4000-8000-0000000001a1",
+          created_at: "2026-12-01T00:00:00Z",
+          updated_at: "2026-12-01T00:00:00Z",
+          sourcePollQuestion: "Quando facciamo la cena?",
+          voters: [
+            {
+              id: "u1",
+              username: "anna",
+              display_name: "Anna Bianchi",
+              avatar_path: null,
+              theme_color: "rose",
+              avatarUrl: null,
+            },
+          ],
+        },
+      ],
+      pendingTiePolls: [
+        {
+          id: "tie-1",
+          question: "Gita in montagna?",
+          event_color: "amber",
+          closed_at: null,
+          closes_at: "2026-12-06T10:00:00Z",
+          tiedOptions: [
+            { id: "o1", label: "14/12/2026", event_date: "2026-12-14", event_time: null, voteCount: 2 },
+            { id: "o2", label: "15/12/2026", event_date: "2026-12-15", event_time: null, voteCount: 2 },
+          ],
+        },
+      ],
+    },
+  };
+
+  const memberHtml = renderToStaticMarkup(await calendarPage({ mese: "2026-12", giorno: "2026-12-07" }));
+  expect(calendarMonthCalls).toEqual([{ month: "2026-12" }]);
+  expect(memberHtml).toContain(">Calendario</h1>");
+  expect(memberHtml).toContain("Cena natalizia");
+  expect(memberHtml).toContain("20:30");
+  expect(memberHtml).toContain("Piazza centrale");
+  expect(memberHtml).toContain("bg-emerald-600");
+  expect(memberHtml).toContain("Utenti che hanno selezionato questa data (1)");
+  expect(memberHtml).toContain("Anna Bianchi");
+  expect(memberHtml).toContain('href="/u/anna"');
+  expect(memberHtml).not.toContain("Nuovo evento");
+  expect(memberHtml).not.toContain("Modifica");
+  expect(memberHtml).not.toContain("Sondaggi evento in pareggio da decidere");
+
+  current = authorized;
+  const adminHtml = renderToStaticMarkup(await calendarPage({ mese: "2026-12", giorno: "2026-12-07" }));
+  expect(adminHtml).toContain("Nuovo evento");
+  expect(adminHtml).toContain("Modifica");
+  expect(adminHtml).toContain("Elimina");
+  expect(adminHtml).toContain("Sondaggi evento in pareggio da decidere (1)");
+  expect(adminHtml).toContain("Gita in montagna?");
+
+  calendarMonthResult = { ok: false, code: "database", message: "Impossibile caricare il calendario. Riprova." };
+  const errorHtml = renderToStaticMarkup(await calendarPage());
+  expect(errorHtml).toContain('role="alert"');
+  expect(errorHtml).toContain("Impossibile caricare il calendario. Riprova.");
 });

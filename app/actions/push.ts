@@ -216,7 +216,7 @@ export async function sendTestPushNotification(): Promise<SendTestPushNotificati
   }
 
   const result = await sendPushToUser(authorization.user.id, {
-    title: "SdC Tessera",
+    title: "Riprendiamoci",
     body: "Notifica di prova funzionante.",
     url: "/settings/profile",
     tag: "test-push",

@@ -21,8 +21,10 @@
     "test:feed-rls": "node --env-file=.env.local scripts/supabase-feed-rls.mjs",
     "test:profile-rls": "node --env-file=.env.local scripts/supabase-profile-rls.mjs",
     "test:polls-rls": "node --env-file=.env.local scripts/supabase-polls-rls.mjs",
+    "test:calendar-rls": "node --env-file=.env.local scripts/supabase-calendar-rls.mjs",
     "test:push-rls": "node --env-file=.env.local scripts/supabase-push-rls.mjs",
     "test:polls": "node --conditions=react-server --experimental-test-module-mocks --test lib/polls/validation.test.ts lib/polls/queries.test.ts app/actions/polls.test.ts",
+    "test:calendar": "node --conditions=react-server --experimental-test-module-mocks --test lib/calendar/colors.test.ts lib/calendar/validation.test.ts lib/calendar/queries.test.ts app/actions/calendar.test.ts app/api/cron/finalize-event-polls/route.test.ts",
     "test:media": "node --test scripts/media-compress.test.mjs",
     "test:opengraph": "node --conditions=react-server --test lib/opengraph.test.ts",
     "test:feed": "node --conditions=react-server --experimental-test-module-mocks --test lib/feed/queries.test.ts",
@@ -31,6 +33,7 @@
     "test:cleanup-ui": "node --env-file=.env.local scripts/cleanup-ui.mjs",
     "test:profile-ui": "node --env-file=.env.local scripts/profile-ui.mjs",
     "test:polls-ui": "node --env-file=.env.local scripts/polls-ui.mjs",
+    "test:calendar-ui": "node --env-file=.env.local scripts/calendar-ui.mjs",
     "test:push-ui": "node --env-file=.env.local scripts/push-ui.mjs",
     "test:ui": "node --env-file=.env.local scripts/auth-ui.mjs",
     "test:pages": "node --experimental-test-module-mocks node_modules/@playwright/test/cli.js test pages.test.ts --workers=1 --reporter=line"

@@ -113,7 +113,7 @@ test("sw.js displays push notification and sanitizes invalid or external payload
   });
 
   await dispatch("push", { data: { text: () => "not-json" } });
-  assert.equal(calls.notifications[1].title, "SdC Tessera");
+  assert.equal(calls.notifications[1].title, "Riprendiamoci");
   assert.equal(calls.notifications[1].options.body, "Hai una nuova notifica.");
   assert.deepEqual(calls.notifications[1].options.data, { url: "/" });
 

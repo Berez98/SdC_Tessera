@@ -115,7 +115,7 @@ export function InstallPwaBanner() {
             className="h-10 w-10 shrink-0 rounded-xl border border-border-subtle bg-white object-contain shadow-xs"
           />
           <div className="min-w-0 flex-1 space-y-1">
-            <p className="font-semibold text-ink">Installa SdC Tessera</p>
+            <p className="font-semibold text-ink">Installa Riprendiamoci</p>
             {ios ? (
               <ol className="list-decimal space-y-1 pl-4 text-ink-muted">
                 <li>

@@ -2,8 +2,15 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link.js";
-import { Check } from "lucide-react";
-import { deletePoll, togglePollClosed, votePoll } from "../actions/polls.ts";
+import { Calendar, Check } from "lucide-react";
+import {
+  deletePoll,
+  resolveEventPollTie,
+  togglePollClosed,
+  votePoll,
+} from "../actions/polls.ts";
+import { getEventColorStyle } from "../../lib/calendar/colors.ts";
+import { formatEventDateItalian } from "../../lib/calendar/validation.ts";
 import type { FeedPoll } from "../../lib/polls/types.ts";
 import { formatRelativeDate } from "../../lib/relative-date.ts";
 import { ActionMenu, type ActionMenuItem } from "./action-menu.tsx";
@@ -37,6 +44,7 @@ export function PollCard({
   const [editing, setEditing] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [selection, setSelection] = useState<Array<string> | null>(null);
+  const [tieChoice, setTieChoice] = useState<string>("");
 
   const open = poll.isOpen && (!poll.closes_at || Date.parse(poll.closes_at) > Date.now());
   const time = formatRelativeDate(poll.created_at);
@@ -45,6 +53,12 @@ export function PollCard({
   const selectionChanged = selection !== null
     && (selection.length !== poll.myVotes.length
       || selection.some((optionId) => !poll.myVotes.includes(optionId)));
+
+  const isEventPoll = poll.poll_type === "event";
+  const colorStyle = isEventPoll ? getEventColorStyle(poll.event_color) : null;
+  const tiedOptions = isEventPoll && poll.resolution_status === "tie_pending"
+    ? poll.options.filter((option) => poll.tiedOptionIds.includes(option.id))
+    : [];
 
   function setFeedback(text: string, isError = false) {
     setMessage(text);
@@ -107,6 +121,28 @@ export function PollCard({
     }
   }
 
+  async function handleResolveTie() {
+    if (busyRef.current || !tieChoice) return;
+    busyRef.current = true;
+    setBusy(true);
+    setMessage("");
+    try {
+      const result = await resolveEventPollTie(poll.id, tieChoice);
+      if (!result.ok) {
+        setFeedback(result.message, true);
+        return;
+      }
+      setTieChoice("");
+      setFeedback("Evento aggiunto al calendario.");
+      onPollUpdated(result.poll);
+    } catch {
+      setFeedback("Impossibile confermare la data nel calendario. Riprova.", true);
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+  }
+
   async function executeRemovePoll() {
     if (busyRef.current) return;
     busyRef.current = true;
@@ -130,6 +166,8 @@ export function PollCard({
     }
   }
 
+  const canReopen = !(isEventPoll && poll.resolution_status === "resolved");
+
   const menuItems: ActionMenuItem[] = canManage && !editing
     ? [
         {
@@ -139,10 +177,12 @@ export function PollCard({
             setEditing(true);
           },
         },
-        {
-          label: open ? "Chiudi sondaggio" : "Riapri sondaggio",
-          onSelect: () => void changeClosedState(open),
-        },
+        ...(open || canReopen
+          ? [{
+              label: open ? "Chiudi sondaggio" : "Riapri sondaggio",
+              onSelect: () => void changeClosedState(open),
+            }]
+          : []),
         {
           label: "Elimina",
           variant: "danger",
@@ -199,6 +239,13 @@ export function PollCard({
         {poll.allow_multiple && (
           <span className="rounded-full bg-sky-100 px-2.5 py-0.5 text-xs font-semibold text-sky-900 dark:bg-sky-950/70 dark:text-sky-200">
             Scelta multipla
+          </span>
+        )}
+        {isEventPoll && colorStyle && (
+          <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ${colorStyle.badge}`}>
+            <span className={`h-2.5 w-2.5 rounded-full ${colorStyle.dot}`} aria-hidden="true" />
+            <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Sondaggio evento</span>
           </span>
         )}
       </div>
@@ -332,6 +379,77 @@ export function PollCard({
             >
               {effectiveSelection.length === 0 ? "Ritira voto" : "Salva voto"}
             </button>
+          )}
+
+          {isEventPoll && poll.resolution_status === "resolved" && (
+            <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 text-sm text-emerald-950 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-200">
+              <p className="font-semibold">
+                Evento inserito in calendario
+                {poll.linkedEvent
+                  ? `: ${formatEventDateItalian(poll.linkedEvent.event_date)}${
+                      poll.linkedEvent.event_time ? ` · ${poll.linkedEvent.event_time}` : ""
+                    }`
+                  : "."}
+              </p>
+              <Link
+                href={
+                  poll.linkedEvent
+                    ? `/calendar?mese=${poll.linkedEvent.event_date.slice(0, 7)}&giorno=${poll.linkedEvent.event_date}`
+                    : "/calendar"
+                }
+                className="link mt-1 inline-block text-sm"
+              >
+                Vedi nel calendario
+              </Link>
+            </div>
+          )}
+
+          {isEventPoll && poll.resolution_status === "no_votes" && (
+            <div className="mt-4 rounded-xl border border-border-subtle bg-surface-muted/70 p-3 text-sm text-ink-muted">
+              Sondaggio chiuso senza voti: nessun evento aggiunto al calendario.
+            </div>
+          )}
+
+          {isEventPoll && poll.resolution_status === "tie_pending" && (
+            <div className="mt-4 space-y-3 rounded-xl border border-amber-300 bg-amber-50/80 p-3 text-sm text-amber-950 dark:border-amber-800/70 dark:bg-amber-950/30 dark:text-amber-200">
+              <p className="font-semibold">
+                Pareggio tra più date in testa: {isAdmin ? "scegli la data da inserire in calendario." : "in attesa della scelta di un amministratore."}
+              </p>
+              {isAdmin && tiedOptions.length > 0 && (
+                <div className="space-y-2">
+                  <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Date a pari merito">
+                    {tiedOptions.map((option) => {
+                      const active = tieChoice === option.id;
+                      return (
+                        <button
+                          key={option.id}
+                          type="button"
+                          role="radio"
+                          aria-checked={active}
+                          disabled={busy}
+                          onClick={() => setTieChoice(option.id)}
+                          className={`min-h-11 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors sm:text-sm ${
+                            active
+                              ? "border-accent bg-accent text-accent-fg"
+                              : "border-amber-400/70 bg-surface text-ink hover:bg-surface-muted dark:border-amber-700"
+                          }`}
+                        >
+                          {option.label} ({option.voteCount})
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <button
+                    type="button"
+                    className="button-accent w-full sm:w-auto"
+                    disabled={busy || !tieChoice}
+                    onClick={() => void handleResolveTie()}
+                  >
+                    Conferma data nel calendario
+                  </button>
+                </div>
+              )}
+            </div>
           )}
         </>
       )}

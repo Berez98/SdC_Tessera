@@ -91,7 +91,7 @@ async function deliverToSubscriptions(
     TTL: TTL_SECONDS,
     urgency: "normal" as const,
     timeout: REQUEST_TIMEOUT_MS,
-    ...(payload.tag ? { topic: payload.tag } : {}),
+    ...(payload.tag && payload.tag.length <= 32 ? { topic: payload.tag } : {}),
   };
 
   const results = await Promise.allSettled(
@@ -218,6 +218,53 @@ export async function sendPushToGroup(params: {
   }
 }
 
+export async function sendPushToAdmins(
+  payload: PushPayload,
+): Promise<PushSendResult> {
+  try {
+    if (!ensureVapidConfigured()) {
+      return { configured: false, sent: 0, failed: 0, removed: 0 };
+    }
+
+    const admin = createAdminClient();
+    const { data: admins, error: adminsError } = await admin
+      .from("profiles")
+      .select("id")
+      .eq("role", "admin");
+
+    if (adminsError) {
+      console.error("Failed to load admin push recipients", { code: adminsError.code });
+      return { configured: true, sent: 0, failed: 0, removed: 0 };
+    }
+
+    const adminIds = (admins ?? []).map((profile) => profile.id);
+    if (adminIds.length === 0) {
+      return { configured: true, sent: 0, failed: 0, removed: 0 };
+    }
+
+    const { data: subscriptions, error: subsError } = await admin
+      .from("push_subscriptions")
+      .select("endpoint, p256dh, auth")
+      .in("user_id", adminIds);
+
+    if (subsError) {
+      console.error("Failed to load admin push subscriptions", { code: subsError.code });
+      return { configured: true, sent: 0, failed: 0, removed: 0 };
+    }
+
+    if (!subscriptions || subscriptions.length === 0) {
+      return { configured: true, sent: 0, failed: 0, removed: 0 };
+    }
+
+    return await deliverToSubscriptions(admin, subscriptions, payload);
+  } catch (error) {
+    console.error("Unexpected error in sendPushToAdmins", {
+      name: error instanceof Error ? error.name : "unknown",
+    });
+    return { configured: true, sent: 0, failed: 0, removed: 0 };
+  }
+}
+
 export async function sendPushToUser(
   userId: string,
   payload: PushPayload,
@@ -316,6 +363,33 @@ export function notifyGroupOfNewPoll(params: {
       });
     } catch (error) {
       console.error("Poll notification hook failed", {
+        name: error instanceof Error ? error.name : "unknown",
+      });
+    }
+  });
+}
+
+export function notifyAdminsOfEventPollTie(params: {
+  pollId: string;
+  question: string;
+  immediate?: boolean;
+}): Promise<PushSendResult> | void {
+  const payload: PushPayload = {
+    title: "Pareggio nel sondaggio evento",
+    body: compactAndTruncate(`Scegli la data per: ${params.question}`),
+    url: "/polls",
+    tag: `tie-${params.pollId.replace(/-/g, "").slice(0, 24)}`,
+  };
+
+  if (params.immediate) {
+    return sendPushToAdmins(payload);
+  }
+
+  after(async () => {
+    try {
+      await sendPushToAdmins(payload);
+    } catch (error) {
+      console.error("Event poll tie notification hook failed", {
         name: error instanceof Error ? error.name : "unknown",
       });
     }

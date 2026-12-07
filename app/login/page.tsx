@@ -13,12 +13,12 @@ export default function LoginPage() {
         <div className="flex flex-col items-center space-y-2 text-center">
           <img
             src="/icons/logo.png"
-            alt="Logo SdC Tessera"
+            alt="Logo Riprendiamoci"
             width={64}
             height={64}
             className="h-16 w-16 rounded-2xl border border-border-subtle bg-white object-contain p-1 shadow-sm"
           />
-          <h1 className="text-2xl font-bold tracking-tight text-ink">Accedi a SdC Tessera</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-ink">Accedi a Riprendiamoci</h1>
           <p className="text-sm text-ink-muted">Accesso riservato ai membri della community.</p>
         </div>
         <LoginForm />
