@@ -1,6 +1,7 @@
 import "server-only";
 
 import { isAuthSessionMissingError, type User } from "@supabase/supabase-js";
+import { cache } from "react";
 import { createClient } from "../supabase/server.ts";
 import { isRole, type Role } from "../supabase/roles.ts";
 import type { Tables } from "../supabase/database.types";
@@ -9,7 +10,7 @@ import type { ActionFailure } from "./types.ts";
 export type Profile = Omit<Tables<"profiles">, "role"> & { role: Role };
 export type ProfileResult = { ok: true; user: User; profile: Profile } | ActionFailure;
 
-export async function getCurrentProfile(): Promise<ProfileResult> {
+export const getCurrentProfile = cache(async (): Promise<ProfileResult> => {
   const client = await createClient();
   const { data: { user }, error } = await client.auth.getUser();
   if (error && !isAuthSessionMissingError(error)) {
@@ -33,7 +34,7 @@ export async function getCurrentProfile(): Promise<ProfileResult> {
     return { ok: false, code: "database", message: "Il profilo non e valido. Contatta un amministratore." };
   }
   return { ok: true, user, profile: { ...profile, role: profile.role } };
-}
+});
 
 export async function requireAdmin(): Promise<ProfileResult> {
   const result = await getCurrentProfile();

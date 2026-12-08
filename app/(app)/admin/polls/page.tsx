@@ -1,12 +1,9 @@
 import Link from "next/link.js";
 import { redirect } from "next/navigation.js";
 import { ArrowLeft } from "lucide-react";
-import { requireAdmin } from "../../../lib/auth/session.ts";
-import { getAdminPolls, parsePollStatus } from "../../../lib/polls/queries.ts";
-import { signAvatar } from "../../../lib/profile/queries.ts";
-import { createClient } from "../../../lib/supabase/server.ts";
-import { AdminPollsPanel } from "../../components/admin-polls-panel.tsx";
-import { AppShell } from "../../components/app-shell.tsx";
+import { requireAdmin } from "../../../../lib/auth/session.ts";
+import { getAdminPolls, parsePollStatus } from "../../../../lib/polls/queries.ts";
+import { AdminPollsPanel } from "../../../components/admin-polls-panel.tsx";
 
 export const dynamic = "force-dynamic";
 
@@ -28,11 +25,9 @@ export default async function AdminPollsPage({ searchParams }: AdminPollsPagePro
   const params = (await searchParams) ?? {};
   const status = parsePollStatus(params.stato);
   const result = await getAdminPolls(status);
-  const client = await createClient();
-  const viewerAvatarUrl = await signAvatar(client, authorization.profile.avatar_path);
 
   return (
-    <AppShell profile={authorization.profile} avatarUrl={viewerAvatarUrl}>
+    <>
       <div className="space-y-2">
         <Link className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-muted hover:text-ink" href="/">
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
@@ -70,6 +65,6 @@ export default async function AdminPollsPage({ searchParams }: AdminPollsPagePro
           <Link className="button mt-3" href="/admin/polls">Riprova</Link>
         </section>
       )}
-    </AppShell>
+    </>
   );
 }

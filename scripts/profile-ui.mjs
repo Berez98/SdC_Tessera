@@ -176,8 +176,11 @@ try {
   await expect(page.getByRole("main").getByAltText("Avatar di Profile UI Member Renamed")).toBeVisible();
   await expect(page.getByRole("link", { name: "Profilo", exact: true }))
     .toHaveAttribute("href", `/u/${newUsername}`);
-  const oldResponse = await page.goto(new URL(`/u/${member.username}`, base).href);
-  assert.equal(oldResponse.status(), 404, "The old profile address must return 404");
+  await page.goto(new URL(`/u/${member.username}`, base).href);
+  await expect(page.getByRole("heading", { name: "404" })).toBeVisible();
+  await expect(page.getByText("This page could not be found")).toBeVisible();
+  await expect(page.locator('meta[name="robots"][content="noindex"]').first()).toBeAttached();
+  await expect(page.getByRole("heading", { name: "Profile UI Member Renamed", level: 1 })).toHaveCount(0);
 
   stage = "settings reflect the rename";
   await page.goto(new URL("/settings/profile", base).href);

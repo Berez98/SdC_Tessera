@@ -1,11 +1,8 @@
 import Link from "next/link.js";
 import { redirect } from "next/navigation.js";
 import { ArrowLeft } from "lucide-react";
-import { requireAdmin } from "../../../lib/auth/session.ts";
-import { signAvatar } from "../../../lib/profile/queries.ts";
-import { createClient } from "../../../lib/supabase/server.ts";
-import { AppShell } from "../../components/app-shell.tsx";
-import { CleanupPanel } from "../../components/cleanup-panel.tsx";
+import { requireAdmin } from "../../../../lib/auth/session.ts";
+import { CleanupPanel } from "../../../components/cleanup-panel.tsx";
 
 export const dynamic = "force-dynamic";
 
@@ -14,11 +11,9 @@ export default async function AdminCleanupPage() {
   if (!authorization.ok) {
     redirect(authorization.code === "unauthenticated" ? "/login" : "/");
   }
-  const client = await createClient();
-  const viewerAvatarUrl = await signAvatar(client, authorization.profile.avatar_path);
 
   return (
-    <AppShell profile={authorization.profile} avatarUrl={viewerAvatarUrl}>
+    <>
       <div className="space-y-2">
         <Link className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-muted hover:text-ink" href="/">
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
@@ -31,6 +26,6 @@ export default async function AdminCleanupPage() {
         mostrati e scade dopo dieci minuti.
       </p>
       <CleanupPanel />
-    </AppShell>
+    </>
   );
 }

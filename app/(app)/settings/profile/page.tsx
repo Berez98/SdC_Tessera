@@ -1,11 +1,10 @@
 import { redirect } from "next/navigation.js";
-import { getCurrentProfile } from "../../../lib/auth/session.ts";
-import { signAvatar } from "../../../lib/profile/queries.ts";
-import { createClient } from "../../../lib/supabase/server.ts";
-import { AppShell } from "../../components/app-shell.tsx";
-import { LogoutButton } from "../../components/auth-forms.tsx";
-import { NotificationSettings } from "../../components/notification-settings.tsx";
-import { ProfileSettingsForm } from "../../components/profile-settings-form.tsx";
+import { getCurrentProfile } from "../../../../lib/auth/session.ts";
+import { getViewerAvatarUrl } from "../../../../lib/profile/queries.ts";
+import { createClient } from "../../../../lib/supabase/server.ts";
+import { LogoutButton } from "../../../components/auth-forms.tsx";
+import { NotificationSettings } from "../../../components/notification-settings.tsx";
+import { ProfileSettingsForm } from "../../../components/profile-settings-form.tsx";
 
 export const dynamic = "force-dynamic";
 
@@ -24,7 +23,7 @@ export default async function ProfileSettingsPage() {
     );
   }
   const client = await createClient();
-  const avatarUrl = await signAvatar(client, result.profile.avatar_path);
+  const avatarUrl = await getViewerAvatarUrl();
   const { count, error: countError } = await client
     .from("push_subscriptions")
     .select("id", { count: "exact", head: true })
@@ -34,7 +33,7 @@ export default async function ProfileSettingsPage() {
   }
   const deviceCount = countError ? null : (count ?? 0);
   return (
-    <AppShell profile={result.profile} avatarUrl={avatarUrl} maxWidth="2xl">
+    <div className="mx-auto w-full max-w-[40rem] space-y-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-ink">Impostazioni profilo</h1>
         <p className="mt-1 text-sm text-ink-muted">
@@ -49,6 +48,6 @@ export default async function ProfileSettingsPage() {
         notifyNewPolls={result.profile.notify_new_polls}
         deviceCount={deviceCount}
       />
-    </AppShell>
+    </div>
   );
 }

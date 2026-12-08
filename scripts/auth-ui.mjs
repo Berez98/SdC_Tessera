@@ -177,6 +177,7 @@ try {
   await page.waitForURL(new URL("/login", base).href);
 
   await login(page, user);
+  await expect(page.getByRole("heading", { name: "Post", exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Profilo", exact: true })).toHaveAttribute("href", `/u/${user.username}`);
   assert.equal(await page.getByRole("button", { name: "Admin" }).count(), 0);
   assert.equal(await page.getByRole("link", { name: "Gestione utenti" }).count(), 0);

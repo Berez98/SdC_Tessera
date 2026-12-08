@@ -21,6 +21,10 @@ const state = {
   limit: 0,
   cursorFilter: "",
   signedCalls: [] as Array<{ bucket: string; paths: string[]; expiresIn: number }>,
+  events: [] as string[],
+  finalizeCalls: 0,
+  finalizeGate: null as Promise<void> | null,
+  finalizeError: null as unknown,
 };
 
 function uuid(index: number) {
@@ -109,13 +113,20 @@ const voterId = "00000000-0000-4000-8000-000000000002";
 
 mock.module(new URL("../calendar/finalize.ts", import.meta.url).href, {
   exports: {
-    finalizeDueEventPolls: async () => ({
-      processed: 0,
-      resolved: 0,
-      ties: 0,
-      noVotes: 0,
-      errors: 0,
-    }),
+    finalizeDueEventPolls: async () => {
+      state.finalizeCalls += 1;
+      state.events.push("finalize:start");
+      if (state.finalizeGate) await state.finalizeGate;
+      if (state.finalizeError) throw state.finalizeError;
+      state.events.push("finalize:end");
+      return {
+        processed: 0,
+        resolved: 0,
+        ties: 0,
+        noVotes: 0,
+        errors: 0,
+      };
+    },
   },
 });
 
@@ -184,6 +195,7 @@ mock.module(new URL("../supabase/server.ts", import.meta.url).href, {
               onFulfilled: (value: { data: unknown; error: unknown }) => unknown,
               onRejected?: (reason: unknown) => unknown,
             ) {
+              state.events.push(`then:${table}`);
               if (table === "feed_items") {
                 return Promise.resolve({ data: state.feedRows, error: state.feedError })
                   .then(onFulfilled, onRejected);
@@ -250,6 +262,10 @@ beforeEach(() => {
   state.limit = 0;
   state.cursorFilter = "";
   state.signedCalls.length = 0;
+  state.events.length = 0;
+  state.finalizeCalls = 0;
+  state.finalizeGate = null;
+  state.finalizeError = null;
 });
 
 test("validates cursor, filter and author without losing timestamp precision", async () => {
@@ -463,4 +479,100 @@ test("denies unauthenticated access before creating a database client", async ()
   if (!result.ok) assert.equal(result.code, "unauthenticated");
   assert.equal(state.clients, 0);
   assert.deepEqual(state.clientsLog, []);
+  assert.equal(state.finalizeCalls, 0);
+});
+
+test("reads ids and posts while finalization is still running and poll details only after it", async () => {
+  state.feedRows = [makeFeedRow(1, "poll"), makeFeedRow(2, "post")];
+  state.posts = [makePostRow(2)];
+  state.polls = [makePollRow(1)];
+  state.pollOptions = [makeOption(1, 0)];
+  let release!: () => void;
+  state.finalizeGate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+
+  const pending = getFeedPage(undefined, { filter: "all" });
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  assert.deepEqual(state.events, ["finalize:start", "then:feed_items", "then:posts"]);
+
+  release();
+  const result = await pending;
+  assert.equal(result.ok, true);
+  if (result.ok) {
+    assert.deepEqual(
+      result.data.items.map((item) => item.itemType),
+      ["poll", "post"],
+    );
+  }
+  assert.deepEqual(state.events, [
+    "finalize:start",
+    "then:feed_items",
+    "then:posts",
+    "finalize:end",
+    "then:polls",
+    "then:poll_options",
+    "then:poll_votes",
+  ]);
+  assert.equal(state.finalizeCalls, 1);
+});
+
+test("runs finalization once per page only for filters that include polls", async () => {
+  state.feedRows = [makeFeedRow(2, "post"), makeFeedRow(1, "poll")];
+  state.posts = [makePostRow(2)];
+  state.polls = [makePollRow(1)];
+  state.pollOptions = [makeOption(1, 0)];
+
+  assert.equal((await getFeedPage(undefined, { filter: "post" })).ok, true);
+  assert.equal((await getFeedPage(undefined, { authorId })).ok, true);
+  assert.equal(state.finalizeCalls, 0);
+
+  assert.equal((await getFeedPage(undefined, { filter: "poll" })).ok, true);
+  assert.equal(state.finalizeCalls, 1);
+  assert.equal(state.finalizeCalls, state.events.filter((event) => event === "finalize:start").length);
+});
+
+test("keeps the page usable when finalization fails and leaves no rejected promise behind", async (t) => {
+  t.mock.method(console, "error", () => {});
+  const unhandled: unknown[] = [];
+  const listener = (reason: unknown) => {
+    unhandled.push(reason);
+  };
+  process.on("unhandledRejection", listener);
+  try {
+    state.feedRows = [makeFeedRow(1, "poll")];
+    state.polls = [makePollRow(1)];
+    state.pollOptions = [makeOption(1, 0)];
+    state.finalizeError = new Error("finalization exploded");
+    const recovered = await getFeedPage(undefined, { filter: "poll" });
+    assert.equal(recovered.ok, true);
+    assert.equal(recovered.ok && recovered.data.items.length, 1);
+    assert.deepEqual(state.events, [
+      "finalize:start",
+      "then:feed_items",
+      "then:polls",
+      "then:poll_options",
+      "then:poll_votes",
+    ]);
+
+    state.events.length = 0;
+    state.finalizeError = null;
+    let release!: () => void;
+    state.finalizeGate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    state.feedError = { code: "database_unavailable" };
+    const failed = await getFeedPage(undefined, { filter: "poll" });
+    assert.equal(failed.ok, false);
+    if (!failed.ok) assert.equal(failed.code, "database");
+    assert.equal(state.finalizeCalls, 2);
+    assert.deepEqual(state.events, ["finalize:start", "then:feed_items"]);
+
+    release();
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    assert.deepEqual(state.events, ["finalize:start", "then:feed_items", "finalize:end"]);
+  } finally {
+    process.off("unhandledRejection", listener);
+  }
+  assert.deepEqual(unhandled, []);
 });

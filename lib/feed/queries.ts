@@ -20,7 +20,7 @@ import {
   pollAvatarPaths,
   withSignedAvatars,
 } from "../polls/queries.ts";
-import { finalizeDueEventPolls } from "../calendar/finalize.ts";
+import { finalizeDueEventPolls, type FinalizeEventPollsSummary } from "../calendar/finalize.ts";
 import type { FeedPoll } from "../polls/types.ts";
 
 export type {
@@ -58,6 +58,13 @@ export type FeedPageResult = { ok: true; data: FeedPage } | PostActionFailure;
 const PAGE_SIZE = 20;
 const SIGNED_URL_SECONDS = 60 * 60;
 const FEED_ROW_SELECT = "item_type, item_id, created_at";
+const NO_FINALIZATION: FinalizeEventPollsSummary = {
+  processed: 0,
+  resolved: 0,
+  ties: 0,
+  noVotes: 0,
+  errors: 0,
+};
 
 export const FEED_POST_SELECT =
   "id, author_id, content, link_url, link_title, link_description, link_image_url, image_path, created_at, updated_at, author:profiles!posts_author_id_fkey(username, display_name, avatar_path, theme_color)";
@@ -107,11 +114,12 @@ export async function getFeedPage(
   const authorization = await getCurrentProfile();
   if (!authorization.ok) return failureFromProfile(authorization);
 
-  if (effectiveFilter === "poll" || effectiveFilter === "all") {
-    await finalizeDueEventPolls();
-  }
-
   const client = await createClient();
+  const finalization = effectiveFilter === "poll" || effectiveFilter === "all"
+    ? finalizeDueEventPolls().catch(() => NO_FINALIZATION)
+    : null;
+  let abandoned = false;
+
   let query = client
     .from("feed_items")
     .select(FEED_ROW_SELECT)
@@ -129,6 +137,7 @@ export async function getFeedPage(
 
   const { data, error } = await query;
   if (error || !data) {
+    abandoned = true;
     console.error("Feed query failed", { code: error?.code ?? "missing_data" });
     return {
       ok: false,
@@ -156,18 +165,21 @@ export async function getFeedPage(
     .filter((row) => row.item_type === "poll")
     .map((row) => row.item_id);
 
-  const [postsResult, pollsResult] = await Promise.all([
-    postIds.length > 0
-      ? client.from("posts").select(FEED_POST_SELECT)
-        .in("id", postIds)
-        .returns<PostRowWithAuthor[]>()
-      : Promise.resolve({ data: [] as PostRowWithAuthor[], error: null }),
-    pollIds.length > 0
-      ? client.from("polls").select(POLL_SELECT)
-        .in("id", pollIds)
-        .returns<PollRowWithAuthor[]>()
-      : Promise.resolve({ data: [] as PollRowWithAuthor[], error: null }),
-  ]);
+  const postsPromise = postIds.length > 0
+    ? client.from("posts").select(FEED_POST_SELECT)
+      .in("id", postIds)
+      .returns<PostRowWithAuthor[]>()
+    : Promise.resolve({ data: [] as PostRowWithAuthor[], error: null });
+  const pollsPromise = (async () => {
+    if (finalization) await finalization;
+    if (abandoned || pollIds.length === 0) {
+      return { data: [] as PollRowWithAuthor[], error: null };
+    }
+    return client.from("polls").select(POLL_SELECT)
+      .in("id", pollIds)
+      .returns<PollRowWithAuthor[]>();
+  })();
+  const [postsResult, pollsResult] = await Promise.all([postsPromise, pollsPromise]);
   if (postsResult.error || pollsResult.error || !postsResult.data || !pollsResult.data) {
     console.error("Feed details query failed", {
       posts: postsResult.error?.code ?? null,

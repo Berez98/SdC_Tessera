@@ -1,14 +1,12 @@
 import Link from "next/link.js";
 import { redirect } from "next/navigation.js";
 import { ArrowLeft } from "lucide-react";
-import { requireAdmin } from "../../../lib/auth/session.ts";
-import { signAvatar } from "../../../lib/profile/queries.ts";
-import { createClient } from "../../../lib/supabase/server.ts";
-import { isRole } from "../../../lib/supabase/roles.ts";
-import { signPaths } from "../../../lib/supabase/signed-urls.ts";
-import { AppShell } from "../../components/app-shell.tsx";
-import { Avatar } from "../../components/avatar.tsx";
-import { CreateUserForm } from "../../components/auth-forms.tsx";
+import { requireAdmin } from "../../../../lib/auth/session.ts";
+import { createClient } from "../../../../lib/supabase/server.ts";
+import { isRole } from "../../../../lib/supabase/roles.ts";
+import { signPaths } from "../../../../lib/supabase/signed-urls.ts";
+import { Avatar } from "../../../components/avatar.tsx";
+import { CreateUserForm } from "../../../components/auth-forms.tsx";
 
 export const dynamic = "force-dynamic";
 
@@ -28,7 +26,6 @@ export default async function AdminUsersPage() {
     redirect(authorization.code === "unauthenticated" ? "/login" : "/");
   }
   const client = await createClient();
-  const viewerAvatarUrl = await signAvatar(client, authorization.profile.avatar_path);
   const { data, error } = await client.from("profiles")
     .select("id, username, display_name, role, created_at, avatar_path, theme_color")
     .order("created_at", { ascending: false, nullsFirst: false })
@@ -46,7 +43,7 @@ export default async function AdminUsersPage() {
   );
 
   return (
-    <AppShell profile={authorization.profile} avatarUrl={viewerAvatarUrl}>
+    <>
       <div className="space-y-2">
         <Link className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-muted hover:text-ink" href="/">
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
@@ -109,6 +106,6 @@ export default async function AdminUsersPage() {
         <h2 className="text-xl font-semibold text-ink" id="create-heading">Crea nuovo utente</h2>
         <CreateUserForm />
       </section>
-    </AppShell>
+    </>
   );
 }

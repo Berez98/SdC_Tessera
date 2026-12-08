@@ -34,6 +34,7 @@
     "test:profile-ui": "node --env-file=.env.local scripts/profile-ui.mjs",
     "test:polls-ui": "node --env-file=.env.local scripts/polls-ui.mjs",
     "test:calendar-ui": "node --env-file=.env.local scripts/calendar-ui.mjs",
+    "test:navigation-ui": "node --env-file=.env.local scripts/navigation-ui.mjs",
     "test:push-ui": "node --env-file=.env.local scripts/push-ui.mjs",
     "test:ui": "node --env-file=.env.local scripts/auth-ui.mjs",
     "test:pages": "node --experimental-test-module-mocks node_modules/@playwright/test/cli.js test pages.test.ts --workers=1 --reporter=line"

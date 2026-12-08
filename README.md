@@ -373,6 +373,15 @@ il middleware e i link UI non sono una barriera sufficiente per operazioni admin
 Errori operativi sono registrati senza token; la shell deve distinguere profilo
 mancante da errore database e offrire logout senza assegnare ruoli impliciti.
 
+La shell (header, barra inferiore mobile e area contenuti) e resa una sola volta
+dal layout condiviso `app/(app)/layout.tsx`, sotto cui stanno tutte le pagine
+autenticate (`app/(app)/`, stessi indirizzi di prima). Il layout legge il profilo
+del visitatore solo per mostrarlo e non e una barriera di autenticazione: non
+reindirizza e non nasconde il contenuto, mentre pagine, funzioni dati e Actions
+continuano a verificare identita e ruolo sul server a ogni richiesta. Senza un
+profilo valido la shell non viene mostrata e la pagina presenta la propria card
+di errore con logout.
+
 `npm run test:proxy
 npm run test:pwa` controlla autorizzazione, errori e cookie del middleware
 con mock di modulo del test runner Node. Per verificare sessioni reali su un
@@ -485,6 +494,14 @@ callback e non alterano l'esito della creazione. Gli endpoint che rispondono
 
 ## Pagine e flusso
 
+- Shell condivisa: `/`, `/polls`, `/calendar`, `/u/[username]`,
+  `/settings/profile` e `/admin/*` stanno sotto il layout
+  `app/(app)/layout.tsx`, che rende header, barra inferiore e area contenuti una
+  sola volta per visita. Durante la navigazione tra queste pagine la shell resta
+  montata e utilizzabile e cambia solo l'area contenuti, che mostra subito uno
+  scheletro di caricamento annunciato agli assistenti (`app/(app)/loading.tsx`,
+  con varianti a card per `/polls` e a griglia per `/calendar`) finche il server
+  non invia la pagina.
 - `/login`: email/password, errori accessibili e pulsante disabilitato durante
   l'accesso. Non esistono registrazione pubblica o link di signup.
 - `/`: nell'header l'avatar (o le iniziali) e il nome sono cliccabili verso il
@@ -568,11 +585,13 @@ npm run test:feed-ui
 npm run test:cleanup-ui
 npm run test:profile-ui
 npm run test:polls-ui
+npm run test:navigation-ui
 npm run test:push-ui
 ```
 
-`test:pages` verifica rendering della shell, guard admin prima della query
-e distinzione lista vuota/errore con dati fittizi, senza modificare il DB.
+`test:pages` verifica rendering del layout condiviso composto con ogni pagina
+(shell resa una volta e assente senza profilo valido), guard admin prima della
+query e distinzione lista vuota/errore con dati fittizi, senza modificare il DB.
 I test usano il supporto sperimentale ai mock di modulo di Node; il relativo
 warning e previsto. Gli import server con estensione esplicita sono compatibili
 sia con Next.js sia con il runner ESM.
@@ -605,9 +624,15 @@ dialogo di conferma; annulla il dialogo e non elimina i post candidati
 preesistenti. `test:profile-ui` usa due membri e un admin temporanei per
 verificare in Chromium header e collegamenti al profilo, form impostazioni
 (con contatore bio, anteprima tema e avatar), azioni contestuali su `/u/<username>`,
-modifica amministrativa con cambio username (il vecchio indirizzo risponde 404),
+modifica amministrativa con cambio username (il vecchio indirizzo mostra la pagina 404 con noindex),
 upload dell'avatar dell'admin per altri utenti, redirect anonimo e layout a
-320 CSS pixel. Tutti richiedono il server locale e le credenziali Supabase
+320 CSS pixel. `test:navigation-ui` usa un account temporaneo per verificare in
+Chromium, a 1280 CSS pixel e a 320 CSS pixel in Dark mode, che il passaggio tra
+Post, Sondaggi e Calendario mostri subito lo scheletro mantenendo lo stesso
+header, che a ogni clic i dati vengano richiesti di nuovo al server, che la
+navigazione resti utilizzabile durante il caricamento e che non compaia
+overflow; rallenta appositamente le risposte del server e non crea contenuti.
+Tutti richiedono il server locale e le credenziali Supabase
 di sviluppo in `.env.local`; per la pagina cleanup il server deve inoltre
 ricevere `CLEANUP_CONFIRMATION_SECRET`.
 

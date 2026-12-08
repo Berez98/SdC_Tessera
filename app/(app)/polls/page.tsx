@@ -1,12 +1,9 @@
 import { redirect } from "next/navigation.js";
-import { getCurrentProfile } from "../../lib/auth/session.ts";
-import { getFeedPage } from "../../lib/feed/queries.ts";
-import { signAvatar } from "../../lib/profile/queries.ts";
-import { createClient } from "../../lib/supabase/server.ts";
-import { AppShell } from "../components/app-shell.tsx";
-import { LogoutButton } from "../components/auth-forms.tsx";
-import { FeedList } from "../components/feed-list.tsx";
-import { InstallPwaBanner } from "../components/install-pwa-banner.tsx";
+import { getCurrentProfile } from "../../../lib/auth/session.ts";
+import { getFeedPage } from "../../../lib/feed/queries.ts";
+import { LogoutButton } from "../../components/auth-forms.tsx";
+import { FeedList } from "../../components/feed-list.tsx";
+import { InstallPwaBanner } from "../../components/install-pwa-banner.tsx";
 
 export const dynamic = "force-dynamic";
 
@@ -32,10 +29,8 @@ export default async function PollsPage({ searchParams }: PollsPageProps) {
   const composeParam = params.compose === "poll" ? "poll" : null;
   const { profile, user } = result;
   const feedResult = await getFeedPage(undefined, { filter: "poll" });
-  const client = await createClient();
-  const avatarUrl = await signAvatar(client, profile.avatar_path);
   return (
-    <AppShell profile={profile} avatarUrl={avatarUrl}>
+    <>
       <InstallPwaBanner />
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-2xl font-bold tracking-tight text-ink">Sondaggi</h1>
@@ -48,6 +43,6 @@ export default async function PollsPage({ searchParams }: PollsPageProps) {
         filter="poll"
         initialCompose={composeParam}
       />
-    </AppShell>
+    </>
   );
 }
