@@ -1,13 +1,20 @@
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { extractPlainTextExcerpt } from "../../components/notes/markdown-utils.ts";
 import { getCurrentProfile } from "../auth/session.ts";
 import type { ActionFailure } from "../auth/types.ts";
 import { isUuid } from "../feed/types.ts";
+import { NOTE_SELECT, type NoteListItem, type NoteQueryRow } from "../notes/types.ts";
 import { createClient } from "../supabase/server.ts";
 import { signPaths } from "../supabase/signed-urls.ts";
 import type { Database, Tables } from "../supabase/database.types";
-import type { CalendarActionFailure, CalendarMonthResult } from "./action-types.ts";
+import type {
+  CalendarActionFailure,
+  CalendarEventWithNotesResult,
+  CalendarEventsListResult,
+  CalendarMonthResult,
+} from "./action-types.ts";
 import { getEventColor } from "./colors.ts";
 import { finalizeDueEventPolls, type FinalizeEventPollsSummary } from "./finalize.ts";
 import type {
@@ -67,7 +74,7 @@ export async function hydrateCalendarEvents(
     rows.flatMap((row) => (row.source_poll_id ? [row.source_poll_id] : [])),
   )];
 
-  const [votersResult, pollsResult] = await Promise.all([
+  const [votersResult, pollsResult, notesResult] = await Promise.all([
     client
       .from("calendar_event_voters")
       .select(
@@ -77,18 +84,29 @@ export async function hydrateCalendarEvents(
     pollIds.length > 0
       ? client.from("polls").select("id, question").in("id", pollIds)
       : Promise.resolve({ data: [] as Array<{ id: string; question: string }>, error: null }),
+    client
+      .from("notes")
+      .select("event_id")
+      .in("event_id", eventIds),
   ]);
 
-  if (votersResult.error || !votersResult.data || pollsResult.error) {
+  if (votersResult.error || !votersResult.data || pollsResult.error || notesResult.error) {
     console.error("Calendar details query failed", {
       voters: votersResult.error?.code ?? null,
       polls: pollsResult.error?.code ?? null,
+      notes: notesResult.error?.code ?? null,
     });
     return {
       ok: false,
       code: "database",
       message: "Impossibile caricare i dettagli degli eventi. Riprova.",
     };
+  }
+
+  const notesCountByEvent = new Map<string, number>();
+  for (const row of notesResult.data ?? []) {
+    if (!row.event_id) continue;
+    notesCountByEvent.set(row.event_id, (notesCountByEvent.get(row.event_id) ?? 0) + 1);
   }
 
   const pollQuestionById = new Map(
@@ -131,6 +149,7 @@ export async function hydrateCalendarEvents(
     sourcePollQuestion: row.source_poll_id
       ? pollQuestionById.get(row.source_poll_id) ?? null
       : null,
+    notesCount: notesCountByEvent.get(row.id) ?? 0,
   }));
 
   return { ok: true, data: events };
@@ -295,4 +314,112 @@ export async function getCalendarMonthData(
   if (!loaded.ok || summary.processed === 0) return loaded;
 
   return loadMonth(client, range, isAdmin);
+}
+
+export async function getEvents(): Promise<CalendarEventsListResult> {
+  const authorization = await getCurrentProfile();
+  if (!authorization.ok) return calendarFailureFrom(authorization);
+
+  const client = await createClient();
+  const { data: rows, error } = await client
+    .from("calendar_events")
+    .select("*")
+    .order("event_date", { ascending: false })
+    .order("event_time", { ascending: false, nullsFirst: false })
+    .order("id", { ascending: false })
+    .limit(200);
+
+  if (error || !rows) {
+    console.error("Calendar events list query failed", {
+      code: error?.code ?? "missing_data",
+    });
+    return {
+      ok: false,
+      code: "database",
+      message: "Impossibile caricare gli eventi.",
+    };
+  }
+
+  return hydrateCalendarEvents(client, rows);
+}
+
+export async function getEventWithNotes(
+  eventId: unknown,
+): Promise<CalendarEventWithNotesResult> {
+  if (!isUuid(eventId)) {
+    return { ok: false, code: "validation", message: "Evento non valido." };
+  }
+
+  const authorization = await getCurrentProfile();
+  if (!authorization.ok) return calendarFailureFrom(authorization);
+
+  const client = await createClient();
+  const [eventRes, notesRes] = await Promise.all([
+    getCalendarEventById(client, eventId),
+    client
+      .from("notes")
+      .select(NOTE_SELECT)
+      .eq("event_id", eventId)
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .returns<NoteQueryRow[]>(),
+  ]);
+
+  if (!eventRes.ok) return eventRes;
+
+  if (notesRes.error || !notesRes.data) {
+    console.error("Event linked notes query failed", {
+      code: notesRes.error?.code ?? "missing_data",
+    });
+    return {
+      ok: false,
+      code: "database",
+      message: "Impossibile caricare gli appunti collegati.",
+    };
+  }
+
+  const avatarPaths = [
+    ...new Set(
+      notesRes.data.flatMap((row) =>
+        row.author?.avatar_path ? [row.author.avatar_path] : [],
+      ),
+    ),
+  ];
+  const signed = await signPaths(client, "avatars", avatarPaths, SIGNED_URL_SECONDS);
+
+  const notes: NoteListItem[] = [];
+  for (const row of notesRes.data) {
+    if (!row.author) continue;
+    const { author, ...rest } = row;
+    notes.push({
+      ...rest,
+      author: {
+        ...author,
+        avatarUrl: author.avatar_path
+          ? signed.urls.get(author.avatar_path) ?? null
+          : null,
+      },
+      event: {
+        id: eventRes.data.id,
+        title: eventRes.data.title,
+        event_date: eventRes.data.event_date,
+        event_time: eventRes.data.event_time,
+        color: eventRes.data.color,
+        location: eventRes.data.location,
+      },
+      excerpt: extractPlainTextExcerpt(row.content),
+    });
+  }
+
+  const viewerNoteId =
+    notes.find((note) => note.author_id === authorization.user.id)?.id ?? null;
+
+  return {
+    ok: true,
+    data: {
+      event: eventRes.data,
+      notes,
+      viewerNoteId,
+    },
+  };
 }

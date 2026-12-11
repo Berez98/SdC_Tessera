@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache.js";
-import { requireAdmin } from "../../lib/auth/session.ts";
+import { getCurrentProfile } from "../../lib/auth/session.ts";
 import { isUuid } from "../../lib/feed/types.ts";
 import type {
   CalendarActionFailure,
@@ -30,7 +30,7 @@ function mapCalendarDbError(error: {
     return {
       ok: false,
       code: "forbidden",
-      message: "Solo gli amministratori possono gestire gli eventi del calendario.",
+      message: "Non hai i permessi per gestire questo evento.",
     };
   }
   return {
@@ -43,7 +43,7 @@ function mapCalendarDbError(error: {
 export async function createCalendarEvent(
   input: unknown,
 ): Promise<CalendarEventMutationResult> {
-  const authorization = await requireAdmin();
+  const authorization = await getCurrentProfile();
   if (!authorization.ok) return calendarFailureFrom(authorization);
 
   const validation = validateCalendarEventInput(input);
@@ -62,6 +62,7 @@ export async function createCalendarEvent(
     .insert({
       title: validation.data.title,
       description: validation.data.description,
+      location: validation.data.location,
       event_date: validation.data.eventDate,
       event_time: validation.data.eventTime,
       color: validation.data.color,
@@ -76,6 +77,7 @@ export async function createCalendarEvent(
   }
 
   revalidatePath("/calendar");
+  revalidatePath("/notes");
   const loaded = await getCalendarEventById(client, data.id);
   if (!loaded.ok) return loaded;
   return { ok: true, event: loaded.data };
@@ -85,7 +87,7 @@ export async function updateCalendarEvent(
   eventId: unknown,
   input: unknown,
 ): Promise<CalendarEventMutationResult> {
-  const authorization = await requireAdmin();
+  const authorization = await getCurrentProfile();
   if (!authorization.ok) return calendarFailureFrom(authorization);
 
   if (!isUuid(eventId)) {
@@ -105,7 +107,7 @@ export async function updateCalendarEvent(
   const client = await createClient("read-write");
   const { data: existing, error: lookupError } = await client
     .from("calendar_events")
-    .select("id, updated_at")
+    .select("id, created_by, updated_at")
     .eq("id", eventId)
     .maybeSingle();
 
@@ -121,11 +123,23 @@ export async function updateCalendarEvent(
     return { ok: false, code: "not_found", message: "L'evento non esiste piu." };
   }
 
+  const canManage =
+    existing.created_by === authorization.user.id
+    || authorization.profile.role === "admin";
+  if (!canManage) {
+    return {
+      ok: false,
+      code: "forbidden",
+      message: "Puoi modificare solo gli eventi creati da te.",
+    };
+  }
+
   const { data: updated, error: updateError } = await client
     .from("calendar_events")
     .update({
       title: validation.data.title,
       description: validation.data.description,
+      location: validation.data.location,
       event_date: validation.data.eventDate,
       event_time: validation.data.eventTime,
       color: validation.data.color,
@@ -148,6 +162,8 @@ export async function updateCalendarEvent(
   }
 
   revalidatePath("/calendar");
+  revalidatePath(`/calendar/${eventId}`);
+  revalidatePath("/notes");
   const loaded = await getCalendarEventById(client, eventId);
   if (!loaded.ok) return loaded;
   return { ok: true, event: loaded.data };
@@ -156,7 +172,7 @@ export async function updateCalendarEvent(
 export async function deleteCalendarEvent(
   eventId: unknown,
 ): Promise<CalendarEventDeletionResult> {
-  const authorization = await requireAdmin();
+  const authorization = await getCurrentProfile();
   if (!authorization.ok) return calendarFailureFrom(authorization);
 
   if (!isUuid(eventId)) {
@@ -164,6 +180,35 @@ export async function deleteCalendarEvent(
   }
 
   const client = await createClient("read-write");
+  const { data: existing, error: lookupError } = await client
+    .from("calendar_events")
+    .select("id, created_by")
+    .eq("id", eventId)
+    .maybeSingle();
+
+  if (lookupError) {
+    console.error("Calendar event deletion lookup failed", { code: lookupError.code });
+    return {
+      ok: false,
+      code: "database",
+      message: "Impossibile caricare l'evento. Riprova.",
+    };
+  }
+  if (!existing) {
+    return { ok: false, code: "not_found", message: "L'evento non esiste piu." };
+  }
+
+  const canManage =
+    existing.created_by === authorization.user.id
+    || authorization.profile.role === "admin";
+  if (!canManage) {
+    return {
+      ok: false,
+      code: "forbidden",
+      message: "Puoi eliminare solo gli eventi creati da te.",
+    };
+  }
+
   const { data, error } = await client
     .from("calendar_events")
     .delete()
@@ -180,5 +225,7 @@ export async function deleteCalendarEvent(
   }
 
   revalidatePath("/calendar");
+  revalidatePath(`/calendar/${eventId}`);
+  revalidatePath("/notes");
   return { ok: true, eventId };
 }

@@ -107,6 +107,7 @@ const {
   sendPushToUser,
   notifyGroupOfNewPost,
   notifyGroupOfNewPoll,
+  notifyGroupOfNewNote,
   notifyAdminsOfEventPollTie,
 } = await import("./send-notifications.ts");
 
@@ -286,6 +287,22 @@ test("notifyGroupOfNewPost and notifyGroupOfNewPoll format payloads and schedule
   assert.equal(pollPayload.url, "/polls");
   assert.equal(pollPayload.tag, "new-poll");
   assert.equal(state.sentCalls[0].options.topic, "new-poll");
+
+  state.sentCalls = [];
+  state.profileFilters = [];
+  notifyGroupOfNewNote({
+    excludeUserId: "author-1",
+    authorName: "Luca",
+    title: "Verbale della riunione di quartiere",
+    noteId: "note-123",
+  });
+  await Promise.all(state.afterPromises.splice(0));
+  assert.deepEqual(state.profileFilters, [{ col: "notify_new_notes", val: true }]);
+  const notePayload = JSON.parse(state.sentCalls[0].payload);
+  assert.equal(notePayload.title, "Luca ha condiviso nuovi appunti");
+  assert.equal(notePayload.body, "Verbale della riunione di quartiere");
+  assert.equal(notePayload.url, "/notes/note-123");
+  assert.equal(notePayload.tag, "new-note");
 });
 
 test("sendPushToAdmins and notifyAdminsOfEventPollTie target only admins and degrade safely", async () => {

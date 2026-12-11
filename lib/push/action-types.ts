@@ -4,7 +4,8 @@ export type PushField =
   | "auth"
   | "userAgent"
   | "notifyNewPosts"
-  | "notifyNewPolls";
+  | "notifyNewPolls"
+  | "notifyNewNotes";
 
 export type PushFailureCode =
   | "validation"
@@ -30,7 +31,7 @@ export type RemovePushSubscriptionResult =
   | PushActionFailure;
 
 export type UpdateNotificationPreferencesResult =
-  | { ok: true; notifyNewPosts: boolean; notifyNewPolls: boolean }
+  | { ok: true; notifyNewPosts: boolean; notifyNewPolls: boolean; notifyNewNotes: boolean }
   | PushActionFailure;
 
 export type SendTestPushNotificationResult =

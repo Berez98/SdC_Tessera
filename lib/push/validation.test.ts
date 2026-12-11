@@ -75,16 +75,28 @@ test("validateSavePushSubscription truncates userAgent to 300 code points and ha
   }
 });
 
-test("validateNotificationPreferences requires booleans for both fields", () => {
+test("validateNotificationPreferences requires booleans for all three fields", () => {
   assert.deepEqual(
-    validateNotificationPreferences({ notifyNewPosts: true, notifyNewPolls: false }),
-    { ok: true, value: { notifyNewPosts: true, notifyNewPolls: false } },
+    validateNotificationPreferences({
+      notifyNewPosts: true,
+      notifyNewPolls: false,
+      notifyNewNotes: true,
+    }),
+    {
+      ok: true,
+      value: { notifyNewPosts: true, notifyNewPolls: false, notifyNewNotes: true },
+    },
   );
 
-  const invalid = validateNotificationPreferences({ notifyNewPosts: "true", notifyNewPolls: 1 });
+  const invalid = validateNotificationPreferences({
+    notifyNewPosts: "true",
+    notifyNewPolls: 1,
+    notifyNewNotes: null,
+  });
   assert.equal(invalid.ok, false);
   if (!invalid.ok) {
     assert.ok(invalid.fieldErrors.notifyNewPosts);
     assert.ok(invalid.fieldErrors.notifyNewPolls);
+    assert.ok(invalid.fieldErrors.notifyNewNotes);
   }
 });

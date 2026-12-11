@@ -46,6 +46,7 @@ export default async function ProfileSettingsPage() {
       <NotificationSettings
         notifyNewPosts={result.profile.notify_new_posts}
         notifyNewPolls={result.profile.notify_new_polls}
+        notifyNewNotes={result.profile.notify_new_notes}
         deviceCount={deviceCount}
       />
     </div>

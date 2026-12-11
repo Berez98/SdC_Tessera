@@ -17,6 +17,7 @@ export interface ValidatedPushSubscription {
 export interface ValidatedNotificationPreferences {
   notifyNewPosts: boolean;
   notifyNewPolls: boolean;
+  notifyNewNotes: boolean;
 }
 
 export type PushValidationResult<T> =
@@ -150,6 +151,7 @@ export function validateNotificationPreferences(
       fieldErrors: {
         notifyNewPosts: "Valore booleano obbligatorio.",
         notifyNewPolls: "Valore booleano obbligatorio.",
+        notifyNewNotes: "Valore booleano obbligatorio.",
       },
     };
   }
@@ -162,6 +164,9 @@ export function validateNotificationPreferences(
   }
   if (typeof record.notifyNewPolls !== "boolean") {
     fieldErrors.notifyNewPolls = "La preferenza per i nuovi sondaggi deve essere booleana.";
+  }
+  if (typeof record.notifyNewNotes !== "boolean") {
+    fieldErrors.notifyNewNotes = "La preferenza per i nuovi appunti deve essere booleana.";
   }
 
   if (Object.keys(fieldErrors).length > 0) {
@@ -177,6 +182,7 @@ export function validateNotificationPreferences(
     value: {
       notifyNewPosts: record.notifyNewPosts as boolean,
       notifyNewPolls: record.notifyNewPolls as boolean,
+      notifyNewNotes: record.notifyNewNotes as boolean,
     },
   };
 }

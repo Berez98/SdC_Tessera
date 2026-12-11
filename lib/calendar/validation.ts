@@ -4,6 +4,7 @@ import type { CalendarField, CalendarInputValidation } from "./action-types.ts";
 export type CalendarEventInput = {
   title: string;
   description: string | null;
+  location: string | null;
   eventDate: string;
   eventTime: string | null;
   color: EventColor;
@@ -12,6 +13,7 @@ export type CalendarEventInput = {
 const TITLE_MIN_LENGTH = 2;
 const TITLE_MAX_LENGTH = 300;
 const DESCRIPTION_MAX_LENGTH = 2000;
+const LOCATION_MAX_LENGTH = 200;
 const ISO_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 const ISO_MONTH_PATTERN = /^(\d{4})-(\d{2})$/;
 const TIME_PATTERN = /^([01]\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?$/;
@@ -154,6 +156,26 @@ function readDescription(value: unknown): FieldResult<string | null> {
   return { ok: true, value: value.trim() || null };
 }
 
+function readLocation(value: unknown): FieldResult<string | null> {
+  if (value === undefined || value === null) return { ok: true, value: null };
+  if (typeof value !== "string") {
+    return {
+      ok: false,
+      field: "location",
+      message: "Inserisci un luogo valido.",
+    };
+  }
+  const trimmed = value.trim();
+  if (codePointLength(trimmed) > LOCATION_MAX_LENGTH) {
+    return {
+      ok: false,
+      field: "location",
+      message: "Il luogo puo avere al massimo 200 caratteri.",
+    };
+  }
+  return { ok: true, value: trimmed || null };
+}
+
 function readEventDate(value: unknown): FieldResult<string> {
   if (typeof value !== "string" || !isValidIsoDate(value)) {
     return {
@@ -202,6 +224,7 @@ export function validateCalendarEventInput(
   const results = [
     readTitle(input.title),
     readDescription(input.description),
+    readLocation(input.location),
     readEventDate(input.eventDate),
     readEventTime(input.eventTime),
     readColor(input.color),
@@ -225,9 +248,10 @@ export function validateCalendarEventInput(
     data: {
       title: (results[0] as { ok: true; value: string }).value,
       description: (results[1] as { ok: true; value: string | null }).value,
-      eventDate: (results[2] as { ok: true; value: string }).value,
-      eventTime: (results[3] as { ok: true; value: string | null }).value,
-      color: (results[4] as { ok: true; value: EventColor }).value,
+      location: (results[2] as { ok: true; value: string | null }).value,
+      eventDate: (results[3] as { ok: true; value: string }).value,
+      eventTime: (results[4] as { ok: true; value: string | null }).value,
+      color: (results[5] as { ok: true; value: EventColor }).value,
     },
   };
 }

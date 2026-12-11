@@ -1,4 +1,4 @@
-export type PushEventType = "post" | "poll";
+export type PushEventType = "post" | "poll" | "note";
 
 export interface PushPayload {
   title: string;

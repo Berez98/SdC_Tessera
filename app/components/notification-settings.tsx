@@ -19,6 +19,7 @@ import { DEVICE_PUSH_STATUS_LABELS, type DevicePushStatus } from "../../lib/push
 type Props = {
   notifyNewPosts: boolean;
   notifyNewPolls: boolean;
+  notifyNewNotes: boolean;
   deviceCount: number | null;
 };
 
@@ -33,12 +34,14 @@ const DISABLED_STATUS_EXPLANATIONS: Partial<Record<DevicePushStatus, string>> = 
 export function NotificationSettings({
   notifyNewPosts,
   notifyNewPolls,
+  notifyNewNotes,
   deviceCount,
 }: Props) {
   const router = useRouter();
   const [deviceStatus, setDeviceStatus] = useState<DevicePushStatus | null>(null);
   const [postsEnabled, setPostsEnabled] = useState(notifyNewPosts);
   const [pollsEnabled, setPollsEnabled] = useState(notifyNewPolls);
+  const [notesEnabled, setNotesEnabled] = useState(notifyNewNotes);
   const [busy, setBusy] = useState(false);
   const [prefsBusy, setPrefsBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -48,7 +51,8 @@ export function NotificationSettings({
   useEffect(() => {
     setPostsEnabled(notifyNewPosts);
     setPollsEnabled(notifyNewPolls);
-  }, [notifyNewPosts, notifyNewPolls]);
+    setNotesEnabled(notifyNewNotes);
+  }, [notifyNewPosts, notifyNewPolls, notifyNewNotes]);
 
   useEffect(() => {
     let active = true;
@@ -137,7 +141,11 @@ export function NotificationSettings({
     }
   }
 
-  async function handlePreferenceChange(nextPosts: boolean, nextPolls: boolean) {
+  async function handlePreferenceChange(
+    nextPosts: boolean,
+    nextPolls: boolean,
+    nextNotes: boolean,
+  ) {
     if (busyRef.current) return;
     busyRef.current = true;
     setPrefsBusy(true);
@@ -146,18 +154,22 @@ export function NotificationSettings({
 
     const prevPosts = postsEnabled;
     const prevPolls = pollsEnabled;
+    const prevNotes = notesEnabled;
     setPostsEnabled(nextPosts);
     setPollsEnabled(nextPolls);
+    setNotesEnabled(nextNotes);
 
     try {
       const result = await updateNotificationPreferences({
         notifyNewPosts: nextPosts,
         notifyNewPolls: nextPolls,
+        notifyNewNotes: nextNotes,
       });
 
       if (!result.ok) {
         setPostsEnabled(prevPosts);
         setPollsEnabled(prevPolls);
+        setNotesEnabled(prevNotes);
         setMessage(result.message);
         setMessageIsError(true);
         return;
@@ -165,6 +177,7 @@ export function NotificationSettings({
 
       setPostsEnabled(result.notifyNewPosts);
       setPollsEnabled(result.notifyNewPolls);
+      setNotesEnabled(result.notifyNewNotes);
       setMessage("Preferenze di notifica salvate.");
     } finally {
       busyRef.current = false;
@@ -276,7 +289,8 @@ export function NotificationSettings({
             type="checkbox"
             checked={postsEnabled}
             disabled={prefsBusy || busy}
-            onChange={(event) => void handlePreferenceChange(event.target.checked, pollsEnabled)}
+            onChange={(event) =>
+              void handlePreferenceChange(event.target.checked, pollsEnabled, notesEnabled)}
             className="h-5 w-5 rounded border-slate-300 accent-accent dark:border-zinc-700"
           />
           <span>Avvisami per nuovi post</span>
@@ -286,10 +300,22 @@ export function NotificationSettings({
             type="checkbox"
             checked={pollsEnabled}
             disabled={prefsBusy || busy}
-            onChange={(event) => void handlePreferenceChange(postsEnabled, event.target.checked)}
+            onChange={(event) =>
+              void handlePreferenceChange(postsEnabled, event.target.checked, notesEnabled)}
             className="h-5 w-5 rounded border-slate-300 accent-accent dark:border-zinc-700"
           />
           <span>Avvisami per nuovi sondaggi</span>
+        </label>
+        <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-ink">
+          <input
+            type="checkbox"
+            checked={notesEnabled}
+            disabled={prefsBusy || busy}
+            onChange={(event) =>
+              void handlePreferenceChange(postsEnabled, pollsEnabled, event.target.checked)}
+            className="h-5 w-5 rounded border-slate-300 accent-accent dark:border-zinc-700"
+          />
+          <span>Avvisami per nuovi appunti</span>
         </label>
       </fieldset>
 

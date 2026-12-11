@@ -172,7 +172,11 @@ export async function sendPushToGroup(params: {
 
     const admin = createAdminClient();
     const preferenceColumn =
-      params.eventType === "post" ? "notify_new_posts" : "notify_new_polls";
+      params.eventType === "post"
+        ? "notify_new_posts"
+        : params.eventType === "poll"
+          ? "notify_new_polls"
+          : "notify_new_notes";
 
     const { data: profiles, error: profilesError } = await admin
       .from("profiles")
@@ -363,6 +367,32 @@ export function notifyGroupOfNewPoll(params: {
       });
     } catch (error) {
       console.error("Poll notification hook failed", {
+        name: error instanceof Error ? error.name : "unknown",
+      });
+    }
+  });
+}
+
+export function notifyGroupOfNewNote(params: {
+  excludeUserId: string;
+  authorName: string;
+  title: string;
+  noteId: string;
+}): void {
+  const body = compactAndTruncate(params.title);
+
+  after(async () => {
+    try {
+      await sendPushToGroup({
+        excludeUserId: params.excludeUserId,
+        eventType: "note",
+        title: `${params.authorName} ha condiviso nuovi appunti`,
+        body,
+        url: `/notes/${params.noteId}`,
+        tag: "new-note",
+      });
+    } catch (error) {
+      console.error("Note notification hook failed", {
         name: error instanceof Error ? error.name : "unknown",
       });
     }

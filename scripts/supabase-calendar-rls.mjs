@@ -67,27 +67,99 @@ try {
     "Anonymous select on calendar_event_voters",
   );
 
-  // Member cannot insert calendar events
+  // Member cannot spoof created_by for another user
   expectDenied(
     await request(
       publicKey,
       "/rest/v1/calendar_events",
       "POST",
-      { title: "Evento non autorizzato", event_date: futureDateIso(5), color: "blue", created_by: member.id },
+      { title: "Evento con autore falso", event_date: futureDateIso(5), color: "blue", created_by: other.id },
       member.token,
     ),
-    "Member insert on calendar_events",
+    "Member spoofing created_by on calendar_events",
   );
 
-  // Admin can insert, member can read, member cannot update/delete
+  // Member cannot set location longer than 200 chars
+  const tooLongLocation = await request(
+    publicKey,
+    "/rest/v1/calendar_events",
+    "POST",
+    {
+      title: "Evento luogo troppo lungo",
+      location: "x".repeat(201),
+      event_date: futureDateIso(5),
+      color: "blue",
+      created_by: member.id,
+    },
+    member.token,
+  );
+  assert.equal(tooLongLocation.status, 400, "location > 200 chars must fail check constraint");
+
+  // Member can insert, update, and delete own event; other cannot; admin can update/delete member event
+  const memberInserted = expectSuccess(
+    await request(
+      publicKey,
+      "/rest/v1/calendar_events?select=id,title,location,color",
+      "POST",
+      {
+        title: "Evento creato da membro",
+        location: "Sala civica",
+        event_date: futureDateIso(6),
+        color: "emerald",
+        created_by: member.id,
+      },
+      member.token,
+    ),
+    "Member inserts own calendar event",
+  );
+  assert.equal(memberInserted[0].location, "Sala civica");
+  const memberEventId = memberInserted[0].id;
+  createdEventIds.push(memberEventId);
+
+  const memberPatchOwn = expectSuccess(
+    await request(
+      publicKey,
+      `/rest/v1/calendar_events?id=eq.${memberEventId}&select=id,location`,
+      "PATCH",
+      { location: "Biblioteca" },
+      member.token,
+    ),
+    "Member updates own calendar event",
+  );
+  assert.equal(memberPatchOwn[0].location, "Biblioteca");
+
+  const otherPatchMember = await request(
+    publicKey,
+    `/rest/v1/calendar_events?id=eq.${memberEventId}`,
+    "PATCH",
+    { title: "Manomesso da altro" },
+    other.token,
+  );
+  assert.equal(otherPatchMember.status, 200);
+  assert.deepEqual(otherPatchMember.data, [], "Other member cannot update member event");
+
+  const adminDeleteMemberEvent = expectSuccess(
+    await request(
+      publicKey,
+      `/rest/v1/calendar_events?id=eq.${memberEventId}&select=id`,
+      "DELETE",
+      undefined,
+      admin.token,
+    ),
+    "Admin deletes member event",
+  );
+  assert.equal(adminDeleteMemberEvent.length, 1);
+
+  // Admin can insert, member can read, member cannot update/delete admin event
   const inserted = expectSuccess(
     await request(
       publicKey,
-      "/rest/v1/calendar_events?select=id,title,color,event_date,event_time,created_at,updated_at",
+      "/rest/v1/calendar_events?select=id,title,location,color,event_date,event_time,created_at,updated_at",
       "POST",
       {
         title: "Evento di prova calendario",
         description: "Dettaglio prova",
+        location: "Centro sociale",
         event_date: futureDateIso(7),
         event_time: "19:30",
         color: "rose",
@@ -98,14 +170,16 @@ try {
     "Admin inserts calendar event",
   );
   assert.equal(inserted.length, 1);
+  assert.equal(inserted[0].location, "Centro sociale");
   const eventId = inserted[0].id;
   createdEventIds.push(eventId);
 
   const memberRead = expectSuccess(
-    await request(publicKey, `/rest/v1/calendar_events?id=eq.${eventId}&select=id,title,color`, "GET", undefined, member.token),
+    await request(publicKey, `/rest/v1/calendar_events?id=eq.${eventId}&select=id,title,location,color`, "GET", undefined, member.token),
     "Member reads calendar event",
   );
   assert.equal(memberRead[0].color, "rose");
+  assert.equal(memberRead[0].location, "Centro sociale");
 
   const memberPatch = await request(
     publicKey,
@@ -115,7 +189,7 @@ try {
     member.token,
   );
   assert.equal(memberPatch.status, 200);
-  assert.deepEqual(memberPatch.data, [], "Member cannot update calendar_events");
+  assert.deepEqual(memberPatch.data, [], "Member cannot update admin calendar_events");
 
   const memberDelete = await request(
     publicKey,
@@ -125,7 +199,7 @@ try {
     member.token,
   );
   assert.equal(memberDelete.status, 200);
-  assert.deepEqual(memberDelete.data, [], "Member cannot delete calendar_events");
+  assert.deepEqual(memberDelete.data, [], "Member cannot delete admin calendar_events");
 
   // Direct client insert on calendar_event_voters must be denied
   expectDenied(
