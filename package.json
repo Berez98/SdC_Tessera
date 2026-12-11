@@ -28,7 +28,7 @@
     "test:media": "node --test scripts/media-compress.test.mjs",
     "test:opengraph": "node --conditions=react-server --test lib/opengraph.test.ts",
     "test:feed": "node --conditions=react-server --experimental-test-module-mocks --test lib/feed/queries.test.ts",
-    "test:profile": "node --conditions=react-server --experimental-test-module-mocks --test lib/profile-themes.test.ts lib/profile/validation.test.ts lib/profile/queries.test.ts app/actions/profile.test.ts app/actions/admin-profile.test.ts",
+    "test:profile": "node --conditions=react-server --experimental-test-module-mocks --test lib/profile-themes.test.ts lib/profile/validation.test.ts lib/profile/queries.test.ts lib/profile/qr-code.test.ts lib/profile/card-name.test.ts app/actions/profile.test.ts app/actions/admin-profile.test.ts",
     "test:feed-ui": "node --env-file=.env.local scripts/feed-ui.mjs",
     "test:cleanup-ui": "node --env-file=.env.local scripts/cleanup-ui.mjs",
     "test:profile-ui": "node --env-file=.env.local scripts/profile-ui.mjs",
@@ -46,6 +46,7 @@
     "lucide-react": "^1.88.0",
     "next": "16.4.6",
     "parse5": "^8.1.1",
+    "qrcode-generator": "^2.0.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "0.0.1",
@@ -58,6 +59,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@types/web-push": "^3.6.4",
+    "jsqr": "^1.4.0",
     "tailwindcss": "^4",
     "typescript": "^5"
   }

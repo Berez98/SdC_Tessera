@@ -26,11 +26,19 @@ Ogni richiesta di modifica di un profilo da parte dell'admin MUST verificare sul
 - **THEN** viene reindirizzato senza ricevere dati del profilo
 
 ### Requirement: Validazione della modifica amministrativa
-Il sistema MUST validare display name (1-100 caratteri dopo trim), bio (al massimo 300 caratteri), tema (sei valori ammessi), ruolo (`admin` o `user`), username (lowercase alfanumerico o underscore, 3-24 caratteri, unicità con messaggio leggibile) e avatar (percorso che inizia con la cartella dell'utente target). Un username invariato MUST essere accettato anche se fuori dall'intervallo 3-24.
+Il sistema MUST validare display name (1-100 caratteri dopo trim), bio (al massimo 300 caratteri), tema (sei valori ammessi), ruolo (`admin` o `user`), username (lowercase alfanumerico o underscore, 3-24 caratteri, unicità con messaggio leggibile) e avatar (percorso che inizia con la cartella dell'utente target), nome e cognome (fino a 60 caratteri) e contenuto QR (fino a 200 caratteri, su una riga). Un username invariato MUST essere accettato anche se fuori dall'intervallo 3-24.
 
 #### Scenario: Dati non validi
 - **WHEN** un admin invia display name vuoto, bio oltre 300 caratteri, tema o ruolo non ammessi, oppure un avatar che non inizia con la cartella dell'utente target
 - **THEN** riceve errori sui campi e nessuna scrittura avviene
+
+#### Scenario: Nome, cognome o contenuto QR lasciati vuoti
+- **WHEN** un admin salva lasciando vuoti uno o più tra nome, cognome e contenuto QR
+- **THEN** il salvataggio viene accettato e i campi vuoti restano nulli
+
+#### Scenario: Nome, cognome o contenuto QR non validi
+- **WHEN** un admin invia un nome o un cognome oltre 60 caratteri, oppure un contenuto QR oltre 200 caratteri o con caratteri di controllo
+- **THEN** riceve un errore sul campo e nessuna scrittura avviene
 
 #### Scenario: Username non conforme
 - **WHEN** un admin invia un nuovo username con maiuscole, caratteri non ammessi o lunghezza fuori da 3-24 caratteri
@@ -64,15 +72,27 @@ Quando un admin tenta di cambiare il proprio ruolo da `admin` a `user`, il siste
 - **THEN** la modifica viene accettata e l'admin che opera mantiene il proprio ruolo
 
 ### Requirement: Pagina di modifica amministrativa `/admin/users/[id]/edit`
-La pagina, riservata agli admin, SHALL mostrare un form completo per `display_name`, `username`, `bio`, `theme_color`, `role` e avatar dell'utente selezionato, con selettore del tema e anteprima dell'avatar. Un id inesistente MUST produrre la pagina 404. L'invio riuscito MUST mostrare una conferma; un errore MUST essere mostrato sul campo senza perdere l'input.
+La pagina, riservata agli admin, SHALL mostrare un form completo per `display_name`, `username`, `first_name`, `last_name`, `bio`, `theme_color`, `role`, avatar e contenuto QR della tessera dell'utente selezionato, con selettore del tema e anteprima dell'avatar. Un id inesistente MUST produrre la pagina 404. L'invio riuscito MUST mostrare una conferma; un errore MUST essere mostrato sul campo senza perdere l'input.
 
 #### Scenario: Accesso a un utente esistente
 - **WHEN** un admin apre `/admin/users/<id>/edit` di un profilo esistente
-- **THEN** vede il form precompilato con i dati attuali dell'utente
+- **THEN** vede il form precompilato con i dati attuali dell'utente, compresi nome, cognome e contenuto QR
 
 #### Scenario: Utente inesistente
 - **WHEN** un admin apre `/admin/users/<id>/edit` con un id che non corrisponde a nessun profilo
 - **THEN** riceve la pagina 404
+
+#### Scenario: Impostazione del contenuto QR
+- **WHEN** un admin compila il campo del contenuto QR e salva
+- **THEN** vede la conferma e la tessera dell'utente mostra un QR code con quel contenuto
+
+#### Scenario: Rimozione del contenuto QR
+- **WHEN** un admin svuota il campo del contenuto QR e salva
+- **THEN** vede la conferma e la tessera dell'utente non mostra più alcun QR code
+
+#### Scenario: Modifica di nome e cognome
+- **WHEN** un admin compila o svuota Nome e Cognome e salva
+- **THEN** vede la conferma, i campi mantengono il valore inviato e la tessera dell'utente segue la regola nome/cognome di `membership-card`
 
 #### Scenario: Cambio di username
 - **WHEN** un admin salva un nuovo username valido per l'utente

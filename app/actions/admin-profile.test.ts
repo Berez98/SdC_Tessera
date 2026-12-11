@@ -41,6 +41,7 @@ function makeIdentity(id: string, role: "admin" | "user"): ProfileResult {
       id, username: `user_${id.slice(-1)}`, display_name: `User ${id.slice(-1)}`, role,
       created_at: "2026-01-01T00:00:00Z", bio: null, avatar_path: null, theme_color: "slate",
       updated_at: "2026-01-01T00:00:00Z", notify_new_posts: true, notify_new_polls: true,
+      first_name: null, last_name: null, qr_content: null,
     },
   };
 }
@@ -142,10 +143,13 @@ const { updateUserProfileAsAdmin } = await import("./admin.ts");
 
 const input = {
   displayName: "Target User",
+  firstName: null,
+  lastName: null,
   username: "target",
   bio: null,
   themeColor: "slate",
   role: "user",
+  qrContent: null,
   avatarPath: null,
   removeAvatar: false,
 };
@@ -218,14 +222,17 @@ test("rejects an invalid or missing target without writing", async (t) => {
 
 test("validates every field and accepts an unchanged legacy username", async () => {
   const invalid = await updateUserProfileAsAdmin(targetId, {
-    ...input, displayName: "", username: "AB", bio: "x".repeat(301), themeColor: "teal",
+    ...input,
+    displayName: "", username: "AB", bio: "x".repeat(301), themeColor: "teal",
+    firstName: "x".repeat(61), lastName: "x".repeat(61), qrContent: "riga1\nriga2",
     role: "owner", avatarPath: `${adminId}/${newFile}`,
   });
   assert.equal(invalid.ok, false);
   if (!invalid.ok) {
     assert.equal(invalid.code, "validation");
     assert.deepEqual(Object.keys(invalid.fieldErrors ?? {}).sort(), [
-      "avatarPath", "bio", "displayName", "role", "themeColor", "username",
+      "avatarPath", "bio", "displayName", "firstName", "lastName",
+      "qrContent", "role", "themeColor", "username",
     ]);
   }
   assert.equal(state.updates.length, 0);
@@ -264,6 +271,39 @@ test("blocks the self-demotion of the last admin", async () => {
   assert.equal(state.updates[0].role, "user");
 });
 
+test("sets, replaces and clears the QR content of another user", async () => {
+  const set = await updateUserProfileAsAdmin(targetId, {
+    ...input,
+    firstName: "Anna",
+    lastName: "Bianchi",
+    qrContent: "tessera-2026-0001",
+  });
+  assert.equal(set.ok, true);
+  assert.deepEqual(state.updates[0], {
+    display_name: "Target User",
+    first_name: "Anna",
+    last_name: "Bianchi",
+    username: "target",
+    bio: null,
+    theme_color: "slate",
+    role: "user",
+    qr_content: "tessera-2026-0001",
+  });
+
+  state.updates.length = 0;
+  state.invalidated.length = 0;
+  const replaced = await updateUserProfileAsAdmin(targetId, { ...input, qrContent: "tessera-2026-0002" });
+  assert.equal(replaced.ok, true);
+  assert.equal(state.updates[0].qr_content, "tessera-2026-0002");
+
+  state.updates.length = 0;
+  state.invalidated.length = 0;
+  const cleared = await updateUserProfileAsAdmin(targetId, { ...input, qrContent: null });
+  assert.equal(cleared.ok, true);
+  assert.equal(state.updates[0].qr_content, null);
+  assert.deepEqual(state.invalidated, ["/", "/admin/users", `/admin/users/${targetId}/edit`, "/u/target"]);
+});
+
 test("lets an admin change the role or username of another user without a self-check", async () => {
   state.profile = { id: targetId, username: "target", role: "admin", avatar_path: null };
   const demoted = await updateUserProfileAsAdmin(targetId, { ...input, role: "user" });
@@ -285,10 +325,13 @@ test("renames a user, revalidates both profile addresses and reports duplicates 
   assert.equal(renamed.ok, true);
   assert.deepEqual(state.updates, [{
     display_name: "Target User",
+    first_name: null,
+    last_name: null,
     username: "new_name",
     bio: null,
     theme_color: "slate",
     role: "user",
+    qr_content: null,
   }]);
   assert.deepEqual([...state.invalidated].sort(), [
     "/", "/admin/users", `/admin/users/${targetId}/edit`, "/u/new_name", "/u/target",

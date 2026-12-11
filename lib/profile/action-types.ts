@@ -3,10 +3,13 @@ import type { Role } from "../supabase/roles.ts";
 
 export type ProfileField =
   | "displayName"
+  | "firstName"
+  | "lastName"
   | "username"
   | "bio"
   | "themeColor"
   | "role"
+  | "qrContent"
   | "avatarPath";
 
 export type ProfileActionFailure = {
@@ -40,6 +43,8 @@ export type ProfileAvatarInput = {
 
 export type UpdateOwnProfileInput = ProfileAvatarInput & {
   displayName: string;
+  firstName: string | null;
+  lastName: string | null;
   bio: string | null;
   themeColor: ProfileTheme;
 };
@@ -47,6 +52,7 @@ export type UpdateOwnProfileInput = ProfileAvatarInput & {
 export type AdminProfileUpdateInput = UpdateOwnProfileInput & {
   username: string;
   role: Role;
+  qrContent: string | null;
 };
 
 export type ProfileInputValidation<T> =

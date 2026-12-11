@@ -10,6 +10,9 @@ import type {
 
 const DISPLAY_NAME_MAX_LENGTH = 100;
 const BIO_MAX_LENGTH = 300;
+const NAME_MAX_LENGTH = 60;
+const QR_CONTENT_MAX_LENGTH = 200;
+const QR_CONTENT_CONTROL_PATTERN = /[\u0000-\u001F\u007F]/;
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const AVATAR_FILE_SOURCE =
@@ -66,6 +69,54 @@ function readBio(value: unknown): FieldResult<string | null> {
     };
   }
   return { ok: true, value: value.trim() || null };
+}
+
+function readCardName(
+  value: unknown,
+  field: "firstName" | "lastName",
+  noun: string,
+): FieldResult<string | null> {
+  if (value === undefined || value === null) return { ok: true, value: null };
+  if (typeof value !== "string") {
+    return { ok: false, field, message: `Inserisci un ${noun} valido.` };
+  }
+  const name = value.trim();
+  if (Array.from(name).length > NAME_MAX_LENGTH) {
+    return {
+      ok: false,
+      field,
+      message: `Il ${noun} puo avere al massimo 60 caratteri.`,
+    };
+  }
+  return { ok: true, value: name || null };
+}
+
+function readQrContent(value: unknown): FieldResult<string | null> {
+  if (value === undefined || value === null) return { ok: true, value: null };
+  if (typeof value !== "string") {
+    return {
+      ok: false,
+      field: "qrContent",
+      message: "Inserisci un contenuto QR valido.",
+    };
+  }
+  const content = value.trim();
+  if (QR_CONTENT_CONTROL_PATTERN.test(content)) {
+    return {
+      ok: false,
+      field: "qrContent",
+      message:
+        "Il contenuto QR deve stare su una sola riga, senza caratteri di controllo.",
+    };
+  }
+  if (Array.from(content).length > QR_CONTENT_MAX_LENGTH) {
+    return {
+      ok: false,
+      field: "qrContent",
+      message: "Il contenuto QR puo avere al massimo 200 caratteri.",
+    };
+  }
+  return { ok: true, value: content || null };
 }
 
 function readThemeColor(value: unknown): FieldResult<ProfileTheme> {
@@ -140,6 +191,8 @@ export function validateUpdateOwnProfile(
   }
 
   const displayName = readDisplayName(input.displayName);
+  const firstName = readCardName(input.firstName, "firstName", "nome");
+  const lastName = readCardName(input.lastName, "lastName", "cognome");
   const bio = readBio(input.bio);
   const themeColor = readThemeColor(input.themeColor);
   const avatar = readAvatar(
@@ -148,13 +201,15 @@ export function validateUpdateOwnProfile(
     input.avatarPath,
     "Carica l'avatar nel tuo spazio personale.",
   );
-  if (!displayName.ok || !bio.ok || !themeColor.ok || !avatar.ok) {
-    return failed([displayName, bio, themeColor, avatar]);
+  if (!displayName.ok || !firstName.ok || !lastName.ok || !bio.ok || !themeColor.ok || !avatar.ok) {
+    return failed([displayName, firstName, lastName, bio, themeColor, avatar]);
   }
   return {
     ok: true,
     data: {
       displayName: displayName.value,
+      firstName: firstName.value,
+      lastName: lastName.value,
       bio: bio.value,
       themeColor: themeColor.value,
       avatarPath: avatar.value.avatarPath,
@@ -176,26 +231,52 @@ export function validateAdminProfileUpdate(
 
   const displayName = readDisplayName(input.displayName);
   const username = readUsername(input.username, target.username);
+  const firstName = readCardName(input.firstName, "firstName", "nome");
+  const lastName = readCardName(input.lastName, "lastName", "cognome");
   const bio = readBio(input.bio);
   const themeColor = readThemeColor(input.themeColor);
   const role = readRole(input.role);
+  const qrContent = readQrContent(input.qrContent);
   const avatar = readAvatar(
     target.id,
     input.removeAvatar,
     input.avatarPath,
     "L'avatar deve stare nella cartella dell'utente selezionato.",
   );
-  if (!displayName.ok || !username.ok || !bio.ok || !themeColor.ok || !role.ok || !avatar.ok) {
-    return failed([displayName, username, bio, themeColor, role, avatar]);
+  if (
+    !displayName.ok
+    || !username.ok
+    || !firstName.ok
+    || !lastName.ok
+    || !bio.ok
+    || !themeColor.ok
+    || !role.ok
+    || !qrContent.ok
+    || !avatar.ok
+  ) {
+    return failed([
+      displayName,
+      username,
+      firstName,
+      lastName,
+      bio,
+      themeColor,
+      role,
+      qrContent,
+      avatar,
+    ]);
   }
   return {
     ok: true,
     data: {
       displayName: displayName.value,
       username: username.value,
+      firstName: firstName.value,
+      lastName: lastName.value,
       bio: bio.value,
       themeColor: themeColor.value,
       role: role.value,
+      qrContent: qrContent.value,
       avatarPath: avatar.value.avatarPath,
       removeAvatar: avatar.value.removeAvatar,
     },

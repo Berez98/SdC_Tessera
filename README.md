@@ -450,17 +450,24 @@ inclusi nell'anteprima.
 
 ### Profili: azioni e limiti
 
-`updateOwnProfile` cambia soltanto il proprio `display_name`, `bio`,
-`theme_color` e `avatar_path`. `updateUserProfileAsAdmin` rilegge sessione e
-ruolo a ogni chiamata e aggiunge `username` e `role`: un username nuovo usa
+`updateOwnProfile` cambia soltanto il proprio `display_name`, `first_name`,
+`last_name`, `bio`, `theme_color` e `avatar_path`: il contenuto QR della
+tessera non e tra i campi che puo scrivere, anche se arriva nell'input.
+`updateUserProfileAsAdmin` rilegge sessione e
+ruolo a ogni chiamata e aggiunge `username`, `role` e `qr_content`: un
+username nuovo usa
 3-24 caratteri lowercase/numeri/underscore, un username invariato resta valido
 anche se creato con la regola precedente, e un admin non puo togliersi il
 ruolo quando e l'unico (`last_admin`). Entrambe usano il client cookie di chi
 richiede, mai la chiave `service_role`: RLS e trigger restano l'ultima
 barriera anche davanti a un bug dell'interfaccia.
 
-Limiti: display name 1-100 dopo trim, bio fino a 300 caratteri contati come
-in PostgreSQL, uno dei sei temi. L'avatar va caricato prima nel bucket
+Limiti: display name 1-100 dopo trim, nome e cognome fino a 60 caratteri dopo
+trim (vuoti ammessi), contenuto QR fino a 200 caratteri su una sola riga senza
+caratteri di controllo (vuoto ammesso), bio fino a 300 caratteri contati come
+in PostgreSQL, uno dei sei temi. Sulla tessera Nome e Cognome compaiono solo
+quando entrambi sono valorizzati, altrimenti si mostra il nome visualizzato.
+L'avatar va caricato prima nel bucket
 `avatars` come `<id proprietario>/<uuid>.webp` e passato all'azione, che
 verifica prefisso e presenza dell'oggetto. Senza `avatarPath` e senza
 `removeAvatar` l'avatar esistente resta invariato; inviarli insieme e un
@@ -511,17 +518,23 @@ callback e non alterano l'esito della creazione. Gli endpoint che rispondono
   switch del composer e barra filtri `Tutti | Post | Sondaggi`, card e azioni
   disponibili ai membri autenticati. Un profilo non configurato o un errore
   database produce un messaggio distinto con possibilita di uscire.
-- `/u/[username]`: profilo pubblico con banner, bordo avatar, badge e pulsanti
-  nel colore del tema dell'utente, avatar (o iniziali), nome, `@username`,
-  eventuale badge `Admin`, bio, data di iscrizione e numero di post. I post
+- `/u/[username]`: profilo pubblico presentato come tessera del gruppo:
+  striscia con il logo usato in header e login e il nome "Riprendiamoci",
+  fascia, bordo avatar, badge e pulsanti
+  nel colore del tema dell'utente, avatar (o iniziali), Nome e Cognome quando
+  entrambi sono valorizzati (altrimenti il nome visualizzato), `@username`,
+  eventuale badge `Admin`, bio, QR code se l'admin ne ha impostato il
+  contenuto, data di iscrizione e numero di post. I post
   sono paginati come nel feed e senza composer. Il pulsante e contestuale:
   **Modifica profilo** per il proprietario, **Modifica utente** per un admin
   che guarda un profilo altrui, nessuno per gli altri. Username inesistente
   restituisce 404; errori di lettura sono distinti da zero post.
-- `/settings/profile`: display name, bio con contatore su 300 caratteri,
+- `/settings/profile`: display name, Nome e Cognome facoltativi (con il
+  suggerimento sulla tessera), bio con contatore su 300 caratteri,
   selettore del tema con sei swatch e anteprima immediata, avatar con
   anteprima circolare locale e rimozione. Username e ruolo sono in sola
-  lettura. Salvataggio con conferma accessibile; in caso di errore i dati
+  lettura e non esiste alcun campo per il contenuto QR della tessera.
+  Salvataggio con conferma accessibile; in caso di errore i dati
   inseriti restano nel form. Sotto il form compare la sezione **Notifiche** con
   lo stato del dispositivo (valutato dopo il mount tra *Attive su questo
   dispositivo*, *Disattivate*, *Permesso bloccato nelle impostazioni del
@@ -541,7 +554,9 @@ callback e non alterano l'esito della creazione. Gli endpoint che rispondono
   un utente `user` di default oppure un altro `admin`, mostra conferma/errori
   e svuota la password al successo.
 - `/admin/users/[id]/edit`: riservata agli admin, precompila display name,
-  username, bio, tema, ruolo e avatar dell'utente selezionato. Cambiare lo
+  nome, cognome,
+  username, bio, tema, ruolo, contenuto QR della tessera e avatar dell'utente
+  selezionato. Cambiare lo
   username sposta l'indirizzo del profilo: il nuovo `/u/<username>` risponde
   subito e il vecchio restituisce 404. Un id inesistente restituisce 404.
 - `/admin/cleanup`: scelta della soglia, anteprima esatta e conferma esplicita;
@@ -623,7 +638,10 @@ verifica anteprima, conteggi Database/Storage, invalidazione della soglia e
 dialogo di conferma; annulla il dialogo e non elimina i post candidati
 preesistenti. `test:profile-ui` usa due membri e un admin temporanei per
 verificare in Chromium header e collegamenti al profilo, form impostazioni
-(con contatore bio, anteprima tema e avatar), azioni contestuali su `/u/<username>`,
+(con nome, cognome, contatore bio, anteprima tema e avatar), azioni contestuali
+su `/u/<username>`, la tessera con nome e cognome e il QR code decodificato
+dello screenshot a 320 CSS pixel (deviceScaleFactor 3, Light e Dark) con
+`jsqr` come dipendenza di sviluppo,
 modifica amministrativa con cambio username (il vecchio indirizzo mostra la pagina 404 con noindex),
 upload dell'avatar dell'admin per altri utenti, redirect anonimo e layout a
 320 CSS pixel. `test:navigation-ui` usa un account temporaneo per verificare in
@@ -654,3 +672,44 @@ npm run test:calendar
 npm run test:calendar-rls
 npm run test:calendar-ui
 ```
+
+### Tessera del profilo: nome, cognome e QR code
+
+Applicare la migration della tessera soltanto a un progetto Supabase di
+sviluppo/test dedicato, dal SQL Editor come `postgres`:
+
+1. Eseguire una volta
+   [la migration della tessera](supabase/migrations/20261211120000_profile_membership_card.sql),
+   dopo quelle di auth-and-roles, del feed, dei profili, dei sondaggi, delle
+   notifiche push e del calendario. Aggiunge a `profiles` le colonne
+   `first_name` e `last_name` (nullable, da 1 a 60 caratteri quando
+   valorizzate) e `qr_content` (nullable, al massimo 200 caratteri, su una
+   sola riga, senza caratteri di controllo), sostituisce il trigger
+   `profiles_protect_fields` in modo che il contenuto QR sia modificabile
+   solo dagli admin e chiude con `NOTIFY pgrst, 'reload schema'`.
+   `npm run db:migrate` esegue solo la migration auth iniziale e non va usato
+   per questa.
+2. Eseguire integralmente
+   [i test SQL della tessera](supabase/tests/profile_membership_card.sql), poi
+   rieseguire quelli di user-profiles, auth-and-roles, feed, push e sondaggi
+   per confermare che nulla sia regredito. Tutti terminano con `ROLLBACK`.
+3. Rigenerare i tipi con `npm run db:types` e verificare con
+   `npm run typecheck`.
+4. Eseguire `npm run test:profile-rls` sul progetto di sviluppo: crea account
+   temporanei e verifica via API REST le policy, il trigger e i vincoli dei
+   nuovi campi, e tenta il cleanup di tutti gli account.
+
+La pagina `/u/[username]` mostra la tessera del gruppo con il logo usato in
+header e login (`/icons/logo.png`, nome "Riprendiamoci"), la fascia del tema
+del profilo, avatar oppure iniziali, Nome e Cognome quando entrambi sono
+valorizzati (altrimenti il nome visualizzato), `@username`, badge `Admin`,
+bio, il QR code se l'admin ne ha impostato il contenuto, data di iscrizione e
+numero di post. Il QR e generato sul server come SVG inline con
+`qrcode-generator` (MIT, senza dipendenze): moduli scuri su fondo bianco con
+zona di quiete, identico in Light e Dark mode. Il contenuto del QR non e
+interpretato dall'app: e testo visibile a chi apre il profilo, non viene mai
+reso come link e non finisce nei log. Il membro modifica Nome e Cognome da
+`/settings/profile`; l'admin li cambia insieme al contenuto QR da
+`/admin/users/[id]/edit`. Lasciando vuoto il contenuto QR la tessera non
+mostra alcun codice.
+

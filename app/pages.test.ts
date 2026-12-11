@@ -29,6 +29,7 @@ const authorized: ProfileResult = {
     bio: null, avatar_path: null, theme_color: "slate",
     updated_at: "2026-11-29T00:00:00Z",
     notify_new_posts: true, notify_new_polls: true,
+    first_name: null, last_name: null, qr_content: null,
   },
 };
 const member: ProfileResult = {
@@ -43,6 +44,7 @@ const member: ProfileResult = {
     bio: null, avatar_path: null, theme_color: "slate",
     updated_at: "2026-11-29T00:00:00Z",
     notify_new_posts: true, notify_new_polls: true,
+    first_name: null, last_name: null, qr_content: null,
   },
 };
 const targetProfile: Profile = {
@@ -51,6 +53,7 @@ const targetProfile: Profile = {
   bio: "Bio dell'autore", avatar_path: "test-target/00000000-0000-4000-8000-0000000000aa.webp",
   theme_color: "emerald", updated_at: "2026-01-01T00:00:00Z",
   notify_new_posts: true, notify_new_polls: true,
+  first_name: null, last_name: null, qr_content: null,
 };
 
 const emptyPage = { items: [], nextCursor: null };
@@ -302,6 +305,7 @@ const { PollCard } = await import("./components/poll-card.tsx");
 const { PollEditForm } = await import("./components/poll-edit-form.tsx");
 const { FeedFilterBar } = await import("./components/feed-filter-bar.tsx");
 const { AdminPollsPanel } = await import("./components/admin-polls-panel.tsx");
+const { MembershipCard } = await import("./components/membership-card.tsx");
 
 const profilePage = (username: string) =>
   ProfilePage({ params: Promise.resolve({ username }) });
@@ -1071,12 +1075,15 @@ test("profile page distinguishes database failures from 404 and offers logout", 
 test("profile page renders the themed header, the counts and the contextual action", async () => {
   const adminView = await renderApp(profilePage("target"));
   expect(adminView).toContain("bg-linear-to-r from-emerald-500 to-emerald-700");
+  expect(adminView).toContain("Riprendiamoci");
+  expect(adminView).toContain('src="/icons/logo.png"');
   expect(adminView).toContain('src="https://storage.example/signed/target"');
   expect(adminView).toContain("ring-emerald-400");
   expect(adminView).toContain("Bio dell&#x27;autore");
   expect(adminView).toContain("@target");
   expect(adminView).toContain("Membro dal");
   expect(adminView).toContain("<dd>3</dd>");
+  expect(adminView).not.toContain("QR code della tessera");
   expect(adminView).toContain('href="/admin/users/test-target/edit"');
   expect(adminView).toContain("Modifica utente");
   expect(adminView).not.toContain("Modifica profilo");
@@ -1112,6 +1119,56 @@ test("profile page renders the themed header, the counts and the contextual acti
   expect(adminTarget.slice(adminTarget.indexOf("<main"), adminTarget.indexOf("</main>"))).toContain(">Admin</span>");
   expect(adminTarget).toContain("Impossibile caricare i post. Riprova.");
   expect(adminTarget).not.toContain("https://storage.example/signed/target");
+});
+
+test("membership card shows group identity, labeled names and the QR code", async () => {
+  const card = (profile: Profile, isOwner = false, viewerIsAdmin = false) =>
+    renderToStaticMarkup(
+      createElement(MembershipCard, { profile, avatarUrl: null, postCount: 3, isOwner, viewerIsAdmin }),
+    );
+
+  const withNames = card({
+    ...targetProfile,
+    first_name: "Anna",
+    last_name: "Bianchi Neri",
+    qr_content: "https://riprendiamoci.example/tessera",
+  });
+  expect(withNames).toContain("Riprendiamoci");
+  expect(withNames).toContain('src="/icons/logo.png"');
+  expect(withNames).toContain(">Nome</span>");
+  expect(withNames).toContain(">Cognome</span>");
+  expect(withNames).toContain('id="profile-first-name">Anna</span>');
+  expect(withNames).toContain('id="profile-last-name">Bianchi Neri</span>');
+  expect(withNames).toContain('aria-labelledby="profile-first-name profile-last-name"');
+  expect(withNames).not.toContain(">Target</h1>");
+  expect(withNames).toContain('aria-label="QR code della tessera"');
+  expect(withNames).toContain("<path");
+  expect(withNames).toContain("bg-white");
+  expect(withNames).toContain("Contenuto: https://riprendiamoci.example/tessera");
+  expect(withNames).not.toContain("<a ");
+  expect(withNames).not.toContain("Modifica profilo");
+
+  const withDisplay = card({ ...targetProfile }, true);
+  expect(withDisplay).toContain('id="profile-heading">Target</h1>');
+  expect(withDisplay).not.toContain(">Nome</span>");
+  expect(withDisplay).not.toContain(">Cognome</span>");
+  expect(withDisplay).not.toContain("QR code della tessera");
+  expect(withDisplay).not.toContain("Contenuto:");
+  expect(withDisplay).toContain("Modifica profilo");
+
+  const partial = card({ ...targetProfile, first_name: "Anna", last_name: "   " });
+  expect(partial).toContain('id="profile-heading">Target</h1>');
+  expect(partial).not.toContain(">Cognome</span>");
+
+  const withMarkup = card({
+    ...targetProfile,
+    first_name: "Anna",
+    last_name: "Bianchi",
+    qr_content: "<script>alert(1)</script> & amici",
+  });
+  expect(withMarkup).toContain("&lt;script&gt;alert(1)&lt;/script&gt; &amp; amici");
+  expect(withMarkup).not.toContain("<script>");
+  expect(withMarkup).not.toContain("<a ");
 });
 
 test("settings page requires a session and renders the editable form with read-only identity", async () => {

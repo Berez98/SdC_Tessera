@@ -152,6 +152,43 @@ try {
   assert.equal(persisted.avatar_path, null);
   assert.equal(persisted.role, "user");
 
+  expectDenied(await request(
+    publicKey, `/rest/v1/profiles?id=eq.${author.id}`, "PATCH",
+    { qr_content: "member-attempt", display_name: "Must not persist" }, author.token,
+  ), "QR content change by member");
+  const ownNames = expectSuccess(await request(
+    publicKey,
+    `/rest/v1/profiles?id=eq.${author.id}&select=first_name,last_name,qr_content,display_name`,
+    "PATCH",
+    { first_name: "Mario", last_name: "Rossi" },
+    author.token,
+  ), "Own first and last name UPDATE");
+  assert.equal(ownNames.length, 1);
+  assert.equal(ownNames[0].first_name, "Mario");
+  assert.equal(ownNames[0].last_name, "Rossi");
+  assert.equal(ownNames[0].qr_content, null,
+    "The member QR content stays untouched by the names UPDATE");
+  expectRejected(await request(
+    publicKey, `/rest/v1/profiles?id=eq.${author.id}`, "PATCH",
+    { first_name: "x".repeat(61) }, author.token,
+  ), "Oversized first name");
+  expectRejected(await request(
+    publicKey, `/rest/v1/profiles?id=eq.${author.id}`, "PATCH",
+    { last_name: "x".repeat(61) }, author.token,
+  ), "Oversized last name");
+  expectRejected(await request(
+    publicKey, `/rest/v1/profiles?id=eq.${author.id}`, "PATCH",
+    { qr_content: "riga1\nriga2" }, author.token,
+  ), "Multiline QR content");
+  expectRejected(await request(
+    publicKey, `/rest/v1/profiles?id=eq.${author.id}`, "PATCH",
+    { qr_content: "" }, author.token,
+  ), "Empty QR content");
+  persisted = await readProfile(author.id);
+  assert.equal(persisted.display_name, "Owner update",
+    "Rejected names and QR content attempts discard the whole UPDATE");
+  assert.equal(persisted.first_name, "Mario");
+
   const filtered = expectSuccess(await request(
     publicKey, `/rest/v1/profiles?id=eq.${other.id}`, "PATCH",
     { display_name: "Unauthorized" }, author.token,
@@ -171,6 +208,20 @@ try {
   assert.equal(adminUpdate.length, 1);
   assert.equal(adminUpdate[0].username, renamed);
   assert.equal(adminUpdate[0].role, "admin");
+
+  const qrSet = expectSuccess(await request(
+    publicKey, `/rest/v1/profiles?id=eq.${targetUser.id}&select=qr_content`, "PATCH",
+    { qr_content: "tessera-2026-0001" }, admin.token,
+  ), "Admin QR content set");
+  assert.equal(qrSet.length, 1);
+  assert.equal(qrSet[0].qr_content, "tessera-2026-0001");
+  const qrCleared = expectSuccess(await request(
+    publicKey, `/rest/v1/profiles?id=eq.${targetUser.id}&select=qr_content`, "PATCH",
+    { qr_content: null }, admin.token,
+  ), "Admin QR content removal");
+  assert.equal(qrCleared.length, 1);
+  assert.equal(qrCleared[0].qr_content, null);
+
   expectDenied(await request(
     publicKey, `/rest/v1/profiles?id=eq.${author.id}`, "PATCH",
     { created_at: "2000-01-01T00:00:00Z" }, admin.token,
@@ -186,7 +237,7 @@ try {
   expectDenied(await request(publicKey, "/rest/v1/profiles"), "Anonymous profiles SELECT");
   expectDenied(await request(publicKey, `/rest/v1/profiles?id=eq.${author.id}`,
     "PATCH", { bio: "anon" }), "Anonymous profile UPDATE");
-  console.log("Profiles RLS, trigger protections and defaults verified through REST.");
+  console.log("Profiles RLS, trigger protections, card fields and defaults verified through REST.");
 
   const ownPath = `${author.id}/${randomUUID()}.webp`;
   uploadedPaths.add(ownPath);

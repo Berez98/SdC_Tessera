@@ -20,6 +20,8 @@ type Props = {
 export function ProfileSettingsForm({ profile, avatarUrl }: Props) {
   const router = useRouter();
   const [displayName, setDisplayName] = useState(profile.display_name);
+  const [firstName, setFirstName] = useState(profile.first_name ?? "");
+  const [lastName, setLastName] = useState(profile.last_name ?? "");
   const [bio, setBio] = useState(profile.bio ?? "");
   const [themeColor, setThemeColor] = useState(getProfileTheme(profile.theme_color));
   const [file, setFile] = useState<File | null>(null);
@@ -69,6 +71,8 @@ export function ProfileSettingsForm({ profile, avatarUrl }: Props) {
 
       const result = await updateOwnProfile({
         displayName,
+        firstName: firstName.trim() || null,
+        lastName: lastName.trim() || null,
         bio,
         themeColor,
         avatarPath: uploadedPath,
@@ -120,6 +124,44 @@ export function ProfileSettingsForm({ profile, avatarUrl }: Props) {
         {fieldErrors.displayName && (
           <p className="mt-1 text-sm text-red-700 dark:text-red-400" role="alert">{fieldErrors.displayName}</p>
         )}
+      </div>
+
+      <div className="space-y-2">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="text-sm font-medium text-ink" htmlFor="settings-first-name">Nome</label>
+            <input
+              autoComplete="given-name"
+              className="field"
+              id="settings-first-name"
+              maxLength={60}
+              value={firstName}
+              onChange={(event) => setFirstName(event.target.value)}
+              disabled={busy}
+            />
+            {fieldErrors.firstName && (
+              <p className="mt-1 text-sm text-red-700 dark:text-red-400" role="alert">{fieldErrors.firstName}</p>
+            )}
+          </div>
+          <div>
+            <label className="text-sm font-medium text-ink" htmlFor="settings-last-name">Cognome</label>
+            <input
+              autoComplete="family-name"
+              className="field"
+              id="settings-last-name"
+              maxLength={60}
+              value={lastName}
+              onChange={(event) => setLastName(event.target.value)}
+              disabled={busy}
+            />
+            {fieldErrors.lastName && (
+              <p className="mt-1 text-sm text-red-700 dark:text-red-400" role="alert">{fieldErrors.lastName}</p>
+            )}
+          </div>
+        </div>
+        <p className="text-xs text-ink-muted">
+          Se compili entrambi, sulla tessera compaiono al posto del nome visualizzato.
+        </p>
       </div>
 
       <div>

@@ -105,7 +105,7 @@ export async function updateUserProfileAsAdmin(
       fieldErrors: validation.fieldErrors,
     };
   }
-  const { displayName, username, bio, themeColor, role, avatarPath, removeAvatar } = validation.data;
+  const { displayName, username, firstName, lastName, bio, themeColor, role, qrContent, avatarPath, removeAvatar } = validation.data;
 
   if (target.id === authorization.user.id && target.role === "admin" && role === "user") {
     const { data: otherAdmins, error: adminError } = await client
@@ -139,10 +139,13 @@ export async function updateUserProfileAsAdmin(
 
   const update: TablesUpdate<"profiles"> = {
     display_name: displayName,
+    first_name: firstName,
+    last_name: lastName,
     username,
     bio,
     theme_color: themeColor,
     role,
+    qr_content: qrContent,
   };
   const storedPath = avatarPath ?? (removeAvatar ? null : target.avatar_path);
   if (avatarPath || removeAvatar) update.avatar_path = avatarPath;

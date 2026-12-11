@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import path from "node:path";
 import { chromium, expect } from "@playwright/test";
 import {
   url, publicKey, secretKey, createTestUser, discoverTestIds, cleanupTestUsers,
 } from "./supabase-test-helpers.mjs";
 
 const base = new URL(process.env.LOCAL_TEST_URL || "http://localhost:3000");
+const jsqrPath = path.join(process.cwd(), "node_modules", "jsqr", "dist", "jsQR.js");
 assert.ok(["127.0.0.1", "localhost"].includes(base.hostname),
   "UI tests must run only against a local server");
 const createdIds = [];
@@ -31,6 +33,34 @@ async function noOverflow(page) {
     width: window.innerWidth,
   }));
   assert.ok(scrollWidth <= width, `Horizontal overflow at ${width} CSS pixels`);
+}
+
+async function addJsQrDecoder(page) {
+  await page.addScriptTag({ path: jsqrPath });
+}
+
+async function decodeQr(page, locator) {
+  const screenshot = await locator.screenshot();
+  const dataUrl = `data:image/png;base64,${screenshot.toString("base64")}`;
+  return page.evaluate(async (source) => {
+    const image = document.createElement("img");
+    image.src = source;
+    await new Promise((resolve, reject) => {
+      image.onload = resolve;
+      image.onerror = () => reject(new Error("QR screenshot could not be loaded"));
+    });
+    const canvas = document.createElement("canvas");
+    canvas.width = image.naturalWidth;
+    canvas.height = image.naturalHeight;
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Canvas 2D is unavailable in the test browser");
+    context.drawImage(image, 0, 0);
+    const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
+    const decoder = globalThis.jsQR;
+    if (typeof decoder !== "function") throw new Error("jsQR is not loaded in the page");
+    const decoded = decoder(imageData.data, imageData.width, imageData.height);
+    return decoded ? decoded.data : null;
+  }, dataUrl);
 }
 
 function trackAvatarUploads(page) {
@@ -102,6 +132,9 @@ try {
   await page.waitForLoadState("networkidle");
   await expect(page.locator("dd").getByText(`@${member.username}`)).toBeVisible();
   await expect(page.getByText("solo un amministratore puo cambiare username e ruolo")).toBeVisible();
+  await expect(page.getByLabel("Nome", { exact: true })).toHaveValue("");
+  await expect(page.getByLabel("Cognome", { exact: true })).toHaveValue("");
+  await expect(page.getByLabel("Contenuto QR della tessera")).toHaveCount(0);
   await expect(page.getByText("Aspetto dell'app")).toHaveCount(0);
   await expect(page.getByAltText("Avatar di Profile UI Member")).toHaveCount(0);
   await noOverflow(page);
@@ -169,6 +202,78 @@ try {
   await adminPage.getByRole("button", { name: "Salva modifiche" }).click();
   await expect(adminPage.getByText("Profilo aggiornato.")).toBeVisible();
 
+  stage = "admin sets the card fields";
+  await adminPage.goto(new URL(`/admin/users/${other.id}/edit`, base).href);
+  await adminPage.waitForLoadState("networkidle");
+  const qrContent = `https://riprendiamoci.example/tessera/${randomUUID().replaceAll("-", "").slice(0, 24)}?nome=René&gruppo=Riprendiamoci`;
+  await adminPage.getByLabel("Nome", { exact: true }).fill("Renata");
+  await adminPage.getByLabel("Cognome", { exact: true }).fill("Bianchi Neri");
+  await adminPage.getByLabel("Contenuto QR della tessera").fill(qrContent);
+  await expect(adminPage.getByText(`${qrContent.length}/200`)).toBeVisible();
+  await adminPage.getByRole("button", { name: "Salva modifiche" }).click();
+  await expect(adminPage.getByText("Profilo aggiornato.")).toBeVisible();
+
+  stage = "card of the other member";
+  await page.goto(new URL(`/u/${other.username}`, base).href);
+  await page.waitForLoadState("networkidle");
+  await expect(page.getByRole("heading", { name: "Renata Bianchi Neri", level: 1 })).toBeVisible();
+  await expect(page.getByText("Nome", { exact: true })).toBeVisible();
+  await expect(page.getByText("Cognome", { exact: true })).toBeVisible();
+  const qrImage = page.getByRole("img", { name: "QR code della tessera" });
+  await expect(qrImage).toBeVisible();
+  await expect(page.getByText(`Contenuto: ${qrContent}`)).toBeAttached();
+  await expect(page.locator("a", { hasText: "riprendiamoci.example" })).toHaveCount(0);
+  await noOverflow(page);
+
+  stage = "QR decode at 320px in light mode";
+  const lightQrContext = await browser.newContext({
+    viewport: { width: 320, height: 760 },
+    deviceScaleFactor: 3,
+    colorScheme: "light",
+  });
+  const lightQrPage = await lightQrContext.newPage();
+  await login(lightQrPage, member);
+  await lightQrPage.goto(new URL(`/u/${other.username}`, base).href);
+  await lightQrPage.waitForLoadState("networkidle");
+  const lightQr = lightQrPage.getByRole("img", { name: "QR code della tessera" });
+  await expect(lightQr).toBeVisible();
+  await addJsQrDecoder(lightQrPage);
+  assert.equal(await decodeQr(lightQrPage, lightQr), qrContent);
+  await noOverflow(lightQrPage);
+  await lightQrContext.close();
+
+  stage = "QR decode at 320px in dark mode";
+  const darkQrContext = await browser.newContext({
+    viewport: { width: 320, height: 760 },
+    deviceScaleFactor: 3,
+    colorScheme: "dark",
+  });
+  const darkQrPage = await darkQrContext.newPage();
+  await login(darkQrPage, member);
+  await darkQrPage.goto(new URL(`/u/${other.username}`, base).href);
+  await darkQrPage.waitForLoadState("networkidle");
+  const darkQr = darkQrPage.getByRole("img", { name: "QR code della tessera" });
+  await expect(darkQr).toBeVisible();
+  await addJsQrDecoder(darkQrPage);
+  assert.equal(await decodeQr(darkQrPage, darkQr), qrContent);
+  await noOverflow(darkQrPage);
+  await darkQrContext.close();
+
+  stage = "admin clears the QR content";
+  await adminPage.goto(new URL(`/admin/users/${other.id}/edit`, base).href);
+  await adminPage.waitForLoadState("networkidle");
+  await adminPage.getByLabel("Contenuto QR della tessera").fill("");
+  await adminPage.getByRole("button", { name: "Salva modifiche" }).click();
+  await expect(adminPage.getByText("Profilo aggiornato.")).toBeVisible();
+
+  stage = "card without QR";
+  await page.goto(new URL(`/u/${other.username}`, base).href);
+  await page.waitForLoadState("networkidle");
+  await expect(page.getByRole("heading", { name: "Renata Bianchi Neri", level: 1 })).toBeVisible();
+  await expect(page.getByRole("img", { name: "QR code della tessera" })).toHaveCount(0);
+  await expect(page.getByText("Contenuto:", { exact: false })).toHaveCount(0);
+  await noOverflow(page);
+
   stage = "renamed profile";
   await page.goto(new URL(`/u/${newUsername}`, base).href);
   await page.waitForLoadState("networkidle");
@@ -235,7 +340,7 @@ try {
   assert.deepEqual(adminPageErrors, [], "Admin interactions must not raise browser errors");
   await noOverflow(page);
   assert.deepEqual(pageErrors, [], "Profile interactions must not raise browser errors");
-  console.log("Profile UI: header, impostazioni, temi, avatar, azioni contestuali, modifica admin, cambio username, 404 e 320px verificati.");
+  console.log("Profile UI: header, impostazioni, temi, avatar, tessera con nome, cognome e QR decodificato, azioni contestuali, modifica admin, cambio username, 404 e 320px verificati.");
 } catch (error) {
   primaryError = error;
 } finally {
