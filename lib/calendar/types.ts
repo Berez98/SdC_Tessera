@@ -1,3 +1,4 @@
+import type { NoteListItem } from "../notes/types.ts";
 import type { Tables } from "../supabase/database.types";
 import type { EventColor } from "./colors.ts";
 
@@ -13,6 +14,13 @@ export type CalendarEventItem = Omit<Tables<"calendar_events">, "color"> & {
   color: EventColor;
   voters: CalendarEventVoter[];
   sourcePollQuestion: string | null;
+  notesCount: number;
+};
+
+export type CalendarEventWithNotes = {
+  event: CalendarEventItem;
+  notes: NoteListItem[];
+  viewerNoteId: string | null;
 };
 
 export type PendingTieOption = {

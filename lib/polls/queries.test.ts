@@ -44,6 +44,7 @@ const memberProfile: ProfileResult = {
     updated_at: "2026-01-01T00:00:00Z",
     notify_new_posts: true,
     notify_new_polls: true,
+    notify_new_notes: true,
     first_name: null, last_name: null, qr_content: null,
   },
 };
@@ -69,6 +70,7 @@ const adminProfile: ProfileResult = {
     updated_at: "2026-01-01T00:00:00Z",
     notify_new_posts: true,
     notify_new_polls: true,
+    notify_new_notes: true,
     first_name: null, last_name: null, qr_content: null,
   },
 };

@@ -28,7 +28,7 @@ const authorized: ProfileResult = {
     role: "admin", created_at: "2026-11-29T00:00:00Z",
     bio: null, avatar_path: null, theme_color: "slate",
     updated_at: "2026-11-29T00:00:00Z",
-    notify_new_posts: true, notify_new_polls: true,
+    notify_new_posts: true, notify_new_polls: true, notify_new_notes: true,
     first_name: null, last_name: null, qr_content: null,
   },
 };
@@ -43,7 +43,7 @@ const member: ProfileResult = {
     role: "user", created_at: "2026-11-29T00:00:00Z",
     bio: null, avatar_path: null, theme_color: "slate",
     updated_at: "2026-11-29T00:00:00Z",
-    notify_new_posts: true, notify_new_polls: true,
+    notify_new_posts: true, notify_new_polls: true, notify_new_notes: true,
     first_name: null, last_name: null, qr_content: null,
   },
 };
@@ -52,7 +52,7 @@ const targetProfile: Profile = {
   role: "user", created_at: "2020-03-01T00:00:00Z",
   bio: "Bio dell'autore", avatar_path: "test-target/00000000-0000-4000-8000-0000000000aa.webp",
   theme_color: "emerald", updated_at: "2026-01-01T00:00:00Z",
-  notify_new_posts: true, notify_new_polls: true,
+  notify_new_posts: true, notify_new_polls: true, notify_new_notes: true,
   first_name: null, last_name: null, qr_content: null,
 };
 
@@ -79,6 +79,7 @@ let pushSubscriptionCountError: { code: string } | null = null;
 let notificationSettingsProps: Array<{
   notifyNewPosts: boolean;
   notifyNewPolls: boolean;
+  notifyNewNotes: boolean;
   deviceCount: number | null;
 }> = [];
 let feedResult:
@@ -103,6 +104,33 @@ let calendarMonthResult: CalendarMonthResult = {
     events: [],
     pendingTiePolls: [],
   },
+};
+let eventsListResult: { ok: true; data: Array<Record<string, unknown>> } | { ok: false; code: string; message: string } = {
+  ok: true,
+  data: [],
+};
+let eventWithNotesResult: { ok: true; data: Record<string, unknown> } | { ok: false; code: string; message: string } = {
+  ok: false,
+  code: "not_found",
+  message: "Evento non trovato.",
+};
+let notesPageResult: { ok: true; data: { items: Array<Record<string, unknown>>; nextCursor: null } } | { ok: false; code: string; message: string } = {
+  ok: true,
+  data: { items: [], nextCursor: null },
+};
+let noteDetailResult: { ok: true; data: Record<string, unknown> } | { ok: false; code: string; message: string } = {
+  ok: false,
+  code: "not_found",
+  message: "Appunto non trovato.",
+};
+let adminNotesResult: { ok: true; data: Array<Record<string, unknown>> } | { ok: false; code: string; message: string } = {
+  ok: true,
+  data: [],
+};
+let notesByIdsResult: { ok: true; data: Array<Record<string, unknown>> } | { ok: false; code: string; message: string } = {
+  ok: false,
+  code: "validation",
+  message: "Seleziona almeno due appunti.",
 };
 let viewerAvatarUrl: string | null = "https://storage.example/signed/viewer";
 let profilePageResult:
@@ -206,6 +234,7 @@ mock.module(new URL("./components/notification-settings.tsx", import.meta.url).h
   NotificationSettings: (props: {
     notifyNewPosts: boolean;
     notifyNewPolls: boolean;
+    notifyNewNotes: boolean;
     deviceCount: number | null;
   }) => {
     notificationSettingsProps.push(props);
@@ -262,11 +291,29 @@ mock.module(new URL("../lib/calendar/queries.ts", import.meta.url).href, { expor
     calendarMonthCalls.push({ month });
     return calendarMonthResult;
   },
+  getEvents: async () => eventsListResult,
+  getEventWithNotes: async () => eventWithNotesResult,
 } });
 mock.module(new URL("./actions/calendar.ts", import.meta.url).href, { exports: {
   createCalendarEvent: async () => ({ ok: true, event: {} }),
   updateCalendarEvent: async () => ({ ok: true, event: {} }),
   deleteCalendarEvent: async () => ({ ok: true, eventId: "fixture" }),
+} });
+mock.module(new URL("../lib/notes/queries.ts", import.meta.url).href, { exports: {
+  getNotes: async () => notesPageResult,
+  getNoteById: async () => noteDetailResult,
+  getNotesByIds: async () => notesByIdsResult,
+  getAdminNotes: async () => adminNotesResult,
+  getNoteFilterOptions: async () => ({
+    ok: true,
+    data: { events: [], authors: [], tags: [] },
+  }),
+} });
+mock.module(new URL("./actions/notes.ts", import.meta.url).href, { exports: {
+  createNote: async () => ({ ok: true, noteId: "fixture" }),
+  updateNote: async () => ({ ok: true, noteId: "fixture" }),
+  deleteNote: async () => ({ ok: true, noteId: "fixture" }),
+  mergeNotesAsAdmin: async () => ({ ok: true, noteId: "fixture" }),
 } });
 mock.module("next/link.js", { exports: {
   default: ({
@@ -284,6 +331,14 @@ mock.module("next/navigation.js", { exports: {
 const { default: Home } = await import("./(app)/page.tsx");
 const { default: PollsPage } = await import("./(app)/polls/page.tsx");
 const { default: CalendarPage } = await import("./(app)/calendar/page.tsx");
+const { default: CalendarEventDetailPage } = await import("./(app)/calendar/[id]/page.tsx");
+const { default: NotesPage } = await import("./(app)/notes/page.tsx");
+const { default: NewNotePage } = await import("./(app)/notes/new/page.tsx");
+const { default: NoteDetailPage } = await import("./(app)/notes/[id]/page.tsx");
+const { default: EditNotePage } = await import("./(app)/notes/[id]/edit/page.tsx");
+const { default: AdminNotesPage } = await import("./(app)/admin/notes/page.tsx");
+const { default: AdminNotesMergePage } = await import("./(app)/admin/notes/merge/page.tsx");
+const { MarkdownViewer } = await import("../components/notes/MarkdownViewer.tsx");
 const { default: AdminUsersPage } = await import("./(app)/admin/users/page.tsx");
 const { default: AdminCleanupPage } = await import("./(app)/admin/cleanup/page.tsx");
 const { default: AdminPollsPage } = await import("./(app)/admin/polls/page.tsx");
@@ -515,34 +570,45 @@ test("home includes the posts feed, user dropdown links in the header and report
   expect(failed).toContain("Impossibile caricare il feed. Riprova.");
 });
 
-test("the admin items in user dropdown and bottom nav are hidden from plain members", async () => {
+test("the admin items in user dropdown and mobile top bar are hidden from plain members", async () => {
   current = member;
   const html = await renderApp(home());
   expect(html).toContain("Il mio profilo");
   expect(html).toContain("Impostazioni profilo");
+  expect(html).toContain('href="/notes"');
   expect(html).not.toContain('href="/admin/polls"');
+  expect(html).not.toContain('href="/admin/notes"');
   expect(html).not.toContain('href="/admin/users"');
   expect(html).not.toContain('href="/admin/cleanup"');
+  expect(html).not.toContain('aria-label="Menu amministrazione"');
+
+  current = authorized;
+  const adminHtml = await renderApp(home());
+  expect(adminHtml).toContain('href="/admin/notes"');
+  expect(adminHtml).toContain('aria-label="Menu amministrazione"');
 });
 
-test("mobile bottom nav links Post, Sondaggi, Calendario, Profilo and conditional Admin", () => {
+test("mobile bottom nav links 5 fixed tabs Post, Sondaggi, Appunti, Calendario, Profilo", () => {
   const adminNav = renderToStaticMarkup(createElement(MobileBottomNav, {
     profile: authorized.ok ? authorized.profile : targetProfile,
   }));
   expect(adminNav).toContain('href="/"');
   expect(adminNav).toContain('href="/polls"');
+  expect(adminNav).toContain('href="/notes"');
   expect(adminNav).toContain('href="/calendar"');
   expect(adminNav).toContain('href="/u/test_admin"');
   expect(adminNav).toContain(">Post</span>");
   expect(adminNav).toContain(">Sondaggi</span>");
+  expect(adminNav).toContain(">Appunti</span>");
   expect(adminNav).toContain(">Calendario</span>");
   expect(adminNav).toContain(">Profilo</span>");
-  expect(adminNav).toContain(">Admin</span>");
+  expect(adminNav).not.toContain(">Admin</span>");
   expect(adminNav).not.toContain(">Crea</span>");
 
   const memberNav = renderToStaticMarkup(createElement(MobileBottomNav, {
     profile: member.ok ? member.profile : targetProfile,
   }));
+  expect(memberNav).toContain(">Appunti</span>");
   expect(memberNav).not.toContain(">Admin</span>");
 });
 
@@ -1190,6 +1256,7 @@ test("settings page requires a session and renders the editable form with read-o
   expect(notificationSettingsProps[0]).toEqual({
     notifyNewPosts: true,
     notifyNewPolls: true,
+    notifyNewNotes: true,
     deviceCount: 2,
   });
 
@@ -1247,7 +1314,7 @@ test("admin edit page guards access, returns 404 and precompiles the target iden
   expect(failed).toContain("Impossibile caricare l&#x27;utente. Riprova.");
 });
 
-test("calendar page enforces auth, hides admin actions from members, and renders colored circles and poll voters", async () => {
+test("calendar page enforces auth, allows member event creation, hides others' edit/tie actions, and renders location and notes count", async () => {
   current = { ok: false, code: "unauthenticated", message: "Accedi per continuare." };
   await expectRedirect(() => calendarPage(), "/login");
 
@@ -1262,6 +1329,7 @@ test("calendar page enforces auth, hides admin actions from members, and renders
           id: "00000000-0000-4000-8000-00000000e001",
           title: "Cena natalizia",
           description: "Piazza centrale",
+          location: "Sala civica",
           event_date: "2026-12-07",
           event_time: "20:30",
           color: "emerald",
@@ -1271,6 +1339,7 @@ test("calendar page enforces auth, hides admin actions from members, and renders
           created_at: "2026-12-01T00:00:00Z",
           updated_at: "2026-12-01T00:00:00Z",
           sourcePollQuestion: "Quando facciamo la cena?",
+          notesCount: 2,
           voters: [
             {
               id: "u1",
@@ -1304,13 +1373,16 @@ test("calendar page enforces auth, hides admin actions from members, and renders
   expect(memberHtml).toContain(">Calendario</h1>");
   expect(memberHtml).toContain("Cena natalizia");
   expect(memberHtml).toContain("20:30");
+  expect(memberHtml).toContain("Sala civica");
+  expect(memberHtml).toContain("2 appunti");
+  expect(memberHtml).toContain('href="/calendar/00000000-0000-4000-8000-00000000e001"');
   expect(memberHtml).toContain("Piazza centrale");
   expect(memberHtml).toContain("bg-emerald-600");
   expect(memberHtml).toContain("Utenti che hanno selezionato questa data (1)");
   expect(memberHtml).toContain("Anna Bianchi");
   expect(memberHtml).toContain('href="/u/anna"');
-  expect(memberHtml).not.toContain("Nuovo evento");
-  expect(memberHtml).not.toContain("Modifica");
+  expect(memberHtml).toContain("Nuovo evento");
+  expect(memberHtml).not.toContain(">Modifica<");
   expect(memberHtml).not.toContain("Sondaggi evento in pareggio da decidere");
 
   current = authorized;
@@ -1325,4 +1397,164 @@ test("calendar page enforces auth, hides admin actions from members, and renders
   const errorHtml = renderToStaticMarkup(await calendarPage());
   expect(errorHtml).toContain('role="alert"');
   expect(errorHtml).toContain("Impossibile caricare il calendario. Riprova.");
+});
+
+test("MarkdownViewer neutralizes raw HTML and javascript links while rendering GFM", () => {
+  const md = [
+    "## Ordine del giorno",
+    "",
+    "<script>alert(1)</script>",
+    "<img src=x onerror=alert(1) />",
+    "",
+    "- [x] Compito svolto",
+    "> Citazione",
+    "[Ok](https://example.org) [Bad](javascript:alert(1))",
+  ].join("\n");
+  const html = renderToStaticMarkup(createElement(MarkdownViewer, { content: md }));
+  expect(html).not.toContain("<script>");
+  expect(html).not.toContain("<img");
+  expect(html).not.toContain("javascript:");
+  expect(html).toContain("<h2");
+  expect(html).toContain("<blockquote");
+  expect(html).toContain('type="checkbox"');
+  expect(html).toContain('href="https://example.org"');
+});
+
+test("calendar detail, notes pages, and admin notes pages enforce auth/roles and render expected links", async () => {
+  const evId = "00000000-0000-4000-8000-00000000e001";
+  const note1Id = "00000000-0000-4000-8000-00000000a001";
+  const note2Id = "00000000-0000-4000-8000-00000000a002";
+
+  const note1 = {
+    id: note1Id,
+    author_id: "test-member",
+    event_id: evId,
+    title: "Appunti di Marco",
+    content: "## Punti\n- Primo",
+    tags: ["verbale"],
+    merged_from_authors: [],
+    created_at: "2026-12-08T10:00:00Z",
+    updated_at: "2026-12-08T10:00:00Z",
+    excerpt: "Punti Primo",
+    author: {
+      username: "test_member",
+      display_name: "Member",
+      avatar_path: null,
+      theme_color: "slate",
+      avatarUrl: null,
+    },
+    event: {
+      id: evId,
+      title: "Assemblea",
+      event_date: "2026-12-20",
+      event_time: "20:00",
+      color: "blue",
+      location: "Sala civica",
+    },
+  };
+  const note2 = {
+    ...note1,
+    id: note2Id,
+    author_id: "test-admin",
+    title: "Appunti di Admin",
+    author: {
+      username: "test_admin",
+      display_name: "Administrator",
+      avatar_path: null,
+      theme_color: "slate",
+      avatarUrl: null,
+    },
+  };
+
+  current = member;
+  eventWithNotesResult = {
+    ok: true,
+    data: {
+      event: {
+        id: evId,
+        title: "Assemblea",
+        description: "Ordine",
+        location: "Sala civica",
+        event_date: "2026-12-20",
+        event_time: "20:00",
+        color: "blue",
+        created_by: "test-admin",
+        source_poll_id: null,
+        source_option_id: null,
+        created_at: "2026-12-01T00:00:00Z",
+        updated_at: "2026-12-01T00:00:00Z",
+        voters: [],
+        sourcePollQuestion: null,
+        notesCount: 2,
+      },
+      notes: [note1, note2],
+      viewerNoteId: null,
+    },
+  };
+
+  const evMemberHtml = renderToStaticMarkup(
+    await CalendarEventDetailPage({ params: Promise.resolve({ id: evId }) }),
+  );
+  expect(evMemberHtml).toContain("Scrivi i tuoi appunti");
+  expect(evMemberHtml).toContain(`/notes/new?eventId=${evId}`);
+  expect(evMemberHtml).not.toContain("Unisci appunti di questo incontro");
+
+  eventWithNotesResult = {
+    ok: true,
+    data: {
+      ...eventWithNotesResult.data,
+      viewerNoteId: note1Id,
+    },
+  };
+  current = authorized;
+  const evAdminHtml = renderToStaticMarkup(
+    await CalendarEventDetailPage({ params: Promise.resolve({ id: evId }) }),
+  );
+  expect(evAdminHtml).toContain("Modifica i tuoi appunti");
+  expect(evAdminHtml).toContain("Unisci appunti di questo incontro");
+  expect(evAdminHtml).toContain(`/admin/notes/merge?ids=${note1Id},${note2Id}`);
+
+  // /notes, /notes/new, /notes/[id], /notes/[id]/edit
+  current = member;
+  notesPageResult = { ok: true, data: { items: [{ ...note1, merged_from_authors: ["Anna", "Luca"] }], nextCursor: null } };
+  const notesHtml = renderToStaticMarkup(await NotesPage({ searchParams: Promise.resolve({}) }));
+  expect(notesHtml).toContain("Appunti di Marco");
+  expect(notesHtml).toContain("Unito da Anna, Luca");
+  expect(notesHtml).toContain("Nuovo appunto");
+
+  eventsListResult = { ok: true, data: [] };
+  const newNoteHtml = renderToStaticMarkup(await NewNotePage({ searchParams: Promise.resolve({ eventId: evId }) }));
+  expect(newNoteHtml).toContain("Nuovo appunto");
+  expect(newNoteHtml).toContain("Invia notifica al gruppo");
+
+  noteDetailResult = { ok: true, data: note1 };
+  const detailHtml = renderToStaticMarkup(await NoteDetailPage({ params: Promise.resolve({ id: note1Id }) }));
+  expect(detailHtml).toContain("Esporta .md");
+  expect(detailHtml).toContain("Modifica");
+
+  const editOwnHtml = renderToStaticMarkup(await EditNotePage({ params: Promise.resolve({ id: note1Id }) }));
+  expect(editOwnHtml).toContain("Modifica appunto");
+
+  // Non-author non-admin redirected from /notes/[id]/edit
+  noteDetailResult = { ok: true, data: note2 };
+  await expectRedirect(() => EditNotePage({ params: Promise.resolve({ id: note2Id }) }), `/notes/${note2Id}`);
+
+  // Admin notes & merge guard + default-unchecked deleteSources
+  authorization = { ok: false, code: "forbidden", message: "Accesso negato" };
+  await expectRedirect(() => AdminNotesPage({ searchParams: Promise.resolve({}) }), "/");
+  await expectRedirect(() => AdminNotesMergePage({ searchParams: Promise.resolve({ ids: `${note1Id},${note2Id}` }) }), "/");
+
+  authorization = authorized;
+  adminNotesResult = { ok: true, data: [note1, note2] };
+  const adminNotesHtml = renderToStaticMarkup(await AdminNotesPage({ searchParams: Promise.resolve({}) }));
+  expect(adminNotesHtml).toContain("Gestione appunti");
+
+  notesByIdsResult = { ok: true, data: [note1, note2] };
+  const mergeHtml = renderToStaticMarkup(
+    await AdminNotesMergePage({ searchParams: Promise.resolve({ ids: `${note1Id},${note2Id}` }) }),
+  );
+  expect(mergeHtml).toContain("## Appunti di Member (@test_member)");
+  expect(mergeHtml).toContain("## Appunti di Administrator (@test_admin)");
+  expect(mergeHtml).toContain("Elimina gli appunti originali dopo il merge");
+  expect(mergeHtml).not.toMatch(/<input[^>]*type="checkbox"[^>]*checked=""[^>]*><span>Elimina gli appunti originali/);
 });

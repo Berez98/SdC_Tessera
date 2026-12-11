@@ -8,6 +8,8 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
+  FileText,
+  MapPin,
   Pencil,
   Plus,
   Trash2,
@@ -30,6 +32,7 @@ type Props = {
   initialSelectedDate?: string | null;
   initialError?: string | null;
   isAdmin: boolean;
+  viewerId?: string;
 };
 
 const WEEKDAY_LABELS = ["Lun", "Mar", "Mer", "Gio", "Ven", "Sab", "Dom"];
@@ -91,6 +94,7 @@ export function CalendarView({
   initialSelectedDate = null,
   initialError = null,
   isAdmin,
+  viewerId = "",
 }: Props) {
   const router = useRouter();
   const [events, setEvents] = useState<CalendarEventItem[]>(initialEvents);
@@ -236,7 +240,7 @@ export function CalendarView({
           <h1 className="text-2xl font-bold tracking-tight text-ink">Calendario</h1>
         </div>
 
-        {isAdmin && !creating && !editingEvent && (
+        {!creating && !editingEvent && (
           <button
             type="button"
             className="button w-full sm:w-auto"
@@ -308,7 +312,7 @@ export function CalendarView({
         </section>
       )}
 
-      {isAdmin && (creating || editingEvent) && (
+      {(creating || editingEvent) && (
         <section
           className="card space-y-3"
           aria-label={editingEvent ? "Modifica evento" : "Nuovo evento"}
@@ -458,6 +462,7 @@ export function CalendarView({
               <ul className="space-y-3">
                 {selectedDayEvents.map((ev) => {
                   const style = getEventColorStyle(ev.color);
+                  const canManage = isAdmin || (viewerId !== "" && ev.created_by === viewerId);
                   return (
                     <li key={ev.id} className={`card space-y-3 ${style.border}`}>
                       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -473,13 +478,27 @@ export function CalendarView({
                                 <span>{ev.event_time}</span>
                               </span>
                             )}
+                            {ev.location && (
+                              <span className="inline-flex items-center gap-1 text-xs font-medium text-ink-muted">
+                                <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+                                <span className="truncate max-w-48">{ev.location}</span>
+                              </span>
+                            )}
+                            <span className="badge">
+                              <FileText className="h-3 w-3" aria-hidden="true" />
+                              <span>
+                                {ev.notesCount} {ev.notesCount === 1 ? "appunto" : "appunti"}
+                              </span>
+                            </span>
                           </div>
                           <h3 className="break-words text-base font-bold text-ink sm:text-lg">
-                            {ev.title}
+                            <Link href={`/calendar/${ev.id}`} className="hover:underline">
+                              {ev.title}
+                            </Link>
                           </h3>
                         </div>
 
-                        {isAdmin && (
+                        {canManage && (
                           <div className="flex shrink-0 items-center gap-1.5">
                             <button
                               type="button"
@@ -512,6 +531,15 @@ export function CalendarView({
                           {ev.description}
                         </p>
                       )}
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                        <Link
+                          href={`/calendar/${ev.id}`}
+                          className="link text-xs sm:text-sm"
+                        >
+                          Dettagli e appunti ({ev.notesCount})
+                        </Link>
+                      </div>
 
                       {ev.source_poll_id && (
                         <div className="rounded-xl border border-border-subtle bg-surface-muted/50 p-3 space-y-2">
@@ -579,6 +607,7 @@ export function CalendarView({
                         <span className="shrink-0 text-xs text-ink-muted">
                           {formatEventDateItalian(ev.event_date)}
                           {ev.event_time ? ` · ${ev.event_time}` : ""}
+                          {ev.notesCount > 0 ? ` · ${ev.notesCount} app.` : ""}
                         </span>
                       </button>
                     </li>

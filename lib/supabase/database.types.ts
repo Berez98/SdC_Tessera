@@ -57,6 +57,7 @@ export type Database = {
           event_date: string
           event_time: string | null
           id: string
+          location: string | null
           source_option_id: string | null
           source_poll_id: string | null
           title: string
@@ -71,6 +72,7 @@ export type Database = {
           event_date: string
           event_time?: string | null
           id?: string
+          location?: string | null
           source_option_id?: string | null
           source_poll_id?: string | null
           title: string
@@ -84,6 +86,7 @@ export type Database = {
           event_date?: string
           event_time?: string | null
           id?: string
+          location?: string | null
           source_option_id?: string | null
           source_poll_id?: string | null
           title?: string
@@ -109,6 +112,61 @@ export type Database = {
             columns: ["source_poll_id"]
             isOneToOne: true
             referencedRelation: "polls"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notes: {
+        Row: {
+          author_id: string
+          content: string
+          created_at: string
+          event_id: string | null
+          id: string
+          merged_from_authors: string[]
+          search_vector: unknown
+          tags: string[]
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_id: string
+          content: string
+          created_at?: string
+          event_id?: string | null
+          id?: string
+          merged_from_authors?: string[]
+          search_vector?: never
+          tags?: string[]
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          author_id?: string
+          content?: string
+          created_at?: string
+          event_id?: string | null
+          id?: string
+          merged_from_authors?: string[]
+          search_vector?: never
+          tags?: string[]
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notes_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notes_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "calendar_events"
             referencedColumns: ["id"]
           },
         ]
@@ -300,6 +358,7 @@ export type Database = {
           first_name: string | null
           id: string
           last_name: string | null
+          notify_new_notes: boolean
           notify_new_polls: boolean
           notify_new_posts: boolean
           qr_content: string | null
@@ -317,6 +376,7 @@ export type Database = {
           first_name?: string | null
           id: string
           last_name?: string | null
+          notify_new_notes?: boolean
           notify_new_polls?: boolean
           notify_new_posts?: boolean
           qr_content?: string | null
@@ -333,6 +393,7 @@ export type Database = {
           first_name?: string | null
           id?: string
           last_name?: string | null
+          notify_new_notes?: boolean
           notify_new_polls?: boolean
           notify_new_posts?: boolean
           qr_content?: string | null
@@ -430,6 +491,17 @@ export type Database = {
         }[]
       }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      merge_notes_as_admin: {
+        Args: {
+          p_content: string
+          p_delete_sources?: boolean
+          p_event_id?: string
+          p_source_note_ids: string[]
+          p_tags?: string[]
+          p_title: string
+        }
+        Returns: string
+      }
       resolve_event_poll_tie: {
         Args: { p_admin_id: string; p_option_id: string; p_poll_id: string }
         Returns: string

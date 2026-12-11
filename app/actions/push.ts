@@ -177,9 +177,10 @@ export async function updateNotificationPreferences(
       .update({
         notify_new_posts: validation.value.notifyNewPosts,
         notify_new_polls: validation.value.notifyNewPolls,
+        notify_new_notes: validation.value.notifyNewNotes,
       })
       .eq("id", authorization.user.id)
-      .select("notify_new_posts, notify_new_polls")
+      .select("notify_new_posts, notify_new_polls, notify_new_notes")
       .single();
 
     if (error || !data) {
@@ -196,6 +197,7 @@ export async function updateNotificationPreferences(
       ok: true,
       notifyNewPosts: data.notify_new_posts,
       notifyNewPolls: data.notify_new_polls,
+      notifyNewNotes: data.notify_new_notes,
     };
   } catch (error) {
     console.error("Unexpected error updating notification preferences", {

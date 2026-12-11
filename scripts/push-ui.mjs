@@ -166,7 +166,10 @@ try {
   await expect(
     notifSection.getByRole("button", { name: "Attiva le notifiche su questo dispositivo" }),
   ).toBeDisabled();
-  await expect(notifSection.getByRole("button", { name: "Invia notifica di prova" })).toBeDisabled();
+  await expect(
+    notifSection.getByRole("button", { name: "Invia notifica di prova" }),
+  ).toBeDisabled();
+  await expect(notifSection.getByLabel("Avvisami per nuovi appunti")).toBeVisible();
   await noOverflow(settingsPage);
   await unsupportedContext.close();
 } catch (error) {

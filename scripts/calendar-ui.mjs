@@ -110,7 +110,7 @@ try {
   await page.getByRole("link", { name: "Calendario", exact: true }).click();
   await page.waitForURL(new URL("/calendar", base).href);
   await expect(page.getByRole("heading", { name: "Calendario", exact: true })).toBeVisible();
-  assert.equal(await page.getByRole("button", { name: "Nuovo evento" }).count(), 0);
+  await expect(page.getByRole("button", { name: "Nuovo evento" })).toBeVisible();
   await noOverflow(page);
 
   // Member creates an event poll with 2 candidate dates (one with time, one without)

@@ -1,8 +1,13 @@
-import type { CalendarEventItem, CalendarMonthData } from "./types.ts";
+import type {
+  CalendarEventItem,
+  CalendarEventWithNotes,
+  CalendarMonthData,
+} from "./types.ts";
 
 export type CalendarField =
   | "title"
   | "description"
+  | "location"
   | "eventDate"
   | "eventTime"
   | "color";
@@ -39,3 +44,11 @@ export type CalendarEventDeletionResult =
 export type CalendarMonthResult =
   | CalendarActionFailure
   | { ok: true; data: CalendarMonthData };
+
+export type CalendarEventsListResult =
+  | CalendarActionFailure
+  | { ok: true; data: CalendarEventItem[] };
+
+export type CalendarEventWithNotesResult =
+  | CalendarActionFailure
+  | { ok: true; data: CalendarEventWithNotes };

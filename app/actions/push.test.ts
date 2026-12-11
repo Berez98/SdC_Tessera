@@ -25,6 +25,7 @@ const memberIdentity: ProfileResult = {
     updated_at: "2026-01-01T00:00:00Z",
     notify_new_posts: true,
     notify_new_polls: true,
+    notify_new_notes: true,
     first_name: null, last_name: null, qr_content: null,
   },
 };
@@ -43,8 +44,8 @@ const state = {
   cookieDeleteError: null as { code: string } | null,
   profileUpdatePayload: null as Record<string, unknown> | null,
   profileUpdateId: null as string | null,
-  profileUpdateResult: { notify_new_posts: false, notify_new_polls: true } as
-    | { notify_new_posts: boolean; notify_new_polls: boolean }
+  profileUpdateResult: { notify_new_posts: false, notify_new_polls: true, notify_new_notes: true } as
+    | { notify_new_posts: boolean; notify_new_polls: boolean; notify_new_notes: boolean }
     | null,
   profileUpdateError: null as { code: string } | null,
   revalidated: [] as string[],
@@ -186,7 +187,7 @@ beforeEach(() => {
   state.cookieDeleteError = null;
   state.profileUpdatePayload = null;
   state.profileUpdateId = null;
-  state.profileUpdateResult = { notify_new_posts: false, notify_new_polls: true };
+  state.profileUpdateResult = { notify_new_posts: false, notify_new_polls: true, notify_new_notes: false };
   state.profileUpdateError = null;
   state.revalidated = [];
   state.testPushCalls = [];
@@ -202,7 +203,7 @@ test("unauthenticated and missing profile are denied before creating any client"
     assert.equal((await savePushSubscription(validInput)).ok, false);
     assert.equal((await removePushSubscription(validInput.endpoint)).ok, false);
     assert.equal(
-      (await updateNotificationPreferences({ notifyNewPosts: true, notifyNewPolls: false })).ok,
+      (await updateNotificationPreferences({ notifyNewPosts: true, notifyNewPolls: false, notifyNewNotes: true })).ok,
       false,
     );
     assert.equal((await sendTestPushNotification()).ok, false);
@@ -256,17 +257,18 @@ test("removePushSubscription filters by both endpoint and caller user_id", async
 });
 
 test("updateNotificationPreferences validates booleans, updates own profile, and revalidates", async () => {
-  const bad = await updateNotificationPreferences({ notifyNewPosts: "no", notifyNewPolls: true });
+  const bad = await updateNotificationPreferences({ notifyNewPosts: "no", notifyNewPolls: true, notifyNewNotes: true });
   assert.equal(bad.ok, false);
   if (!bad.ok) assert.equal(bad.code, "validation");
   assert.equal(state.clientCalls, 0);
 
-  const ok = await updateNotificationPreferences({ notifyNewPosts: false, notifyNewPolls: true });
-  assert.deepEqual(ok, { ok: true, notifyNewPosts: false, notifyNewPolls: true });
+  const ok = await updateNotificationPreferences({ notifyNewPosts: false, notifyNewPolls: true, notifyNewNotes: false });
+  assert.deepEqual(ok, { ok: true, notifyNewPosts: false, notifyNewPolls: true, notifyNewNotes: false });
   assert.equal(state.profileUpdateId, userId);
   assert.deepEqual(state.profileUpdatePayload, {
     notify_new_posts: false,
     notify_new_polls: true,
+    notify_new_notes: false,
   });
   assert.deepEqual(state.revalidated, ["/settings/profile"]);
 });

@@ -16,6 +16,7 @@ test("validateCalendarEventInput accepts valid event data and normalizes fields"
   const res = validateCalendarEventInput({
     title: "  Cena di primavera  ",
     description: "  Portate qualcosa da condividere  ",
+    location: "  Sala civica  ",
     eventDate: "2026-12-20",
     eventTime: "20:30:00",
     color: "emerald",
@@ -25,6 +26,7 @@ test("validateCalendarEventInput accepts valid event data and normalizes fields"
     assert.deepEqual(res.data, {
       title: "Cena di primavera",
       description: "Portate qualcosa da condividere",
+      location: "Sala civica",
       eventDate: "2026-12-20",
       eventTime: "20:30",
       color: "emerald",
@@ -34,6 +36,7 @@ test("validateCalendarEventInput accepts valid event data and normalizes fields"
   const minimal = validateCalendarEventInput({
     title: "OK",
     description: "   ",
+    location: "   ",
     eventDate: "2026-12-24",
     eventTime: "",
     color: "blue",
@@ -41,6 +44,7 @@ test("validateCalendarEventInput accepts valid event data and normalizes fields"
   assert.equal(minimal.ok, true);
   if (minimal.ok) {
     assert.equal(minimal.data.description, null);
+    assert.equal(minimal.data.location, null);
     assert.equal(minimal.data.eventTime, null);
   }
 });
@@ -52,6 +56,7 @@ test("validateCalendarEventInput rejects invalid title, description, date, time,
   const bad = validateCalendarEventInput({
     title: "A",
     description: "x".repeat(2001),
+    location: "x".repeat(201),
     eventDate: "2026-02-30",
     eventTime: "25:99",
     color: "magenta",
@@ -60,6 +65,7 @@ test("validateCalendarEventInput rejects invalid title, description, date, time,
   if (!bad.ok) {
     assert.ok(bad.fieldErrors.title);
     assert.ok(bad.fieldErrors.description);
+    assert.ok(bad.fieldErrors.location);
     assert.ok(bad.fieldErrors.eventDate);
     assert.ok(bad.fieldErrors.eventTime);
     assert.ok(bad.fieldErrors.color);

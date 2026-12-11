@@ -11,6 +11,7 @@ assert.ok(["127.0.0.1", "localhost"].includes(base.hostname),
 const NAVIGATION_DELAY_MS = 1500;
 const TABS = [
   { path: "/polls", link: "Sondaggi", heading: "Sondaggi", skeleton: "feed" },
+  { path: "/notes", link: "Appunti", heading: "Appunti", skeleton: "feed" },
   { path: "/calendar", link: "Calendario", heading: "Calendario", skeleton: "calendar" },
   { path: "/", link: "Post", heading: "Post", skeleton: "feed" },
 ];

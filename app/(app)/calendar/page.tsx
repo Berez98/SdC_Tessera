@@ -45,6 +45,7 @@ export default async function CalendarPage({ searchParams }: CalendarPageProps) 
       initialSelectedDate={selectedDate}
       initialError={calendarResult.ok ? null : calendarResult.message}
       isAdmin={result.profile.role === "admin"}
+      viewerId={result.user.id}
     />
   );
 }

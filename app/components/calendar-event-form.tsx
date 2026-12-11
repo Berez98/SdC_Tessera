@@ -17,6 +17,7 @@ type Props = {
 
 const TITLE_MAX_LENGTH = 300;
 const DESCRIPTION_MAX_LENGTH = 2000;
+const LOCATION_MAX_LENGTH = 200;
 
 export function CalendarEventForm({
   mode,
@@ -27,6 +28,7 @@ export function CalendarEventForm({
 }: Props) {
   const [title, setTitle] = useState(initialEvent?.title ?? "");
   const [description, setDescription] = useState(initialEvent?.description ?? "");
+  const [location, setLocation] = useState(initialEvent?.location ?? "");
   const [eventDate, setEventDate] = useState(initialEvent?.event_date ?? defaultDate);
   const [eventTime, setEventTime] = useState(initialEvent?.event_time ?? "");
   const [color, setColor] = useState<EventColor>(initialEvent?.color ?? DEFAULT_EVENT_COLOR);
@@ -47,6 +49,7 @@ export function CalendarEventForm({
       const payload = {
         title,
         description: description || null,
+        location: location || null,
         eventDate,
         eventTime: eventTime || null,
         color,
@@ -139,6 +142,29 @@ export function CalendarEventForm({
             </p>
           )}
         </div>
+      </div>
+
+      <div>
+        <label className="text-sm font-medium text-ink" htmlFor="calendar-event-location">
+          Luogo (facoltativo)
+        </label>
+        <input
+          className="field"
+          id="calendar-event-location"
+          type="text"
+          maxLength={LOCATION_MAX_LENGTH}
+          value={location}
+          onChange={(e) => setLocation(e.target.value)}
+          disabled={busy}
+          aria-invalid={Boolean(fieldErrors.location)}
+          aria-describedby={fieldErrors.location ? "calendar-location-error" : undefined}
+          placeholder="Es. Sala civica, Piazza centrale..."
+        />
+        {fieldErrors.location && (
+          <p className="mt-1 text-sm text-red-700 dark:text-red-400" id="calendar-location-error">
+            {fieldErrors.location}
+          </p>
+        )}
       </div>
 
       <div>

@@ -28,6 +28,7 @@ const memberIdentity: ProfileResult = {
     updated_at: "2026-12-01T00:00:00Z",
     notify_new_posts: true,
     notify_new_polls: true,
+    notify_new_notes: true,
     first_name: null, last_name: null, qr_content: null,
   },
 };
@@ -53,6 +54,7 @@ const adminIdentity: ProfileResult = {
     updated_at: "2026-12-01T00:00:00Z",
     notify_new_posts: true,
     notify_new_polls: true,
+    notify_new_notes: true,
     first_name: null, last_name: null, qr_content: null,
   },
 };
@@ -64,6 +66,9 @@ const state = {
   eventsError: null as { code: string } | null,
   votersData: [] as Array<Record<string, unknown>>,
   pollsData: [] as Array<Record<string, unknown>>,
+  notesCountData: [] as Array<{ event_id: string | null }>,
+  eventNotesData: [] as Array<Record<string, unknown>>,
+  singleEventData: null as Record<string, unknown> | null,
   tiePollsData: [] as Array<Record<string, unknown>>,
   tieOptionsData: [] as Array<Record<string, unknown>>,
   tieVotesData: [] as Array<Record<string, unknown>>,
@@ -111,6 +116,12 @@ mock.module(new URL("../supabase/server.ts", import.meta.url).href, {
         if (table === "calendar_events") {
           return {
             select: () => ({
+              eq: () => ({
+                maybeSingle: async () => {
+                  state.reads.push("calendar_event_by_id");
+                  return { data: state.singleEventData, error: null };
+                },
+              }),
               gte: () => ({
                 lte: () => ({
                   order: () => ({
@@ -128,7 +139,43 @@ mock.module(new URL("../supabase/server.ts", import.meta.url).href, {
                   }),
                 }),
               }),
+              order: () => ({
+                order: () => ({
+                  order: () => ({
+                    limit: async () => {
+                      state.reads.push("calendar_events_list");
+                      return { data: state.eventsData, error: state.eventsError };
+                    },
+                  }),
+                }),
+              }),
             }),
+          };
+        }
+        if (table === "notes") {
+          return {
+            select: (cols: string) => {
+              if (cols === "event_id") {
+                return {
+                  in: async () => {
+                    state.reads.push("notes_counts");
+                    return { data: state.notesCountData, error: null };
+                  },
+                };
+              }
+              return {
+                eq: () => ({
+                  order: () => ({
+                    order: () => ({
+                      returns: async () => {
+                        state.reads.push("event_notes");
+                        return { data: state.eventNotesData, error: null };
+                      },
+                    }),
+                  }),
+                }),
+              };
+            },
           };
         }
         if (table === "calendar_event_voters") {
@@ -193,7 +240,7 @@ mock.module(new URL("../supabase/server.ts", import.meta.url).href, {
   },
 });
 
-const { getCalendarMonthData } = await import("./queries.ts");
+const { getCalendarMonthData, getEvents, getEventWithNotes } = await import("./queries.ts");
 
 beforeEach(() => {
   state.identity = memberIdentity;
@@ -202,6 +249,9 @@ beforeEach(() => {
   state.eventsError = null;
   state.votersData = [];
   state.pollsData = [];
+  state.notesCountData = [];
+  state.eventNotesData = [];
+  state.singleEventData = null;
   state.tiePollsData = [];
   state.tieOptionsData = [];
   state.tieVotesData = [];
@@ -227,6 +277,7 @@ test("getCalendarMonthData reads the month while finalization runs and once more
       id: eventId,
       title: "Cena sociale",
       description: null,
+      location: null,
       event_date: "2026-12-20",
       event_time: null,
       color: "emerald",
@@ -245,12 +296,12 @@ test("getCalendarMonthData reads the month while finalization runs and once more
   const pending = getCalendarMonthData("2026-12");
   await new Promise<void>((resolve) => setImmediate(resolve));
   assert.deepEqual(state.events, ["finalize:start"]);
-  assert.deepEqual(state.reads, ["calendar_events", "calendar_event_voters"]);
+  assert.deepEqual(state.reads, ["calendar_events", "calendar_event_voters", "notes_counts"]);
 
   release();
   const untouched = await pending;
   assert.equal(untouched.ok, true);
-  assert.deepEqual(state.reads, ["calendar_events", "calendar_event_voters"]);
+  assert.deepEqual(state.reads, ["calendar_events", "calendar_event_voters", "notes_counts"]);
   assert.deepEqual(state.events, ["finalize:start", "finalize:end"]);
   assert.equal(state.finalizeCalls, 1);
 
@@ -262,16 +313,16 @@ test("getCalendarMonthData reads the month while finalization runs and once more
     assert.equal(finalized.data.events.length, 1);
   }
   assert.deepEqual(state.reads, [
-    "calendar_events", "calendar_event_voters",
-    "calendar_events", "calendar_event_voters",
-    "calendar_events", "calendar_event_voters",
+    "calendar_events", "calendar_event_voters", "notes_counts",
+    "calendar_events", "calendar_event_voters", "notes_counts",
+    "calendar_events", "calendar_event_voters", "notes_counts",
   ]);
   assert.equal(state.finalizeCalls, 2);
 
   state.finalizeSummary = { processed: 0, resolved: 0, ties: 0, noVotes: 0, errors: 2 };
   const failedFinalization = await getCalendarMonthData("2026-11");
   assert.equal(failedFinalization.ok, true);
-  assert.equal(state.reads.length, 8);
+  assert.equal(state.reads.length, 12);
 });
 
 test("getCalendarMonthData re-reads admin tie polls only when finalization produced something", async () => {
@@ -315,6 +366,7 @@ test("getCalendarMonthData hydrates events, voters and source poll question, and
       id: eventId,
       title: "Cena sociale",
       description: "Tutti insieme",
+      location: "Sala civica",
       event_date: "2026-12-20",
       event_time: "20:30:00",
       color: "emerald",
@@ -325,6 +377,7 @@ test("getCalendarMonthData hydrates events, voters and source poll question, and
       updated_at: "2026-12-01T00:00:00Z",
     },
   ];
+  state.notesCountData = [{ event_id: eventId }, { event_id: eventId }];
   state.votersData = [
     {
       event_id: eventId,
@@ -380,5 +433,58 @@ test("getCalendarMonthData hydrates events, voters and source poll question, and
       ["o1", "o2"],
     );
     assert.equal(adminRes.data.pendingTiePolls[0].tiedOptions[1].event_time, "19:00");
+  }
+});
+
+test("getEvents and getEventWithNotes return notesCount, linked notes, and viewerNoteId", async () => {
+  const row = {
+    id: eventId,
+    title: "Assemblea",
+    description: "Ordine del giorno",
+    location: "Sala civica",
+    event_date: "2026-12-20",
+    event_time: "20:00:00",
+    color: "blue",
+    created_by: memberId,
+    source_poll_id: null,
+    source_option_id: null,
+    created_at: "2026-12-01T00:00:00Z",
+    updated_at: "2026-12-01T00:00:00Z",
+  };
+  state.eventsData = [row];
+  state.singleEventData = row;
+  state.notesCountData = [{ event_id: eventId }];
+  state.eventNotesData = [
+    {
+      id: "00000000-0000-4000-8000-00000000n001",
+      author_id: memberId,
+      event_id: eventId,
+      title: "Miei appunti",
+      content: "Testo **appunto**",
+      tags: ["verbale"],
+      merged_from_authors: [],
+      created_at: "2026-12-02T10:00:00Z",
+      updated_at: "2026-12-02T10:00:00Z",
+      author: {
+        username: "member",
+        display_name: "Member",
+        avatar_path: null,
+        theme_color: "slate",
+      },
+    },
+  ];
+
+  const list = await getEvents();
+  assert.equal(list.ok, true);
+  if (list.ok) {
+    assert.equal(list.data[0].notesCount, 1);
+    assert.equal(list.data[0].location, "Sala civica");
+  }
+
+  const detail = await getEventWithNotes(eventId);
+  assert.equal(detail.ok, true);
+  if (detail.ok) {
+    assert.equal(detail.data.notes.length, 1);
+    assert.equal(detail.data.viewerNoteId, "00000000-0000-4000-8000-00000000n001");
   }
 });
