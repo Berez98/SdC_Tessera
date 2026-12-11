@@ -5,6 +5,7 @@ import { Send } from "lucide-react";
 import { createPost } from "../actions/posts.ts";
 import { compressImage, ImageCompressionError } from "../../lib/media/compress-image.ts";
 import { createClient } from "../../lib/supabase/client.ts";
+import { AutoResizeTextarea } from "./auto-resize-textarea.tsx";
 import { LinkPreviewCard, useDynamicLinkPreview } from "./link-preview-card.tsx";
 
 type Props = {
@@ -110,8 +111,8 @@ export function PostComposer({ userId, onCreated }: Props) {
     <form className="space-y-4" onSubmit={submit}>
       <div>
         <label className="text-sm font-medium text-ink" htmlFor="post-content">Testo</label>
-        <textarea
-          className="field min-h-24 resize-y"
+        <AutoResizeTextarea
+          className="field min-h-24"
           id="post-content"
           maxLength={2000}
           value={content}

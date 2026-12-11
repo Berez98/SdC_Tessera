@@ -140,7 +140,20 @@ try {
   await noOverflow(page);
 
   stage = "settings preview";
-  await page.getByLabel("Bio").fill("Ciao dal profilo");
+  const bioField = page.getByLabel("Bio");
+  const initialBioBox = await bioField.boundingBox();
+  await bioField.fill("Riga 1\nRiga 2\nRiga 3\nRiga 4\nRiga 5\nRiga 6");
+  const expandedBioBox = await bioField.boundingBox();
+  assert.ok(
+    expandedBioBox && initialBioBox && expandedBioBox.height > initialBioBox.height,
+    "Settings bio textarea must auto-expand on multiline input",
+  );
+  await bioField.fill("Ciao dal profilo");
+  const shrunkBioBox = await bioField.boundingBox();
+  assert.ok(
+    shrunkBioBox && expandedBioBox && shrunkBioBox.height < expandedBioBox.height,
+    "Settings bio textarea must shrink back on shorter text",
+  );
   await expect(page.getByText("16/300")).toBeVisible();
   await page.getByRole("radio", { name: "rose", exact: true }).click();
   await expect(page.getByRole("radio", { name: "rose" })).toHaveAttribute("aria-checked", "true");
@@ -205,25 +218,61 @@ try {
   stage = "admin sets the card fields";
   await adminPage.goto(new URL(`/admin/users/${other.id}/edit`, base).href);
   await adminPage.waitForLoadState("networkidle");
-  const qrContent = `https://riprendiamoci.example/tessera/${randomUUID().replaceAll("-", "").slice(0, 24)}?nome=René&gruppo=Riprendiamoci`;
+  const qrId = randomUUID().replaceAll("-", "").slice(0, 12);
+  const qrLine1 = "Tessera Riprendiamoci";
+  const qrLine2 = "Socio: René Bianchi";
+  const qrLine3 = `ID: ${qrId}`;
+  const qrContent = `${qrLine1}\n${qrLine2}\n${qrLine3}`;
   await adminPage.getByLabel("Nome", { exact: true }).fill("Renata");
   await adminPage.getByLabel("Cognome", { exact: true }).fill("Bianchi Neri");
-  await adminPage.getByLabel("Contenuto QR della tessera").fill(qrContent);
-  await expect(adminPage.getByText(`${qrContent.length}/200`)).toBeVisible();
+  const qrField = adminPage.getByLabel("Contenuto QR della tessera");
+  const initialQrBox = await qrField.boundingBox();
+  await qrField.click();
+  await qrField.pressSequentially(qrLine1);
+  await qrField.press("Enter");
+  await qrField.pressSequentially(qrLine2);
+  await qrField.press("Enter");
+  await qrField.pressSequentially(qrLine3);
+  const expandedQrBox = await qrField.boundingBox();
+  assert.ok(
+    expandedQrBox && initialQrBox && expandedQrBox.height > initialQrBox.height,
+    "Admin QR textarea must auto-expand when pressing Enter across lines",
+  );
+  await expect(adminPage.getByText(`${Array.from(qrContent).length}/200`)).toBeVisible();
   await adminPage.getByRole("button", { name: "Salva modifiche" }).click();
   await expect(adminPage.getByText("Profilo aggiornato.")).toBeVisible();
 
   stage = "card of the other member";
   await page.goto(new URL(`/u/${other.username}`, base).href);
   await page.waitForLoadState("networkidle");
+  await expect(page.getByText("Tessera", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Renata Bianchi Neri", level: 1 })).toBeVisible();
   await expect(page.getByText("Nome", { exact: true })).toBeVisible();
   await expect(page.getByText("Cognome", { exact: true })).toBeVisible();
   const qrImage = page.getByRole("img", { name: "QR code della tessera" });
   await expect(qrImage).toBeVisible();
   await expect(page.getByText(`Contenuto: ${qrContent}`)).toBeAttached();
-  await expect(page.locator("a", { hasText: "riprendiamoci.example" })).toHaveCount(0);
+  await expect(page.locator("a", { hasText: "Tessera Riprendiamoci" })).toHaveCount(0);
+  await expect(page.locator("a", { hasText: qrId })).toHaveCount(0);
   await noOverflow(page);
+
+  stage = "desktop loyalty card layout";
+  const desktopCardContext = await browser.newContext({
+    viewport: { width: 1280, height: 800 },
+  });
+  const desktopCardPage = await desktopCardContext.newPage();
+  await login(desktopCardPage, member);
+  await desktopCardPage.goto(new URL(`/u/${other.username}`, base).href);
+  await desktopCardPage.waitForLoadState("networkidle");
+  const desktopHeadingBox = await desktopCardPage.getByRole("heading", { name: "Renata Bianchi Neri", level: 1 }).boundingBox();
+  const desktopQrBox = await desktopCardPage.getByRole("img", { name: "QR code della tessera" }).boundingBox();
+  assert.ok(desktopHeadingBox && desktopQrBox, "Desktop card must render heading and QR");
+  assert.ok(
+    desktopQrBox.x > desktopHeadingBox.x + desktopHeadingBox.width,
+    "Desktop loyalty card should place the QR beside the member identity",
+  );
+  await noOverflow(desktopCardPage);
+  await desktopCardContext.close();
 
   stage = "QR decode at 320px in light mode";
   const lightQrContext = await browser.newContext({
@@ -262,7 +311,13 @@ try {
   stage = "admin clears the QR content";
   await adminPage.goto(new URL(`/admin/users/${other.id}/edit`, base).href);
   await adminPage.waitForLoadState("networkidle");
+  const prefilledQrBox = await adminPage.getByLabel("Contenuto QR della tessera").boundingBox();
   await adminPage.getByLabel("Contenuto QR della tessera").fill("");
+  const clearedQrBox = await adminPage.getByLabel("Contenuto QR della tessera").boundingBox();
+  assert.ok(
+    prefilledQrBox && clearedQrBox && clearedQrBox.height < prefilledQrBox.height,
+    "Admin QR textarea must shrink back when cleared",
+  );
   await adminPage.getByRole("button", { name: "Salva modifiche" }).click();
   await expect(adminPage.getByText("Profilo aggiornato.")).toBeVisible();
 

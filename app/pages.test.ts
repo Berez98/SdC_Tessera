@@ -339,6 +339,9 @@ const { default: EditNotePage } = await import("./(app)/notes/[id]/edit/page.tsx
 const { default: AdminNotesPage } = await import("./(app)/admin/notes/page.tsx");
 const { default: AdminNotesMergePage } = await import("./(app)/admin/notes/merge/page.tsx");
 const { MarkdownViewer } = await import("../components/notes/MarkdownViewer.tsx");
+const { MarkdownEditor } = await import("../components/notes/MarkdownEditor.tsx");
+const { AutoResizeTextarea, syncTextareaHeight } = await import("./components/auto-resize-textarea.tsx");
+const { CalendarEventForm } = await import("./components/calendar-event-form.tsx");
 const { default: AdminUsersPage } = await import("./(app)/admin/users/page.tsx");
 const { default: AdminCleanupPage } = await import("./(app)/admin/cleanup/page.tsx");
 const { default: AdminPollsPage } = await import("./(app)/admin/polls/page.tsx");
@@ -942,6 +945,8 @@ test("poll card renders state badges, results, percentages and voters", () => {
   expect(html).toContain("Nessun votante");
   expect(html).not.toContain("Azioni");
   expect(html).not.toContain("Salva voto");
+  expect(html).not.toContain("Registrazione voto...");
+  expect(html).not.toContain("Rimozione voto...");
   expect(html).toContain('aria-pressed="false"');
   expect(html).toContain("MR");
   expect(html).toContain('href="/u/mario"');
@@ -1197,9 +1202,11 @@ test("membership card shows group identity, labeled names and the QR code", asyn
     ...targetProfile,
     first_name: "Anna",
     last_name: "Bianchi Neri",
-    qr_content: "https://riprendiamoci.example/tessera",
+    qr_content: "Tessera\nhttps://riprendiamoci.example/tessera",
   });
   expect(withNames).toContain("Riprendiamoci");
+  expect(withNames).toContain(">Tessera</span>");
+  expect(withNames).toContain("border-dashed");
   expect(withNames).toContain('src="/icons/logo.png"');
   expect(withNames).toContain(">Nome</span>");
   expect(withNames).toContain(">Cognome</span>");
@@ -1210,12 +1217,14 @@ test("membership card shows group identity, labeled names and the QR code", asyn
   expect(withNames).toContain('aria-label="QR code della tessera"');
   expect(withNames).toContain("<path");
   expect(withNames).toContain("bg-white");
-  expect(withNames).toContain("Contenuto: https://riprendiamoci.example/tessera");
+  expect(withNames).toContain("Contenuto: Tessera\nhttps://riprendiamoci.example/tessera");
   expect(withNames).not.toContain("<a ");
   expect(withNames).not.toContain("Modifica profilo");
 
   const withDisplay = card({ ...targetProfile }, true);
   expect(withDisplay).toContain('id="profile-heading">Target</h1>');
+  expect(withDisplay).toContain(">Tessera</span>");
+  expect(withDisplay).not.toContain("border-dashed");
   expect(withDisplay).not.toContain(">Nome</span>");
   expect(withDisplay).not.toContain(">Cognome</span>");
   expect(withDisplay).not.toContain("QR code della tessera");
@@ -1557,4 +1566,84 @@ test("calendar detail, notes pages, and admin notes pages enforce auth/roles and
   expect(mergeHtml).toContain("## Appunti di Administrator (@test_admin)");
   expect(mergeHtml).toContain("Elimina gli appunti originali dopo il merge");
   expect(mergeHtml).not.toMatch(/<input[^>]*type="checkbox"[^>]*checked=""[^>]*><span>Elimina gli appunti originali/);
+});
+
+test("auto-resize textarea calculates height dynamically and keeps MarkdownEditor fixed", () => {
+  const autoHtml = renderToStaticMarkup(createElement(AutoResizeTextarea, {
+    id: "bio-test",
+    className: "field min-h-24",
+    value: "Riga 1\nRiga 2",
+    onChange: () => {},
+  }));
+  expect(autoHtml).toContain("<textarea");
+  expect(autoHtml).toContain("resize-none");
+  expect(autoHtml).not.toContain("resize-y");
+
+  const composerHtml = renderToStaticMarkup(createElement(PostComposer, {
+    userId: "test-member",
+    onCreated: () => {},
+  }));
+  expect(composerHtml).toContain("resize-none");
+  expect(composerHtml).not.toContain("resize-y");
+
+  const pollComposerHtml = renderToStaticMarkup(createElement(PollComposer, {
+    onCreated: () => {},
+  }));
+  expect(pollComposerHtml).toContain("resize-none");
+  expect(pollComposerHtml).not.toContain("resize-y");
+
+  const eventFormHtml = renderToStaticMarkup(createElement(CalendarEventForm, {
+    mode: "create",
+    defaultDate: "2026-12-20",
+    onSaved: () => {},
+    onCancel: () => {},
+  }));
+  expect(eventFormHtml).toContain("resize-none");
+  expect(eventFormHtml).not.toContain("resize-y");
+
+  const notesEditorHtml = renderToStaticMarkup(createElement(MarkdownEditor, {
+    id: "note-content",
+    draftKey: "test-note-draft",
+    value: "Testo appunto",
+    onChange: () => {},
+  }));
+  expect(notesEditorHtml).toContain("resize-y");
+  expect(notesEditorHtml).toContain('rows="14"');
+
+  let scrollHeight = 140;
+  const mockEl = {
+    offsetParent: {},
+    clientWidth: 300,
+    offsetHeight: 98,
+    clientHeight: 96,
+    get scrollHeight() {
+      return scrollHeight;
+    },
+    style: { height: "", overflowY: "" },
+  } as unknown as HTMLTextAreaElement;
+
+  syncTextareaHeight(mockEl, 300);
+  expect(mockEl.style.height).toBe("142px");
+  expect(mockEl.style.overflowY).toBe("hidden");
+
+  scrollHeight = 420;
+  syncTextareaHeight(mockEl, 300);
+  expect(mockEl.style.height).toBe("300px");
+  expect(mockEl.style.overflowY).toBe("auto");
+
+  scrollHeight = 80;
+  syncTextareaHeight(mockEl, 300);
+  expect(mockEl.style.height).toBe("82px");
+  expect(mockEl.style.overflowY).toBe("hidden");
+
+  const hiddenEl = {
+    offsetParent: null,
+    clientWidth: 0,
+    offsetHeight: 0,
+    clientHeight: 0,
+    scrollHeight: 0,
+    style: { height: "120px", overflowY: "hidden" },
+  } as unknown as HTMLTextAreaElement;
+  syncTextareaHeight(hiddenEl, 300);
+  expect(hiddenEl.style.height).toBe("120px");
 });

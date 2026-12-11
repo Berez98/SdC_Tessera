@@ -224,7 +224,7 @@ test("validates every field and accepts an unchanged legacy username", async () 
   const invalid = await updateUserProfileAsAdmin(targetId, {
     ...input,
     displayName: "", username: "AB", bio: "x".repeat(301), themeColor: "teal",
-    firstName: "x".repeat(61), lastName: "x".repeat(61), qrContent: "riga1\nriga2",
+    firstName: "x".repeat(61), lastName: "x".repeat(61), qrContent: "colonna\ttab",
     role: "owner", avatarPath: `${adminId}/${newFile}`,
   });
   assert.equal(invalid.ok, false);
@@ -292,9 +292,9 @@ test("sets, replaces and clears the QR content of another user", async () => {
 
   state.updates.length = 0;
   state.invalidated.length = 0;
-  const replaced = await updateUserProfileAsAdmin(targetId, { ...input, qrContent: "tessera-2026-0002" });
+  const replaced = await updateUserProfileAsAdmin(targetId, { ...input, qrContent: "tessera-2026-0002\nSocio" });
   assert.equal(replaced.ok, true);
-  assert.equal(state.updates[0].qr_content, "tessera-2026-0002");
+  assert.equal(state.updates[0].qr_content, "tessera-2026-0002\nSocio");
 
   state.updates.length = 0;
   state.invalidated.length = 0;

@@ -10,6 +10,7 @@ import { compressAvatar, ImageCompressionError } from "../../lib/media/compress-
 import { getProfileTheme } from "../../lib/profile-themes.ts";
 import { createClient } from "../../lib/supabase/client.ts";
 import { AvatarUploader } from "./avatar-uploader.tsx";
+import { AutoResizeTextarea } from "./auto-resize-textarea.tsx";
 import { ThemeSelector } from "./theme-selector.tsx";
 
 type Props = {
@@ -166,8 +167,8 @@ export function ProfileSettingsForm({ profile, avatarUrl }: Props) {
 
       <div>
         <label className="text-sm font-medium text-ink" htmlFor="settings-bio">Bio</label>
-        <textarea
-          className="field min-h-24 resize-y"
+        <AutoResizeTextarea
+          className="field min-h-24"
           id="settings-bio"
           maxLength={300}
           value={bio}

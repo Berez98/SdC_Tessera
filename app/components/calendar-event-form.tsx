@@ -5,6 +5,7 @@ import { Save } from "lucide-react";
 import { createCalendarEvent, updateCalendarEvent } from "../actions/calendar.ts";
 import { DEFAULT_EVENT_COLOR, type EventColor } from "../../lib/calendar/colors.ts";
 import type { CalendarEventItem } from "../../lib/calendar/types.ts";
+import { AutoResizeTextarea } from "./auto-resize-textarea.tsx";
 import { CalendarColorPicker } from "./calendar-color-picker.tsx";
 
 type Props = {
@@ -171,8 +172,8 @@ export function CalendarEventForm({
         <label className="text-sm font-medium text-ink" htmlFor="calendar-event-description">
           Descrizione (facoltativa)
         </label>
-        <textarea
-          className="field min-h-20 resize-y"
+        <AutoResizeTextarea
+          className="field min-h-20"
           id="calendar-event-description"
           maxLength={DESCRIPTION_MAX_LENGTH}
           value={description}

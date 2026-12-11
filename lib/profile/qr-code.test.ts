@@ -51,6 +51,13 @@ test("the same content always produces the same matrix and path", () => {
   assert.notEqual(qrSvgPath(first), qrSvgPath(other));
 });
 
+test("multiline content with LF produces a distinct deterministic matrix", () => {
+  const multiline = buildQrMatrix("Riga 1\nRiga 2\nSocietà");
+  const singleLine = buildQrMatrix("Riga 1 Riga 2 Società");
+  assert.ok(multiline.moduleCount >= 21);
+  assert.notEqual(qrSvgPath(multiline), qrSvgPath(singleLine));
+});
+
 test("qrSvgPath merges horizontal runs of dark modules", () => {
   const matrix = {
     moduleCount: 3,

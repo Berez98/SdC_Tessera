@@ -327,7 +327,7 @@ try {
   adminPage.on("pageerror", (error) => adminPageErrors.push(error));
   await login(adminPage, admin);
   await adminPage.waitForLoadState("networkidle");
-  await adminPage.getByRole("button", { name: "Admin" }).click();
+  await adminPage.getByRole("button", { name: "Menu amministrazione" }).click();
   await expect(adminPage.getByRole("link", { name: "Pulizia post" })).toBeVisible();
   await adminPage.getByRole("button", { name: "Chiudi menu amministrazione" }).click();
   const adminForeignCard = adminPage.locator("article").filter({

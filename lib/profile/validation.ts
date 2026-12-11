@@ -12,7 +12,7 @@ const DISPLAY_NAME_MAX_LENGTH = 100;
 const BIO_MAX_LENGTH = 300;
 const NAME_MAX_LENGTH = 60;
 const QR_CONTENT_MAX_LENGTH = 200;
-const QR_CONTENT_CONTROL_PATTERN = /[\u0000-\u001F\u007F]/;
+const QR_CONTENT_CONTROL_PATTERN = /[\u0000-\u0009\u000B-\u001F\u007F]/;
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const AVATAR_FILE_SOURCE =
@@ -100,13 +100,12 @@ function readQrContent(value: unknown): FieldResult<string | null> {
       message: "Inserisci un contenuto QR valido.",
     };
   }
-  const content = value.trim();
+  const content = value.replace(/\r\n?/g, "\n").trim();
   if (QR_CONTENT_CONTROL_PATTERN.test(content)) {
     return {
       ok: false,
       field: "qrContent",
-      message:
-        "Il contenuto QR deve stare su una sola riga, senza caratteri di controllo.",
+      message: "Il contenuto QR non puo contenere caratteri di controllo.",
     };
   }
   if (Array.from(content).length > QR_CONTENT_MAX_LENGTH) {

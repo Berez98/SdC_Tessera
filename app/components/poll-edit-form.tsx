@@ -5,6 +5,7 @@ import { updatePoll } from "../actions/polls.ts";
 import { getEventColor, type EventColor } from "../../lib/calendar/colors.ts";
 import type { FeedPoll } from "../../lib/polls/types.ts";
 import { datetimeLocalToIso, isoToDatetimeLocal } from "../../lib/polls/datetime.ts";
+import { AutoResizeTextarea } from "./auto-resize-textarea.tsx";
 import { CalendarColorPicker } from "./calendar-color-picker.tsx";
 
 type Props = {
@@ -68,8 +69,8 @@ export function PollEditForm({ poll, onSaved, onCancel }: Props) {
         <label className="text-sm font-medium text-ink" htmlFor="poll-edit-question">
           {isEvent ? "Nome evento" : "Domanda"}
         </label>
-        <textarea
-          className="field min-h-16 resize-y"
+        <AutoResizeTextarea
+          className="field min-h-16"
           id="poll-edit-question"
           maxLength={QUESTION_MAX_LENGTH}
           value={question}
@@ -87,8 +88,8 @@ export function PollEditForm({ poll, onSaved, onCancel }: Props) {
       </div>
       <div>
         <label className="text-sm font-medium text-ink" htmlFor="poll-edit-description">Descrizione (facoltativa)</label>
-        <textarea
-          className="field min-h-16 resize-y"
+        <AutoResizeTextarea
+          className="field min-h-16"
           id="poll-edit-description"
           maxLength={DESCRIPTION_MAX_LENGTH}
           value={description}

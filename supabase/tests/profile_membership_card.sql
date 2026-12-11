@@ -167,10 +167,40 @@ BEGIN
     format('UPDATE public.profiles SET qr_content = %L WHERE id = %L', repeat('x', 201), user_id),
     '23514'
   );
+  UPDATE public.profiles SET qr_content = 'riga1' || chr(10) || 'riga2' WHERE id = user_id;
+  PERFORM pg_temp.assert_true(
+    (SELECT qr_content = 'riga1' || chr(10) || 'riga2' FROM public.profiles WHERE id = user_id),
+    'A multiline QR content with LF is accepted'
+  );
   PERFORM pg_temp.expect_error(
     format(
       'UPDATE public.profiles SET qr_content = %L WHERE id = %L',
-      'riga1' || chr(10) || 'riga2', user_id
+      'colonna' || chr(9) || 'tab', user_id
+    ),
+    '23514'
+  );
+  PERFORM pg_temp.expect_error(
+    format(
+      'UPDATE public.profiles SET qr_content = %L WHERE id = %L',
+      'riga1' || chr(13) || 'riga2', user_id
+    ),
+    '23514'
+  );
+  PERFORM pg_temp.expect_error(
+    format(
+      'UPDATE public.profiles SET qr_content = %L WHERE id = %L',
+      'fine' || chr(127), user_id
+    ),
+    '23514'
+  );
+  PERFORM pg_temp.expect_error(
+    format('UPDATE public.profiles SET qr_content = %L WHERE id = %L', chr(10), user_id),
+    '23514'
+  );
+  PERFORM pg_temp.expect_error(
+    format(
+      'UPDATE public.profiles SET qr_content = %L WHERE id = %L',
+      chr(10) || 'riga1', user_id
     ),
     '23514'
   );

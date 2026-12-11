@@ -10,6 +10,7 @@ import { compressAvatar, ImageCompressionError } from "../../lib/media/compress-
 import { getProfileTheme } from "../../lib/profile-themes.ts";
 import { createClient } from "../../lib/supabase/client.ts";
 import { AvatarUploader } from "./avatar-uploader.tsx";
+import { AutoResizeTextarea } from "./auto-resize-textarea.tsx";
 import { ThemeSelector } from "./theme-selector.tsx";
 
 type Props = {
@@ -189,8 +190,8 @@ export function AdminUserEditForm({ profile, avatarUrl }: Props) {
 
       <div>
         <label className="text-sm font-medium text-ink" htmlFor="admin-edit-bio">Bio</label>
-        <textarea
-          className="field min-h-24 resize-y"
+        <AutoResizeTextarea
+          className="field min-h-24"
           id="admin-edit-bio"
           maxLength={300}
           value={bio}
@@ -229,9 +230,10 @@ export function AdminUserEditForm({ profile, avatarUrl }: Props) {
 
       <div>
         <label className="text-sm font-medium text-ink" htmlFor="admin-edit-qr-content">Contenuto QR della tessera</label>
-        <input
-          className="field"
+        <AutoResizeTextarea
+          className="field min-h-11"
           id="admin-edit-qr-content"
+          rows={1}
           maxLength={200}
           value={qrContent}
           onChange={(event) => setQrContent(event.target.value)}

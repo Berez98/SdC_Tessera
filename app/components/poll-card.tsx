@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link.js";
-import { Calendar, Check } from "lucide-react";
+import { Calendar, Check, Loader2 } from "lucide-react";
 import {
   deletePoll,
   resolveEventPollTie,
@@ -37,7 +37,11 @@ export function PollCard({
 }: Props) {
   const isAuthor = poll.author_id === currentUserId;
   const canManage = isAuthor || isAdmin;
-  const [busy, setBusy] = useState(false);
+  const [pendingAction, setPendingAction] = useState<
+    "idle" | "voting" | "closing" | "resolving_tie" | "deleting"
+  >("idle");
+  const [pendingOptionId, setPendingOptionId] = useState<string | null>(null);
+  const [pendingVoteIntent, setPendingVoteIntent] = useState<"save" | "withdraw" | null>(null);
   const busyRef = useRef(false);
   const [message, setMessage] = useState("");
   const [messageIsError, setMessageIsError] = useState(false);
@@ -45,6 +49,8 @@ export function PollCard({
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [selection, setSelection] = useState<Array<string> | null>(null);
   const [tieChoice, setTieChoice] = useState<string>("");
+  const busy = pendingAction !== "idle";
+  const voting = pendingAction === "voting";
 
   const open = poll.isOpen && (!poll.closes_at || Date.parse(poll.closes_at) > Date.now());
   const time = formatRelativeDate(poll.created_at);
@@ -65,10 +71,12 @@ export function PollCard({
     setMessageIsError(isError);
   }
 
-  async function submitVote(optionIds: Array<string>) {
+  async function submitVote(optionIds: Array<string>, clickedOptionId: string | null = null) {
     if (busyRef.current) return;
     busyRef.current = true;
-    setBusy(true);
+    setPendingAction("voting");
+    setPendingOptionId(clickedOptionId);
+    setPendingVoteIntent(optionIds.length > 0 ? "save" : "withdraw");
     setMessage("");
     try {
       const result = await votePoll(poll.id, optionIds);
@@ -84,13 +92,15 @@ export function PollCard({
       setFeedback("Impossibile registrare il voto. Riprova.", true);
     } finally {
       busyRef.current = false;
-      setBusy(false);
+      setPendingAction("idle");
+      setPendingOptionId(null);
+      setPendingVoteIntent(null);
     }
   }
 
   function toggleSingleChoice(optionId: string) {
     const alreadyVoted = poll.myVotes.includes(optionId);
-    void submitVote(alreadyVoted ? [] : [optionId]);
+    void submitVote(alreadyVoted ? [] : [optionId], optionId);
   }
 
   function toggleMultiChoice(optionId: string) {
@@ -103,7 +113,7 @@ export function PollCard({
   async function changeClosedState(shouldClose: boolean) {
     if (busyRef.current) return;
     busyRef.current = true;
-    setBusy(true);
+    setPendingAction("closing");
     setMessage("");
     try {
       const result = await togglePollClosed(poll.id, shouldClose);
@@ -117,14 +127,14 @@ export function PollCard({
       setFeedback("Impossibile aggiornare lo stato del sondaggio. Riprova.", true);
     } finally {
       busyRef.current = false;
-      setBusy(false);
+      setPendingAction("idle");
     }
   }
 
   async function handleResolveTie() {
     if (busyRef.current || !tieChoice) return;
     busyRef.current = true;
-    setBusy(true);
+    setPendingAction("resolving_tie");
     setMessage("");
     try {
       const result = await resolveEventPollTie(poll.id, tieChoice);
@@ -139,14 +149,14 @@ export function PollCard({
       setFeedback("Impossibile confermare la data nel calendario. Riprova.", true);
     } finally {
       busyRef.current = false;
-      setBusy(false);
+      setPendingAction("idle");
     }
   }
 
   async function executeRemovePoll() {
     if (busyRef.current) return;
     busyRef.current = true;
-    setBusy(true);
+    setPendingAction("deleting");
     setMessage("");
     try {
       const result = await deletePoll(poll.id);
@@ -162,7 +172,7 @@ export function PollCard({
       setFeedback("Impossibile eliminare il sondaggio. Riprova.", true);
     } finally {
       busyRef.current = false;
-      setBusy(false);
+      setPendingAction("idle");
     }
   }
 
@@ -281,16 +291,21 @@ export function PollCard({
                   ? Math.round((option.voteCount / poll.totalVotes) * 100)
                   : 0;
                 const selected = effectiveSelection.includes(option.id);
+                const isPendingOption = voting && !poll.allow_multiple && pendingOptionId === option.id;
                 return (
                   <li key={option.id} className="space-y-1.5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       {open ? (
                         <button
                           type="button"
-                          className={`flex min-h-11 flex-1 items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-left text-sm font-medium transition-colors break-words disabled:cursor-not-allowed disabled:opacity-60 sm:text-base ${
-                            selected
-                              ? "border-accent bg-accent/10 text-ink ring-1 ring-accent/30"
-                              : "border-border-subtle bg-surface text-ink hover:bg-surface-muted"
+                          className={`flex min-h-11 flex-1 items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-left text-sm font-medium transition-colors break-words ${
+                            voting ? "disabled:cursor-wait" : "disabled:cursor-not-allowed"
+                          } disabled:opacity-60 sm:text-base ${
+                            isPendingOption
+                              ? "border-accent/70 bg-accent/10 text-ink ring-1 ring-accent/30"
+                              : selected
+                                ? "border-accent bg-accent/10 text-ink ring-1 ring-accent/30"
+                                : "border-border-subtle bg-surface text-ink hover:bg-surface-muted"
                           }`}
                           aria-pressed={selected}
                           onClick={() => (poll.allow_multiple
@@ -299,7 +314,12 @@ export function PollCard({
                           disabled={busy}
                         >
                           <span className="min-w-0 flex-1 break-words">{option.label}</span>
-                          {selected && (
+                          {isPendingOption ? (
+                            <Loader2
+                              className="h-4 w-4 shrink-0 animate-spin text-accent"
+                              aria-hidden="true"
+                            />
+                          ) : selected && (
                             <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-accent text-accent-fg">
                               <Check className="h-3.5 w-3.5" aria-hidden="true" />
                               <span className="sr-only"> (selezionata)</span>
@@ -377,7 +397,16 @@ export function PollCard({
               onClick={() => void submitVote(effectiveSelection)}
               disabled={busy || !selectionChanged}
             >
-              {effectiveSelection.length === 0 ? "Ritira voto" : "Salva voto"}
+              {voting && <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />}
+              <span>
+                {voting
+                  ? pendingVoteIntent === "withdraw"
+                    ? "Rimozione..."
+                    : "Salvataggio..."
+                  : effectiveSelection.length === 0
+                    ? "Ritira voto"
+                    : "Salva voto"}
+              </span>
             </button>
           )}
 
@@ -453,7 +482,16 @@ export function PollCard({
           )}
         </>
       )}
-      {message && (
+      {voting ? (
+        <p
+          role="status"
+          aria-live="polite"
+          className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-ink-muted"
+        >
+          <Loader2 className="h-4 w-4 shrink-0 animate-spin text-accent" aria-hidden="true" />
+          <span>{pendingVoteIntent === "withdraw" ? "Rimozione voto..." : "Registrazione voto..."}</span>
+        </p>
+      ) : message && (
         <p
           role={messageIsError ? "alert" : "status"}
           aria-live="polite"

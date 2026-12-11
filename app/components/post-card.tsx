@@ -8,6 +8,7 @@ import type { PostDeletionResult } from "../../lib/feed/action-types.ts";
 import type { FeedPost } from "../../lib/feed/queries.ts";
 import { formatRelativeDate } from "../../lib/relative-date.ts";
 import { ActionMenu, type ActionMenuItem } from "./action-menu.tsx";
+import { AutoResizeTextarea } from "./auto-resize-textarea.tsx";
 import { Avatar } from "./avatar.tsx";
 import { ConfirmDialog } from "./confirm-dialog.tsx";
 import { LinkPreviewCard, useDynamicLinkPreview } from "./link-preview-card.tsx";
@@ -231,8 +232,8 @@ export function PostCard({
         <form className="mt-4 space-y-3 border-t border-border-subtle pt-4" onSubmit={saveEdit}>
           <div>
             <label className="text-sm font-medium text-ink" htmlFor={`edit-content-${post.id}`}>Testo</label>
-            <textarea
-              className="field min-h-24 resize-y"
+            <AutoResizeTextarea
+              className="field min-h-24"
               id={`edit-content-${post.id}`}
               maxLength={2000}
               value={content}

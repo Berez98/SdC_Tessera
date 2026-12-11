@@ -77,6 +77,20 @@ try {
   await expect(page.getByRole("heading", { name: "Sondaggi", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Nuovo sondaggio" }).click();
   await page.getByLabel("Domanda").fill("Dove facciamo la cena di Natale?");
+  const pollDescInput = page.getByLabel("Descrizione (facoltativa)");
+  const initialPollDescBox = await pollDescInput.boundingBox();
+  await pollDescInput.fill("Riga 1\nRiga 2\nRiga 3\nRiga 4\nRiga 5\nRiga 6");
+  const expandedPollDescBox = await pollDescInput.boundingBox();
+  assert.ok(
+    expandedPollDescBox && initialPollDescBox && expandedPollDescBox.height > initialPollDescBox.height,
+    "Poll description textarea must auto-expand on multiline text",
+  );
+  await pollDescInput.fill("");
+  const resetPollDescBox = await pollDescInput.boundingBox();
+  assert.ok(
+    resetPollDescBox && expandedPollDescBox && resetPollDescBox.height < expandedPollDescBox.height,
+    "Poll description textarea must shrink back when cleared",
+  );
   await page.getByLabel("Opzione 1", { exact: true }).fill("Trattoria");
   await page.getByLabel("Opzione 2", { exact: true }).fill("Pizzeria");
   await page.getByRole("button", { name: "Aggiungi opzione" }).click();
@@ -109,8 +123,29 @@ try {
   await login(page, voter);
   await page.getByRole("link", { name: "Sondaggi", exact: true }).click();
   await page.waitForURL(new URL("/polls", base).href);
+  let releaseSingleVote;
+  const singleVoteDelayed = new Promise((resolve) => {
+    releaseSingleVote = resolve;
+  });
+  let singleIntercepted = false;
+  await page.route("**/polls", async (route) => {
+    const request = route.request();
+    if (!singleIntercepted && request.method() === "POST" && request.headers()["next-action"]) {
+      singleIntercepted = true;
+      await singleVoteDelayed;
+    }
+    await route.continue();
+  });
   await card.getByRole("button", { name: "Trattoria" }).click();
+  await expect(card).toHaveAttribute("aria-busy", "true");
+  await expect(card.getByText("Registrazione voto...")).toBeVisible();
+  await expect(card.getByRole("button", { name: "Trattoria" })).toBeDisabled();
+  await expect(card.getByRole("button", { name: "Pizzeria" })).toBeDisabled();
+  releaseSingleVote();
   await card.getByText("Voto registrato.").waitFor();
+  await page.unroute("**/polls");
+  await expect(card.getByRole("button", { name: "Trattoria" })).toBeEnabled();
+  await expect(card.getByRole("button", { name: "Pizzeria" })).toBeEnabled();
   await card.getByText("1 voto (100%)").waitFor();
   await card.getByText("Vedi votanti (1)").click();
   await card.getByRole("link", { name: "Polls UI voter" }).waitFor();
@@ -184,8 +219,29 @@ try {
   await multiCard.getByText("Scelta multipla").waitFor();
   await multiCard.getByRole("button", { name: "Carte" }).click();
   await multiCard.getByRole("button", { name: "Dadi" }).click();
+  let releaseMultiVote;
+  const multiVoteDelayed = new Promise((resolve) => {
+    releaseMultiVote = resolve;
+  });
+  let multiIntercepted = false;
+  await page.route("**/polls", async (route) => {
+    const request = route.request();
+    if (!multiIntercepted && request.method() === "POST" && request.headers()["next-action"]) {
+      multiIntercepted = true;
+      await multiVoteDelayed;
+    }
+    await route.continue();
+  });
   await multiCard.getByRole("button", { name: "Salva voto" }).click();
+  await expect(multiCard).toHaveAttribute("aria-busy", "true");
+  await expect(multiCard.getByRole("button", { name: "Salvataggio..." })).toBeDisabled();
+  await expect(multiCard.getByRole("button", { name: "Carte" })).toBeDisabled();
+  await expect(multiCard.getByRole("button", { name: "Dadi" })).toBeDisabled();
+  await expect(multiCard.getByRole("button", { name: "Indovinelle" })).toBeDisabled();
+  releaseMultiVote();
   await multiCard.getByText("Voto registrato.").waitFor();
+  await page.unroute("**/polls");
+  await expect(multiCard.getByRole("button", { name: "Carte" })).toBeEnabled();
   await multiCard.getByText("1 voto (50%)").first().waitFor();
 
   await noOverflow(page);
@@ -193,7 +249,7 @@ try {
   // Admin quick actions on /admin/polls
   await logout(page);
   await login(page, admin);
-  await page.getByRole("button", { name: "Admin" }).click();
+  await page.getByRole("button", { name: "Menu amministrazione" }).click();
   await page.getByRole("link", { name: "Gestione sondaggi" }).click();
   await page.waitForURL(new URL("/admin/polls", base).href);
   const dinnerRow = () => page.locator("li").filter({ hasText: "Edizione 2027" });
@@ -230,7 +286,7 @@ try {
   // Members see no admin link and the guarded page redirects home
   await logout(page);
   await login(page, voter);
-  await expect(page.getByRole("button", { name: "Admin" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Menu amministrazione" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Gestione sondaggi" })).toHaveCount(0);
   await page.goto(new URL("/admin/polls", base).href);
   await page.waitForURL(new URL("/", base).href);

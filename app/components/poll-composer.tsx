@@ -7,6 +7,7 @@ import { DEFAULT_EVENT_COLOR, type EventColor } from "../../lib/calendar/colors.
 import { getRomeTodayIso } from "../../lib/calendar/validation.ts";
 import { datetimeLocalToIso, toDatetimeLocalValue } from "../../lib/polls/datetime.ts";
 import type { PollType } from "../../lib/polls/types.ts";
+import { AutoResizeTextarea } from "./auto-resize-textarea.tsx";
 import { CalendarColorPicker } from "./calendar-color-picker.tsx";
 
 type Props = {
@@ -190,8 +191,8 @@ export function PollComposer({ onCreated }: Props) {
         <label className="text-sm font-medium text-ink" htmlFor="poll-question">
           {isEvent ? "Nome evento" : "Domanda"}
         </label>
-        <textarea
-          className="field min-h-16 resize-y"
+        <AutoResizeTextarea
+          className="field min-h-16"
           id="poll-question"
           maxLength={QUESTION_MAX_LENGTH}
           value={question}
@@ -211,8 +212,8 @@ export function PollComposer({ onCreated }: Props) {
 
       <div>
         <label className="text-sm font-medium text-ink" htmlFor="poll-description">Descrizione (facoltativa)</label>
-        <textarea
-          className="field min-h-16 resize-y"
+        <AutoResizeTextarea
+          className="field min-h-16"
           id="poll-description"
           maxLength={DESCRIPTION_MAX_LENGTH}
           value={description}
