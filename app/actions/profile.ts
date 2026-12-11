@@ -32,7 +32,7 @@ export async function updateOwnProfile(input: unknown): Promise<ProfileActionRes
     };
   }
 
-  const { displayName, bio, themeColor, avatarPath, removeAvatar } = validation.data;
+  const { displayName, firstName, lastName, bio, themeColor, avatarPath, removeAvatar } = validation.data;
   const userId = authorization.user.id;
   const client = await createClient("read-write");
 
@@ -59,6 +59,8 @@ export async function updateOwnProfile(input: unknown): Promise<ProfileActionRes
 
   const update: TablesUpdate<"profiles"> = {
     display_name: displayName,
+    first_name: firstName,
+    last_name: lastName,
     bio,
     theme_color: themeColor,
   };

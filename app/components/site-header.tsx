@@ -2,7 +2,7 @@
 
 import Link from "next/link.js";
 import { usePathname } from "next/navigation.js";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   BarChart3,
   Calendar,
@@ -14,16 +14,15 @@ import {
   Users,
 } from "lucide-react";
 import type { Profile } from "../../lib/auth/session.ts";
-import { Avatar } from "./avatar.tsx";
 import { LogoutButton } from "./auth-forms.tsx";
 import { ThemeToggle } from "./theme-toggle.tsx";
 
 type Props = {
   profile: Profile;
-  avatarUrl?: string | null;
+  avatar: ReactNode;
 };
 
-export function SiteHeader({ profile, avatarUrl = null }: Props) {
+export function SiteHeader({ profile, avatar }: Props) {
   const pathname = usePathname() ?? "/";
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const userMenuRef = useRef<HTMLDivElement>(null);
@@ -144,7 +143,7 @@ export function SiteHeader({ profile, avatarUrl = null }: Props) {
               onClick={() => setUserMenuOpen((current) => !current)}
               className="inline-flex min-h-11 items-center gap-2 rounded-xl px-2 py-1 transition-colors hover:bg-surface-muted"
             >
-              <Avatar src={avatarUrl} name={profile.display_name} themeColor={profile.theme_color} size="sm" />
+              {avatar}
               <span className="max-w-36 truncate text-sm font-semibold text-ink">{profile.display_name}</span>
               <span className="badge">{profile.role}</span>
               <ChevronDown

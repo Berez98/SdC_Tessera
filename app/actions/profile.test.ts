@@ -122,10 +122,13 @@ const identity: ProfileResult = {
     updated_at: "2026-01-01T00:00:00Z",
     notify_new_posts: true,
     notify_new_polls: true,
+    first_name: null, last_name: null, qr_content: null,
   },
 };
 const baseInput = {
   displayName: "Member",
+  firstName: null,
+  lastName: null,
   bio: null,
   themeColor: "slate",
   avatarPath: null,
@@ -221,6 +224,8 @@ test("keeps the stored avatar when no avatar change is requested", async () => {
   assert.deepEqual(result, { ok: true, message: "Profilo aggiornato.", removedPreviousAvatar: false });
   assert.deepEqual(state.updates, [{
     display_name: "Renamed",
+    first_name: null,
+    last_name: null,
     bio: "Bio",
     theme_color: "rose",
   }]);
@@ -228,6 +233,24 @@ test("keeps the stored avatar when no avatar change is requested", async () => {
   assert.deepEqual(state.objects, [{ name: oldFile }]);
   assert.deepEqual(state.invalidated, ["/", "/settings/profile", "/u/member"]);
   assert.deepEqual(state.modes, ["read-write"]);
+});
+
+test("ignores the QR content sent by a member and stores names instead", async () => {
+  const result = await updateOwnProfile({
+    ...baseInput,
+    firstName: "Mario",
+    lastName: "Rossi",
+    qrContent: "https://example.com/tessera",
+  });
+  assert.deepEqual(result, { ok: true, message: "Profilo aggiornato.", removedPreviousAvatar: false });
+  assert.deepEqual(state.updates, [{
+    display_name: "Member",
+    first_name: "Mario",
+    last_name: "Rossi",
+    bio: null,
+    theme_color: "slate",
+  }]);
+  assert.ok(!("qr_content" in state.updates[0]));
 });
 
 test("replaces the avatar, deletes only the old file and logs a safe manifest", async (t) => {
@@ -238,6 +261,8 @@ test("replaces the avatar, deletes only the old file and logs a safe manifest", 
   assert.deepEqual(result, { ok: true, message: "Profilo aggiornato.", removedPreviousAvatar: true });
   assert.deepEqual(state.updates, [{
     display_name: "Member",
+    first_name: null,
+    last_name: null,
     bio: "private bio",
     theme_color: "slate",
     avatar_path: newPath,
@@ -256,6 +281,8 @@ test("removes the avatar on request and tolerates a profile without one", async 
   assert.deepEqual(removed, { ok: true, message: "Profilo aggiornato.", removedPreviousAvatar: true });
   assert.deepEqual(state.updates, [{
     display_name: "Member",
+    first_name: null,
+    last_name: null,
     bio: null,
     theme_color: "slate",
     avatar_path: null,

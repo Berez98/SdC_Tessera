@@ -12,12 +12,14 @@ const avatarPath = (owner = ownerId) =>
   `${owner}/00000000-0000-4000-8000-0000000000cc.webp`;
 const ownInput = {
   displayName: "Member",
+  firstName: null,
+  lastName: null,
   bio: null,
   themeColor: "slate",
   avatarPath: null,
   removeAvatar: false,
 };
-const adminInput = { ...ownInput, username: "new_member", role: "user" };
+const adminInput = { ...ownInput, username: "new_member", role: "user", qrContent: null };
 const target = { id: ownerId, username: "old_member" };
 
 function fieldError(
@@ -33,11 +35,16 @@ function fieldError(
 
 test("accepts a valid own profile, trims text and keeps the avatar when none is supplied", () => {
   assert.deepEqual(
-    validateUpdateOwnProfile({ ...ownInput, displayName: "  Member  ", bio: "  Bio  " }, ownerId),
+    validateUpdateOwnProfile(
+      { ...ownInput, displayName: "  Member  ", bio: "  Bio  ", firstName: " Mario ", lastName: " Rossi " },
+      ownerId,
+    ),
     {
       ok: true,
       data: {
         displayName: "Member",
+        firstName: "Mario",
+        lastName: "Rossi",
         bio: "Bio",
         themeColor: "slate",
         avatarPath: null,
@@ -55,8 +62,73 @@ test("accepts a valid own profile, trims text and keeps the avatar when none is 
   );
   assert.deepEqual(
     validateUpdateOwnProfile({ displayName: "Member", themeColor: "rose" }, ownerId),
-    { ok: true, data: { displayName: "Member", bio: null, themeColor: "rose", avatarPath: null, removeAvatar: false } },
+    {
+      ok: true,
+      data: {
+        displayName: "Member",
+        firstName: null,
+        lastName: null,
+        bio: null,
+        themeColor: "rose",
+        avatarPath: null,
+        removeAvatar: false,
+      },
+    },
   );
+});
+
+test("first and last name are optional, trimmed and limited to 60 code points", () => {
+  for (const firstName of [undefined, null, "", "   "]) {
+    const result = validateUpdateOwnProfile({ ...ownInput, firstName }, ownerId);
+    assert.equal(result.ok, true);
+    if (result.ok) assert.equal(result.data.firstName, null);
+  }
+  for (const firstName of ["x".repeat(60), `   ${"x".repeat(60)}`]) {
+    assert.equal(validateUpdateOwnProfile({ ...ownInput, firstName }, ownerId).ok, true);
+  }
+  for (const firstName of ["x".repeat(61), "\u{1F600}".repeat(61), 42, {}]) {
+    assert.match(
+      fieldError(validateUpdateOwnProfile({ ...ownInput, firstName }, ownerId), "firstName"),
+      /60 caratteri|un nome valido/,
+    );
+  }
+  fieldError(validateUpdateOwnProfile({ ...ownInput, lastName: "x".repeat(61) }, ownerId), "lastName");
+  assert.match(
+    fieldError(validateUpdateOwnProfile({ ...ownInput, lastName: 42 }, ownerId), "lastName"),
+    /un cognome valido/,
+  );
+});
+
+test("QR content is optional, single line and limited to 200 code points", () => {
+  for (const qrContent of [undefined, null, "", "   "]) {
+    const result = validateAdminProfileUpdate({ ...adminInput, qrContent }, target);
+    assert.equal(result.ok, true);
+    if (result.ok) assert.equal(result.data.qrContent, null);
+  }
+  const trimmed = validateAdminProfileUpdate(
+    { ...adminInput, qrContent: "  https://riprendiamoci.example/tessera  " },
+    target,
+  );
+  assert.equal(trimmed.ok, true);
+  if (trimmed.ok) {
+    assert.equal(trimmed.data.qrContent, "https://riprendiamoci.example/tessera");
+  }
+  for (const qrContent of ["x".repeat(200), "\u{1F600}".repeat(200)]) {
+    assert.equal(validateAdminProfileUpdate({ ...adminInput, qrContent }, target).ok, true);
+  }
+  for (const qrContent of [
+    "x".repeat(201),
+    "riga1\nriga2",
+    "colonna\ttab",
+    "fine\u007F",
+    42,
+    {},
+  ]) {
+    assert.match(
+      fieldError(validateAdminProfileUpdate({ ...adminInput, qrContent }, target), "qrContent"),
+      /200 caratteri|una sola riga|contenuto QR valido/,
+    );
+  }
 });
 
 test("display name must hold 1-100 characters after trim", () => {
@@ -175,14 +247,27 @@ test("admin role, target and input shape are validated", () => {
 
 test("reports every failing field at once", () => {
   const result = validateAdminProfileUpdate(
-    { displayName: "", username: "AB", bio: "x".repeat(301), themeColor: "teal", role: "owner", avatarPath: "/abs.webp" },
+    {
+      displayName: "",
+      username: "AB",
+      firstName: "x".repeat(61),
+      lastName: "x".repeat(61),
+      bio: "x".repeat(301),
+      themeColor: "teal",
+      role: "owner",
+      qrContent: "riga1\nriga2",
+      avatarPath: "/abs.webp",
+    },
     target,
   );
   assert.equal(result.ok, false);
   if (!result.ok) {
     assert.deepEqual(
       Object.keys(result.fieldErrors ?? {}).sort(),
-      ["avatarPath", "bio", "displayName", "role", "themeColor", "username"],
+      [
+        "avatarPath", "bio", "displayName", "firstName", "lastName",
+        "qrContent", "role", "themeColor", "username",
+      ],
     );
   }
 });

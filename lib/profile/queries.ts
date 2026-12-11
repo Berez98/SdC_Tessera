@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { cache } from "react";
 import type { Database } from "../supabase/database.types.ts";
 import type { ActionFailure } from "../auth/types.ts";
 import type { Profile } from "../auth/session.ts";
@@ -50,6 +51,13 @@ export function signAvatar(
   return signPaths(client, "avatars", [avatarPath], SIGNED_URL_SECONDS)
     .then((signed) => signed.urls.get(avatarPath) ?? null);
 }
+
+export const getViewerAvatarUrl = cache(async (): Promise<string | null> => {
+  const viewer = await getCurrentProfile();
+  if (!viewer.ok || !viewer.profile.avatar_path) return null;
+  const client = await createClient();
+  return signAvatar(client, viewer.profile.avatar_path);
+});
 
 export async function getProfileByUsername(
   username: unknown,

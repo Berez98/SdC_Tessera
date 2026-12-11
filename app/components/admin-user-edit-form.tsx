@@ -20,10 +20,13 @@ type Props = {
 export function AdminUserEditForm({ profile, avatarUrl }: Props) {
   const router = useRouter();
   const [displayName, setDisplayName] = useState(profile.display_name);
+  const [firstName, setFirstName] = useState(profile.first_name ?? "");
+  const [lastName, setLastName] = useState(profile.last_name ?? "");
   const [username, setUsername] = useState(profile.username);
   const [bio, setBio] = useState(profile.bio ?? "");
   const [themeColor, setThemeColor] = useState(getProfileTheme(profile.theme_color));
   const [role, setRole] = useState(profile.role);
+  const [qrContent, setQrContent] = useState(profile.qr_content ?? "");
   const [file, setFile] = useState<File | null>(null);
   const [removeAvatar, setRemoveAvatar] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -33,6 +36,7 @@ export function AdminUserEditForm({ profile, avatarUrl }: Props) {
   const busyRef = useRef(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const bioLength = Array.from(bio).length;
+  const qrLength = Array.from(qrContent).length;
 
   async function discardUpload(path: string) {
     const { error } = await createClient().storage.from("avatars").remove([path]);
@@ -71,10 +75,13 @@ export function AdminUserEditForm({ profile, avatarUrl }: Props) {
 
       const result = await updateUserProfileAsAdmin(profile.id, {
         displayName,
+        firstName: firstName.trim() || null,
+        lastName: lastName.trim() || null,
         username,
         bio,
         themeColor,
         role,
+        qrContent: qrContent.trim() || null,
         avatarPath: uploadedPath,
         removeAvatar: !file && removeAvatar,
       });
@@ -124,6 +131,39 @@ export function AdminUserEditForm({ profile, avatarUrl }: Props) {
         {fieldErrors.displayName && (
           <p className="mt-1 text-sm text-red-700 dark:text-red-400" role="alert">{fieldErrors.displayName}</p>
         )}
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label className="text-sm font-medium text-ink" htmlFor="admin-edit-first-name">Nome</label>
+          <input
+            autoComplete="given-name"
+            className="field"
+            id="admin-edit-first-name"
+            maxLength={60}
+            value={firstName}
+            onChange={(event) => setFirstName(event.target.value)}
+            disabled={busy}
+          />
+          {fieldErrors.firstName && (
+            <p className="mt-1 text-sm text-red-700 dark:text-red-400" role="alert">{fieldErrors.firstName}</p>
+          )}
+        </div>
+        <div>
+          <label className="text-sm font-medium text-ink" htmlFor="admin-edit-last-name">Cognome</label>
+          <input
+            autoComplete="family-name"
+            className="field"
+            id="admin-edit-last-name"
+            maxLength={60}
+            value={lastName}
+            onChange={(event) => setLastName(event.target.value)}
+            disabled={busy}
+          />
+          {fieldErrors.lastName && (
+            <p className="mt-1 text-sm text-red-700 dark:text-red-400" role="alert">{fieldErrors.lastName}</p>
+          )}
+        </div>
       </div>
 
       <div>
@@ -184,6 +224,27 @@ export function AdminUserEditForm({ profile, avatarUrl }: Props) {
         </select>
         {fieldErrors.role && (
           <p className="mt-1 text-sm text-red-700 dark:text-red-400" role="alert">{fieldErrors.role}</p>
+        )}
+      </div>
+
+      <div>
+        <label className="text-sm font-medium text-ink" htmlFor="admin-edit-qr-content">Contenuto QR della tessera</label>
+        <input
+          className="field"
+          id="admin-edit-qr-content"
+          maxLength={200}
+          value={qrContent}
+          onChange={(event) => setQrContent(event.target.value)}
+          disabled={busy}
+          autoComplete="off"
+          spellCheck={false}
+        />
+        <p aria-live="polite" className="mt-1 text-right text-xs text-ink-muted">{qrLength}/200</p>
+        <p className="text-xs text-ink-muted">
+          Chi apre la tessera puo leggere questo contenuto scansionando il QR. Lascia vuoto per non mostrare il QR.
+        </p>
+        {fieldErrors.qrContent && (
+          <p className="mt-1 text-sm text-red-700 dark:text-red-400" role="alert">{fieldErrors.qrContent}</p>
         )}
       </div>
 

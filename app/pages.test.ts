@@ -1,5 +1,5 @@
 import { mock } from "node:test";
-import { createElement, type PropsWithChildren } from "react";
+import { createElement, type PropsWithChildren, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { test, expect } from "@playwright/test";
 import type { Profile, ProfileResult } from "../lib/auth/session";
@@ -29,6 +29,7 @@ const authorized: ProfileResult = {
     bio: null, avatar_path: null, theme_color: "slate",
     updated_at: "2026-11-29T00:00:00Z",
     notify_new_posts: true, notify_new_polls: true,
+    first_name: null, last_name: null, qr_content: null,
   },
 };
 const member: ProfileResult = {
@@ -43,6 +44,7 @@ const member: ProfileResult = {
     bio: null, avatar_path: null, theme_color: "slate",
     updated_at: "2026-11-29T00:00:00Z",
     notify_new_posts: true, notify_new_polls: true,
+    first_name: null, last_name: null, qr_content: null,
   },
 };
 const targetProfile: Profile = {
@@ -51,6 +53,7 @@ const targetProfile: Profile = {
   bio: "Bio dell'autore", avatar_path: "test-target/00000000-0000-4000-8000-0000000000aa.webp",
   theme_color: "emerald", updated_at: "2026-01-01T00:00:00Z",
   notify_new_posts: true, notify_new_polls: true,
+  first_name: null, last_name: null, qr_content: null,
 };
 
 const emptyPage = { items: [], nextCursor: null };
@@ -124,6 +127,13 @@ let profilePageResult:
   },
 };
 
+const { Avatar } = await import("./components/avatar.tsx");
+
+mock.module(new URL("./components/viewer-avatar.tsx", import.meta.url).href, { exports: {
+  ViewerAvatar: ({ profile }: { profile: Profile }) => createElement(Avatar, {
+    src: viewerAvatarUrl, name: profile.display_name, themeColor: profile.theme_color,
+  }),
+} });
 mock.module(new URL("../lib/auth/session.ts", import.meta.url).href, { exports: {
   getCurrentProfile: async () => current,
   requireAdmin: async () => authorization,
@@ -131,6 +141,7 @@ mock.module(new URL("../lib/auth/session.ts", import.meta.url).href, { exports: 
 mock.module(new URL("../lib/profile/queries.ts", import.meta.url).href, { exports: {
   getProfileByUsername: async () => profilePageResult,
   signAvatar: async () => viewerAvatarUrl,
+  getViewerAvatarUrl: async () => viewerAvatarUrl,
 } });
 mock.module(new URL("../lib/supabase/server.ts", import.meta.url).href, { exports: {
   createClient: async () => ({
@@ -270,16 +281,19 @@ mock.module("next/navigation.js", { exports: {
   usePathname: () => "/",
 } });
 
-const { default: Home } = await import("./page.tsx");
-const { default: PollsPage } = await import("./polls/page.tsx");
-const { default: CalendarPage } = await import("./calendar/page.tsx");
-const { default: AdminUsersPage } = await import("./admin/users/page.tsx");
-const { default: AdminCleanupPage } = await import("./admin/cleanup/page.tsx");
-const { default: AdminPollsPage } = await import("./admin/polls/page.tsx");
-const { default: ProfilePage } = await import("./u/[username]/page.tsx");
-const { default: ProfileSettingsPage } = await import("./settings/profile/page.tsx");
-const { default: AdminUserEditPage } = await import("./admin/users/[id]/edit/page.tsx");
-const { Avatar } = await import("./components/avatar.tsx");
+const { default: Home } = await import("./(app)/page.tsx");
+const { default: PollsPage } = await import("./(app)/polls/page.tsx");
+const { default: CalendarPage } = await import("./(app)/calendar/page.tsx");
+const { default: AdminUsersPage } = await import("./(app)/admin/users/page.tsx");
+const { default: AdminCleanupPage } = await import("./(app)/admin/cleanup/page.tsx");
+const { default: AdminPollsPage } = await import("./(app)/admin/polls/page.tsx");
+const { default: ProfilePage } = await import("./(app)/u/[username]/page.tsx");
+const { default: ProfileSettingsPage } = await import("./(app)/settings/profile/page.tsx");
+const { default: AdminUserEditPage } = await import("./(app)/admin/users/[id]/edit/page.tsx");
+const { default: AppLayout } = await import("./(app)/layout.tsx");
+const { default: RootLoading } = await import("./(app)/loading.tsx");
+const { default: PollsLoading } = await import("./(app)/polls/loading.tsx");
+const { default: CalendarLoading } = await import("./(app)/calendar/loading.tsx");
 const { ThemeSelector } = await import("./components/theme-selector.tsx");
 const { ThemeToggle } = await import("./components/theme-toggle.tsx");
 const { MobileBottomNav } = await import("./components/mobile-bottom-nav.tsx");
@@ -291,6 +305,7 @@ const { PollCard } = await import("./components/poll-card.tsx");
 const { PollEditForm } = await import("./components/poll-edit-form.tsx");
 const { FeedFilterBar } = await import("./components/feed-filter-bar.tsx");
 const { AdminPollsPanel } = await import("./components/admin-polls-panel.tsx");
+const { MembershipCard } = await import("./components/membership-card.tsx");
 
 const profilePage = (username: string) =>
   ProfilePage({ params: Promise.resolve({ username }) });
@@ -304,6 +319,9 @@ const pollsPage = (searchParams: Record<string, string> = {}) =>
   PollsPage({ searchParams: Promise.resolve(searchParams) });
 const calendarPage = (searchParams: Record<string, string> = {}) =>
   CalendarPage({ searchParams: Promise.resolve(searchParams) });
+async function renderApp(page: Promise<ReactNode> | ReactNode) {
+  return renderToStaticMarkup(await AppLayout({ children: await page }));
+}
 
 function pollFixture(overrides: Record<string, unknown> = {}): FeedPoll {
   const optionA = "00000000-0000-4000-8000-0000000001a1";
@@ -429,16 +447,53 @@ test("shell distinguishes missing profile from database failure and still offers
     { ok: false, code: "database", message: "Impossibile caricare il profilo. Riprova." },
   ] as const) {
     current = failure;
-    const html = renderToStaticMarkup(await home());
+    const html = await renderApp(home());
     expect(html).toContain(failure.message);
     expect(html).toContain('role="alert"');
     expect(html).toContain("Esci");
+    expect(html).not.toContain("<header");
     expect(html).not.toContain("Gestione utenti");
   }
 });
 
+test("shared layout renders the shell once and leaves access checks to the pages", async () => {
+  current = authorized;
+  const html = await renderApp(home());
+  expect(html.match(/<header/g)?.length).toBe(1);
+  expect(html.match(/<main/g)?.length).toBe(1);
+  expect(html).toContain('aria-label="Navigazione principale"');
+  expect(html).toContain('src="https://storage.example/signed/viewer"');
+
+  current = { ok: false, code: "unauthenticated", message: "Accedi per continuare." };
+  await expectRedirect(() => renderApp(home()), "/login");
+
+  authorization = { ok: false, code: "forbidden", message: "Accesso negato." };
+  await expectRedirect(() => renderApp(AdminUsersPage()), "/");
+  expect(queries).toBe(0);
+});
+
+test("loading skeletons announce an accessible status for feed and calendar", () => {
+  const root = renderToStaticMarkup(createElement(RootLoading));
+  const polls = renderToStaticMarkup(createElement(PollsLoading));
+  const calendar = renderToStaticMarkup(createElement(CalendarLoading));
+  for (const [html, variant] of [
+    [root, "feed"], [polls, "feed"], [calendar, "calendar"],
+  ] as const) {
+    expect(html).toContain('role="status"');
+    expect(html).toContain('aria-live="polite"');
+    expect(html).toContain(`data-skeleton="${variant}"`);
+    expect(html).toContain("Caricamento");
+    expect(html).toContain("motion-safe:animate-pulse");
+    expect(html).toContain("bg-surface-muted");
+  }
+  expect(root).toBe(polls);
+  expect(calendar).toContain("grid-cols-7");
+  expect(calendar).not.toBe(root);
+  expect(root).not.toContain("grid-cols-7");
+});
+
 test("home includes the posts feed, user dropdown links in the header and reports feed failures", async () => {
-  const html = renderToStaticMarkup(await home());
+  const html = await renderApp(home());
   expect(html).toContain(">Post</h1>");
   expect(html).toContain("Feed fixture");
   expect(html).toContain("filtro:post");
@@ -462,7 +517,7 @@ test("home includes the posts feed, user dropdown links in the header and report
 
 test("the admin items in user dropdown and bottom nav are hidden from plain members", async () => {
   current = member;
-  const html = renderToStaticMarkup(await home());
+  const html = await renderApp(home());
   expect(html).toContain("Il mio profilo");
   expect(html).toContain("Impostazioni profilo");
   expect(html).not.toContain('href="/admin/polls"');
@@ -1018,14 +1073,17 @@ test("profile page distinguishes database failures from 404 and offers logout", 
 });
 
 test("profile page renders the themed header, the counts and the contextual action", async () => {
-  const adminView = renderToStaticMarkup(await profilePage("target"));
+  const adminView = await renderApp(profilePage("target"));
   expect(adminView).toContain("bg-linear-to-r from-emerald-500 to-emerald-700");
+  expect(adminView).toContain("Riprendiamoci");
+  expect(adminView).toContain('src="/icons/logo.png"');
   expect(adminView).toContain('src="https://storage.example/signed/target"');
   expect(adminView).toContain("ring-emerald-400");
   expect(adminView).toContain("Bio dell&#x27;autore");
   expect(adminView).toContain("@target");
   expect(adminView).toContain("Membro dal");
   expect(adminView).toContain("<dd>3</dd>");
+  expect(adminView).not.toContain("QR code della tessera");
   expect(adminView).toContain('href="/admin/users/test-target/edit"');
   expect(adminView).toContain("Modifica utente");
   expect(adminView).not.toContain("Modifica profilo");
@@ -1057,10 +1115,60 @@ test("profile page renders the themed header, the counts and the contextual acti
       pageError: "Impossibile caricare i post. Riprova.",
     },
   };
-  const adminTarget = renderToStaticMarkup(await profilePage("target"));
+  const adminTarget = await renderApp(profilePage("target"));
   expect(adminTarget.slice(adminTarget.indexOf("<main"), adminTarget.indexOf("</main>"))).toContain(">Admin</span>");
   expect(adminTarget).toContain("Impossibile caricare i post. Riprova.");
   expect(adminTarget).not.toContain("https://storage.example/signed/target");
+});
+
+test("membership card shows group identity, labeled names and the QR code", async () => {
+  const card = (profile: Profile, isOwner = false, viewerIsAdmin = false) =>
+    renderToStaticMarkup(
+      createElement(MembershipCard, { profile, avatarUrl: null, postCount: 3, isOwner, viewerIsAdmin }),
+    );
+
+  const withNames = card({
+    ...targetProfile,
+    first_name: "Anna",
+    last_name: "Bianchi Neri",
+    qr_content: "https://riprendiamoci.example/tessera",
+  });
+  expect(withNames).toContain("Riprendiamoci");
+  expect(withNames).toContain('src="/icons/logo.png"');
+  expect(withNames).toContain(">Nome</span>");
+  expect(withNames).toContain(">Cognome</span>");
+  expect(withNames).toContain('id="profile-first-name">Anna</span>');
+  expect(withNames).toContain('id="profile-last-name">Bianchi Neri</span>');
+  expect(withNames).toContain('aria-labelledby="profile-first-name profile-last-name"');
+  expect(withNames).not.toContain(">Target</h1>");
+  expect(withNames).toContain('aria-label="QR code della tessera"');
+  expect(withNames).toContain("<path");
+  expect(withNames).toContain("bg-white");
+  expect(withNames).toContain("Contenuto: https://riprendiamoci.example/tessera");
+  expect(withNames).not.toContain("<a ");
+  expect(withNames).not.toContain("Modifica profilo");
+
+  const withDisplay = card({ ...targetProfile }, true);
+  expect(withDisplay).toContain('id="profile-heading">Target</h1>');
+  expect(withDisplay).not.toContain(">Nome</span>");
+  expect(withDisplay).not.toContain(">Cognome</span>");
+  expect(withDisplay).not.toContain("QR code della tessera");
+  expect(withDisplay).not.toContain("Contenuto:");
+  expect(withDisplay).toContain("Modifica profilo");
+
+  const partial = card({ ...targetProfile, first_name: "Anna", last_name: "   " });
+  expect(partial).toContain('id="profile-heading">Target</h1>');
+  expect(partial).not.toContain(">Cognome</span>");
+
+  const withMarkup = card({
+    ...targetProfile,
+    first_name: "Anna",
+    last_name: "Bianchi",
+    qr_content: "<script>alert(1)</script> & amici",
+  });
+  expect(withMarkup).toContain("&lt;script&gt;alert(1)&lt;/script&gt; &amp; amici");
+  expect(withMarkup).not.toContain("<script>");
+  expect(withMarkup).not.toContain("<a ");
 });
 
 test("settings page requires a session and renders the editable form with read-only identity", async () => {
@@ -1071,7 +1179,7 @@ test("settings page requires a session and renders the editable form with read-o
   pushSubscriptionCount = 2;
   pushSubscriptionCountError = null;
   notificationSettingsProps = [];
-  const html = renderToStaticMarkup(await ProfileSettingsPage());
+  const html = await renderApp(ProfileSettingsPage());
   expect(html).toContain("Impostazioni profilo");
   expect(html).not.toContain("Aspetto dell&#x27;app");
   expect(html).not.toContain("Aspetto dell'app");

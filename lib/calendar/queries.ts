@@ -9,7 +9,7 @@ import { signPaths } from "../supabase/signed-urls.ts";
 import type { Database, Tables } from "../supabase/database.types";
 import type { CalendarActionFailure, CalendarMonthResult } from "./action-types.ts";
 import { getEventColor } from "./colors.ts";
-import { finalizeDueEventPolls } from "./finalize.ts";
+import { finalizeDueEventPolls, type FinalizeEventPollsSummary } from "./finalize.ts";
 import type {
   CalendarEventItem,
   CalendarEventVoter,
@@ -24,6 +24,13 @@ import {
 } from "./validation.ts";
 
 const SIGNED_URL_SECONDS = 60 * 60;
+const NO_FINALIZATION: FinalizeEventPollsSummary = {
+  processed: 0,
+  resolved: 0,
+  ties: 0,
+  noVotes: 0,
+  errors: 0,
+};
 
 type VoterRow = {
   event_id: string;
@@ -226,24 +233,16 @@ async function loadPendingTiePolls(
   return result;
 }
 
-export async function getCalendarMonthData(
-  monthInput?: unknown,
+async function loadMonth(
+  client: SupabaseClient<Database>,
+  range: { month: string; today: string; start: string; end: string },
+  isAdmin: boolean,
 ): Promise<CalendarMonthResult> {
-  const authorization = await getCurrentProfile();
-  if (!authorization.ok) return calendarFailureFrom(authorization);
-
-  await finalizeDueEventPolls();
-
-  const month = parseMonthParam(monthInput);
-  const today = getRomeTodayIso();
-  const { start, end } = getMonthDateBounds(month);
-  const client = await createClient();
-
   const { data: rows, error } = await client
     .from("calendar_events")
     .select("*")
-    .gte("event_date", start)
-    .lte("event_date", end)
+    .gte("event_date", range.start)
+    .lte("event_date", range.end)
     .order("event_date", { ascending: true })
     .order("event_time", { ascending: true, nullsFirst: false })
     .order("created_at", { ascending: true })
@@ -261,17 +260,39 @@ export async function getCalendarMonthData(
   const hydrated = await hydrateCalendarEvents(client, rows);
   if (!hydrated.ok) return hydrated;
 
-  const pendingTiePolls = authorization.profile.role === "admin"
-    ? await loadPendingTiePolls(client)
-    : [];
+  const pendingTiePolls = isAdmin ? await loadPendingTiePolls(client) : [];
 
   return {
     ok: true,
     data: {
-      month,
-      today,
+      month: range.month,
+      today: range.today,
       events: hydrated.data,
       pendingTiePolls,
     },
   };
+}
+
+export async function getCalendarMonthData(
+  monthInput?: unknown,
+): Promise<CalendarMonthResult> {
+  const authorization = await getCurrentProfile();
+  if (!authorization.ok) return calendarFailureFrom(authorization);
+
+  const month = parseMonthParam(monthInput);
+  const range = {
+    month,
+    today: getRomeTodayIso(),
+    ...getMonthDateBounds(month),
+  };
+  const client = await createClient();
+  const isAdmin = authorization.profile.role === "admin";
+
+  const [loaded, summary] = await Promise.all([
+    loadMonth(client, range, isAdmin),
+    finalizeDueEventPolls().catch(() => NO_FINALIZATION),
+  ]);
+  if (!loaded.ok || summary.processed === 0) return loaded;
+
+  return loadMonth(client, range, isAdmin);
 }

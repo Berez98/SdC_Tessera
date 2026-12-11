@@ -28,6 +28,7 @@ const memberIdentity: ProfileResult = {
     updated_at: "2026-12-01T00:00:00Z",
     notify_new_posts: true,
     notify_new_polls: true,
+    first_name: null, last_name: null, qr_content: null,
   },
 };
 
@@ -52,6 +53,7 @@ const adminIdentity: ProfileResult = {
     updated_at: "2026-12-01T00:00:00Z",
     notify_new_posts: true,
     notify_new_polls: true,
+    first_name: null, last_name: null, qr_content: null,
   },
 };
 
@@ -66,6 +68,10 @@ const state = {
   tieOptionsData: [] as Array<Record<string, unknown>>,
   tieVotesData: [] as Array<Record<string, unknown>>,
   signedCalls: [] as string[][],
+  reads: [] as string[],
+  events: [] as string[],
+  finalizeGate: null as Promise<void> | null,
+  finalizeSummary: { processed: 0, resolved: 0, ties: 0, noVotes: 0, errors: 0 },
 };
 
 mock.module(new URL("../auth/session.ts", import.meta.url).href, {
@@ -78,7 +84,10 @@ mock.module(new URL("./finalize.ts", import.meta.url).href, {
   exports: {
     finalizeDueEventPolls: async () => {
       state.finalizeCalls += 1;
-      return { processed: 0, resolved: 0, ties: 0, noVotes: 0, errors: 0 };
+      state.events.push("finalize:start");
+      if (state.finalizeGate) await state.finalizeGate;
+      state.events.push("finalize:end");
+      return state.finalizeSummary;
     },
   },
 });
@@ -107,10 +116,13 @@ mock.module(new URL("../supabase/server.ts", import.meta.url).href, {
                   order: () => ({
                     order: () => ({
                       order: () => ({
-                        order: async () => ({
-                          data: state.eventsData,
-                          error: state.eventsError,
-                        }),
+                        order: async () => {
+                          state.reads.push(table);
+                          return {
+                            data: state.eventsData,
+                            error: state.eventsError,
+                          };
+                        },
                       }),
                     }),
                   }),
@@ -122,7 +134,10 @@ mock.module(new URL("../supabase/server.ts", import.meta.url).href, {
         if (table === "calendar_event_voters") {
           return {
             select: () => ({
-              in: async () => ({ data: state.votersData, error: null }),
+              in: async () => {
+                state.reads.push(table);
+                return { data: state.votersData, error: null };
+              },
             }),
           };
         }
@@ -131,13 +146,19 @@ mock.module(new URL("../supabase/server.ts", import.meta.url).href, {
             select: (cols: string) => {
               if (cols === "id, question") {
                 return {
-                  in: async () => ({ data: state.pollsData, error: null }),
+                  in: async () => {
+                    state.reads.push(table);
+                    return { data: state.pollsData, error: null };
+                  },
                 };
               }
               return {
                 eq: () => ({
                   eq: () => ({
-                    order: async () => ({ data: state.tiePollsData, error: null }),
+                    order: async () => {
+                      state.reads.push("tie_polls");
+                      return { data: state.tiePollsData, error: null };
+                    },
                   }),
                 }),
               };
@@ -148,7 +169,10 @@ mock.module(new URL("../supabase/server.ts", import.meta.url).href, {
           return {
             select: () => ({
               in: () => ({
-                order: async () => ({ data: state.tieOptionsData, error: null }),
+                order: async () => {
+                  state.reads.push(table);
+                  return { data: state.tieOptionsData, error: null };
+                },
               }),
             }),
           };
@@ -156,7 +180,10 @@ mock.module(new URL("../supabase/server.ts", import.meta.url).href, {
         if (table === "poll_votes") {
           return {
             select: () => ({
-              in: async () => ({ data: state.tieVotesData, error: null }),
+              in: async () => {
+                state.reads.push(table);
+                return { data: state.tieVotesData, error: null };
+              },
             }),
           };
         }
@@ -179,6 +206,10 @@ beforeEach(() => {
   state.tieOptionsData = [];
   state.tieVotesData = [];
   state.signedCalls = [];
+  state.reads = [];
+  state.events = [];
+  state.finalizeGate = null;
+  state.finalizeSummary = { processed: 0, resolved: 0, ties: 0, noVotes: 0, errors: 0 };
 });
 
 test("getCalendarMonthData rejects unauthenticated caller before querying", async () => {
@@ -187,6 +218,95 @@ test("getCalendarMonthData rejects unauthenticated caller before querying", asyn
   assert.equal(res.ok, false);
   if (!res.ok) assert.equal(res.code, "unauthenticated");
   assert.equal(state.finalizeCalls, 0);
+  assert.deepEqual(state.reads, []);
+});
+
+test("getCalendarMonthData reads the month while finalization runs and once more only if it changed something", async () => {
+  state.eventsData = [
+    {
+      id: eventId,
+      title: "Cena sociale",
+      description: null,
+      event_date: "2026-12-20",
+      event_time: null,
+      color: "emerald",
+      created_by: memberId,
+      source_poll_id: null,
+      source_option_id: null,
+      created_at: "2026-12-01T00:00:00Z",
+      updated_at: "2026-12-01T00:00:00Z",
+    },
+  ];
+  let release!: () => void;
+  state.finalizeGate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+
+  const pending = getCalendarMonthData("2026-12");
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  assert.deepEqual(state.events, ["finalize:start"]);
+  assert.deepEqual(state.reads, ["calendar_events", "calendar_event_voters"]);
+
+  release();
+  const untouched = await pending;
+  assert.equal(untouched.ok, true);
+  assert.deepEqual(state.reads, ["calendar_events", "calendar_event_voters"]);
+  assert.deepEqual(state.events, ["finalize:start", "finalize:end"]);
+  assert.equal(state.finalizeCalls, 1);
+
+  state.finalizeSummary = { processed: 1, resolved: 1, ties: 0, noVotes: 0, errors: 0 };
+  const finalized = await getCalendarMonthData("2026-12");
+  assert.equal(finalized.ok, true);
+  if (finalized.ok) {
+    assert.equal(finalized.data.month, "2026-12");
+    assert.equal(finalized.data.events.length, 1);
+  }
+  assert.deepEqual(state.reads, [
+    "calendar_events", "calendar_event_voters",
+    "calendar_events", "calendar_event_voters",
+    "calendar_events", "calendar_event_voters",
+  ]);
+  assert.equal(state.finalizeCalls, 2);
+
+  state.finalizeSummary = { processed: 0, resolved: 0, ties: 0, noVotes: 0, errors: 2 };
+  const failedFinalization = await getCalendarMonthData("2026-11");
+  assert.equal(failedFinalization.ok, true);
+  assert.equal(state.reads.length, 8);
+});
+
+test("getCalendarMonthData re-reads admin tie polls only when finalization produced something", async () => {
+  state.identity = adminIdentity;
+  state.tiePollsData = [
+    {
+      id: "tie-poll",
+      question: "Gita?",
+      event_color: "amber",
+      closed_at: null,
+      closes_at: "2026-12-05T10:00:00Z",
+    },
+  ];
+  state.tieOptionsData = [
+    { id: "o1", poll_id: "tie-poll", label: "10/12/2026", position: 0, event_date: "2026-12-10", event_time: null },
+    { id: "o2", poll_id: "tie-poll", label: "11/12/2026", position: 1, event_date: "2026-12-11", event_time: null },
+  ];
+  state.tieVotesData = [
+    { poll_id: "tie-poll", option_id: "o1" },
+    { poll_id: "tie-poll", option_id: "o2" },
+  ];
+
+  const once = await getCalendarMonthData("2026-12");
+  assert.equal(once.ok, true);
+  assert.deepEqual(state.reads, ["calendar_events", "tie_polls", "poll_options", "poll_votes"]);
+
+  state.reads = [];
+  state.finalizeSummary = { processed: 2, resolved: 0, ties: 1, noVotes: 1, errors: 0 };
+  const twice = await getCalendarMonthData("2026-12");
+  assert.equal(twice.ok, true);
+  if (twice.ok) assert.equal(twice.data.pendingTiePolls.length, 1);
+  assert.deepEqual(state.reads, [
+    "calendar_events", "tie_polls", "poll_options", "poll_votes",
+    "calendar_events", "tie_polls", "poll_options", "poll_votes",
+  ]);
 });
 
 test("getCalendarMonthData hydrates events, voters and source poll question, and hides ties from user", async () => {

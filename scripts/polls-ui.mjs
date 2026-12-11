@@ -91,6 +91,7 @@ try {
   // Separate tabs keep posts on / and polls on /polls, and legacy ?filter=poll redirects
   await page.getByRole("link", { name: "Post", exact: true }).click();
   await page.waitForURL(new URL("/", base).href);
+  await expect(page.getByRole("heading", { name: "Post", exact: true })).toBeVisible();
   await expect(card).toHaveCount(0);
   await page.goto(new URL("/?filter=poll", base).href);
   await page.waitForURL(new URL("/polls", base).href);
@@ -233,6 +234,7 @@ try {
   await expect(page.getByRole("link", { name: "Gestione sondaggi" })).toHaveCount(0);
   await page.goto(new URL("/admin/polls", base).href);
   await page.waitForURL(new URL("/", base).href);
+  await expect(page.getByRole("heading", { name: "Post", exact: true })).toBeVisible();
 
   await noOverflow(page);
   await browser.close();

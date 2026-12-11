@@ -297,9 +297,12 @@ export type Database = {
           bio: string | null
           created_at: string | null
           display_name: string
+          first_name: string | null
           id: string
+          last_name: string | null
           notify_new_polls: boolean
           notify_new_posts: boolean
+          qr_content: string | null
           role: string
           theme_color: string
           updated_at: string
@@ -311,9 +314,12 @@ export type Database = {
           bio?: string | null
           created_at?: string | null
           display_name: string
+          first_name?: string | null
           id: string
+          last_name?: string | null
           notify_new_polls?: boolean
           notify_new_posts?: boolean
+          qr_content?: string | null
           role?: string
           theme_color?: string
           updated_at?: string
@@ -324,9 +330,12 @@ export type Database = {
           bio?: string | null
           created_at?: string | null
           display_name?: string
+          first_name?: string | null
           id?: string
+          last_name?: string | null
           notify_new_polls?: boolean
           notify_new_posts?: boolean
+          qr_content?: string | null
           role?: string
           theme_color?: string
           updated_at?: string
