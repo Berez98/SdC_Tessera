@@ -126,7 +126,7 @@ async function runScenario(member, scenario) {
   );
   const nav = page.getByRole("navigation", { name: scenario.nav });
   await expect(nav).toBeVisible();
-  const header = await page.locator("header").elementHandle();
+  const header = await page.getByRole("banner").elementHandle();
   assert.ok(header, "Header must exist before navigating");
   await noOverflow(page);
 

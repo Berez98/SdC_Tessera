@@ -249,6 +249,13 @@ mock.module(new URL("./components/admin-user-edit-form.tsx", import.meta.url).hr
   AdminUserEditForm: ({ profile }: { profile: Profile }) =>
     createElement("section", null, "Form modifica utente fixture", `@${profile.username}`),
 } });
+mock.module(new URL("./components/change-password-form.tsx", import.meta.url).href, { exports: {
+  ChangePasswordForm: () => createElement("section", null, "Form password fixture"),
+} });
+mock.module(new URL("./components/admin-password-form.tsx", import.meta.url).href, { exports: {
+  AdminPasswordForm: ({ userId }: { userId: string }) =>
+    createElement("section", null, `Form password admin fixture ${userId}`),
+} });
 mock.module(new URL("../lib/feed/queries.ts", import.meta.url).href, { exports: {
   getFeedPage: async (_cursor: unknown, options: { filter?: unknown } = {}) => {
     feedPageCalls.push({ filter: options.filter });
@@ -1259,6 +1266,12 @@ test("settings page requires a session and renders the editable form with read-o
   expect(html).not.toContain("Aspetto dell&#x27;app");
   expect(html).not.toContain("Aspetto dell'app");
   expect(html).toContain("Form impostazioni fixture");
+  const profileFormIndex = html.indexOf("Form impostazioni fixture");
+  const passwordFormIndex = html.indexOf("Form password fixture");
+  const notificationsIndex = html.indexOf("Notifiche fixture");
+  expect(profileFormIndex).toBeGreaterThanOrEqual(0);
+  expect(passwordFormIndex).toBeGreaterThan(profileFormIndex);
+  expect(notificationsIndex).toBeGreaterThan(passwordFormIndex);
   expect(html).toContain("Notifiche fixture devices:2");
   expect(html).toContain("@test_admin");
   expect(html).toContain('href="/u/test_admin"');
@@ -1288,6 +1301,7 @@ test("settings page requires a session and renders the editable form with read-o
   expect(failed).toContain("Profilo non configurato.");
   expect(failed).toContain("Esci");
   expect(failed).not.toContain("Form impostazioni fixture");
+  expect(failed).not.toContain("Form password fixture");
 });
 
 test("admin edit page guards access, returns 404 and precompiles the target identity", async () => {
@@ -1315,12 +1329,16 @@ test("admin edit page guards access, returns 404 and precompiles the target iden
   expect(html).toContain("Modifica utente");
   expect(html).toContain("Torna alla gestione utenti");
   expect(html).toContain("Form modifica utente fixture");
+  const adminEditFormIndex = html.indexOf("Form modifica utente fixture");
+  const adminPasswordIndex = html.indexOf("Form password admin fixture test-target");
+  expect(adminPasswordIndex).toBeGreaterThan(adminEditFormIndex);
   expect(html).toContain("@target");
 
   targetResult = { data: null, error: { code: "db_unavailable" } };
   const failed = renderToStaticMarkup(await adminEditPage("test-target"));
   expect(failed).toContain('role="alert"');
   expect(failed).toContain("Impossibile caricare l&#x27;utente. Riprova.");
+  expect(failed).not.toContain("Form password admin fixture");
 });
 
 test("calendar page enforces auth, allows member event creation, hides others' edit/tie actions, and renders location and notes count", async () => {

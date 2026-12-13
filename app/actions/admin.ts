@@ -3,7 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache.js";
 import { requireAdmin } from "../../lib/auth/session.ts";
-import { validateCreateUser } from "../../lib/auth/validation.ts";
+import { validateAdminPasswordChange, validateCreateUser } from "../../lib/auth/validation.ts";
 import type { ProfileActionResult } from "../../lib/profile/action-types.ts";
 import {
   discardUploadedAvatar,
@@ -21,6 +21,9 @@ import type { ActionFailure, FormState } from "../../lib/auth/types.ts";
 const DATABASE_FAILURE_MESSAGE = "Impossibile salvare il profilo. Riprova.";
 const ROLLBACK_FAILURE_MESSAGE =
   "Il profilo non e stato aggiornato e il nuovo avatar non e stato rimosso: richiede intervento.";
+const NEW_PASSWORD_MESSAGE = "La nuova password non soddisfa i requisiti di sicurezza. Scegli un'altra password.";
+const UPDATE_FAILURE_MESSAGE = "Impossibile aggiornare la password. Riprova.";
+const AUTH_ACCOUNT_MISSING_MESSAGE = "L'account di accesso di questo utente non esiste piu.";
 
 export async function createUserAsAdmin(input: unknown):
   Promise<ActionFailure | { ok: true; message: string; userId: string }> {
@@ -207,6 +210,51 @@ export async function updateUserProfileAsAdmin(
     };
   }
   return { ok: true, message: "Profilo aggiornato.", removedPreviousAvatar: removal.removed };
+}
+
+export async function updateUserPasswordAsAdmin(
+  targetUserId: unknown,
+  input: unknown,
+): Promise<ActionFailure | { ok: true; message: string }> {
+  const authorization = await requireAdmin();
+  if (!authorization.ok) return authorization;
+  if (!isUuid(targetUserId)) {
+    return { ok: false, code: "validation", message: "L'utente selezionato non e valido." };
+  }
+  const validation = validateAdminPasswordChange(input);
+  if (!validation.ok) return validation;
+  const client = await createClient("read-only");
+  const { data: target, error: targetError } = await client
+    .from("profiles")
+    .select("id")
+    .eq("id", targetUserId)
+    .maybeSingle();
+  if (targetError) {
+    console.error("Admin password target lookup failed", { code: targetError.code, targetUserId });
+    return { ok: false, code: "database", message: DATABASE_FAILURE_MESSAGE };
+  }
+  if (!target) {
+    return { ok: false, code: "not_found", message: "L'utente non esiste piu." };
+  }
+  const admin = createAdminClient();
+  const { error } = await admin.auth.admin.updateUserById(
+    target.id,
+    { password: validation.data.newPassword },
+  );
+  if (error) {
+    console.error("Admin password update failed", { code: error.code, status: error.status, targetUserId });
+    if (error.code === "user_not_found") {
+      return { ok: false, code: "not_found", message: AUTH_ACCOUNT_MISSING_MESSAGE };
+    }
+    if (error.code === "weak_password" || error.code === "validation_failed") {
+      return {
+        ok: false, code: "validation", message: NEW_PASSWORD_MESSAGE,
+        fieldErrors: { newPassword: NEW_PASSWORD_MESSAGE },
+      };
+    }
+    return { ok: false, code: "auth", message: UPDATE_FAILURE_MESSAGE };
+  }
+  return { ok: true, message: "Password aggiornata." };
 }
 
 export async function submitCreateUser(_state: FormState, form: FormData): Promise<FormState> {

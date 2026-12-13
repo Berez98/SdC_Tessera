@@ -5,6 +5,7 @@ import { requireAdmin } from "../../../../../../lib/auth/session.ts";
 import { signAvatar } from "../../../../../../lib/profile/queries.ts";
 import { isRole } from "../../../../../../lib/supabase/roles.ts";
 import { createClient } from "../../../../../../lib/supabase/server.ts";
+import { AdminPasswordForm } from "../../../../../components/admin-password-form.tsx";
 import { AdminUserEditForm } from "../../../../../components/admin-user-edit-form.tsx";
 
 export const dynamic = "force-dynamic";
@@ -56,6 +57,7 @@ export default async function AdminUserEditPage({ params }: PageProps) {
       <div className="card">
         <AdminUserEditForm profile={{ ...profile, role: profile.role }} avatarUrl={avatarUrl} />
       </div>
+      <AdminPasswordForm userId={profile.id} />
     </div>
   );
 }

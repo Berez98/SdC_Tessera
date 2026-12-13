@@ -409,6 +409,26 @@ trim, username 1-32 lowercase/numeri/underscore, display name 1-100 dopo trim
 e ruolo `admin`/`user`. La password policy Supabase deve essere compatibile;
 vincoli ulteriori del provider vengono segnalati come errori.
 
+Cambio della password: `changeOwnPassword` (`app/actions/auth.ts`) cambia la
+password di chi e autenticato solo dopo aver verificato quella attuale con un
+nuovo accesso (l'email e quella dell'identita autenticata, mai dei dati
+inviati dal client) e poi `auth.updateUser`; la nuova password segue i limiti
+di creazione, deve differire da quella attuale e coincidere con la conferma, e
+la sessione del dispositivo corrente resta valida.
+`updateUserPasswordAsAdmin` (`app/actions/admin.ts`) imposta la password di
+qualsiasi utente, compreso l'admin stesso, senza chiedere quella attuale:
+richiede il ruolo admin riletto sul server, verifica che il profilo esista con
+il client cookie e usa la chiave `service_role` solo per `updateUserById`,
+senza toccare email, metadata o conferme. Un aggiornamento amministrativo
+revoca le sessioni gia aperte dell'utente (comportamento del provider,
+verificato sul progetto di sviluppo): chi era connesso rientra con la nuova
+password. Nessuna email viene inviata: la
+nuova password si comunica all'utente con un canale sicuro esterno, come per
+le credenziali di creazione. Gli errori del provider (password non conforme,
+account Auth inesistente, limiti di frequenza) diventano errori sul campo o
+esiti espliciti, mai un successo fittizio; i log registrano soltanto codici,
+stati HTTP e id, mai una password.
+
 Se INSERT profilo fallisce, l'azione elimina solo l'utente Auth appena creato.
 Se anche il rollback fallisce, l'interfaccia segnala creazione incompleta e
 il log server contiene l'id da riconciliare. Verificare quel solo id in
@@ -535,7 +555,11 @@ callback e non alterano l'esito della creazione. Gli endpoint che rispondono
   anteprima circolare locale e rimozione. Username e ruolo sono in sola
   lettura e non esiste alcun campo per il contenuto QR della tessera.
   Salvataggio con conferma accessibile; in caso di errore i dati
-  inseriti restano nel form. Sotto il form compare la sezione **Notifiche** con
+  inseriti restano nel form. Tra il form del profilo e le notifiche compare
+  la card **Password** con i campi **Password attuale**, **Nuova password** e
+  **Conferma nuova password** e il pulsante **Aggiorna password**: richiede la
+  password attuale e, a cambiamento riuscito, la sessione resta valida.
+  Segue la sezione **Notifiche** con
   lo stato del dispositivo (valutato dopo il mount tra *Attive su questo
   dispositivo*, *Disattivate*, *Permesso bloccato nelle impostazioni del
   browser*, *Installa l'app su Home su iOS per attivarle*, *Browser non
@@ -558,7 +582,10 @@ callback e non alterano l'esito della creazione. Gli endpoint che rispondono
   username, bio, tema, ruolo, contenuto QR della tessera e avatar dell'utente
   selezionato. Cambiare lo
   username sposta l'indirizzo del profilo: il nuovo `/u/<username>` risponde
-  subito e il vecchio restituisce 404. Un id inesistente restituisce 404.
+  subito e il vecchio restituisce 404. Sotto il form del profilo compare la
+  card **Password** con **Nuova password**, **Conferma nuova password** e il
+  pulsante **Aggiorna password**: ha un invio indipendente dal salvataggio del
+  profilo e non invia alcuna email. Un id inesistente restituisce 404.
 - `/admin/cleanup`: scelta della soglia, anteprima esatta e conferma esplicita;
   qualsiasi modifica allo snapshot invalida il token e richiede una nuova
   anteprima.
@@ -576,8 +603,10 @@ push e la configurazione PWA sono descritte nelle sezioni dedicate (verifica
 manuale consigliata: su Android Chrome installazione dal banner e ricezione
 notifica; su iOS Safari aggiunta a schermata Home, apertura dall'app
 installata, attivazione dalla sezione Notifiche e ricezione notifica); i
-sondaggi sono descritti nella sezione dedicata; cambio email/password ed
-eliminazione dell'account restano fuori perimetro.
+sondaggi sono descritti nella sezione dedicata; il cambio della propria
+password e l'impostazione della password di un membro sono descritti in
+«Server Actions» e valgono anche per recuperare una password smarrita; cambio
+email ed eliminazione dell'account restano fuori perimetro.
 
 ### Test riproducibili
 
@@ -626,7 +655,12 @@ Remove-Item Env:LOCAL_TEST_URL
 
 `test:ui` verifica a 320 CSS pixel login/logout, ruoli, elenco e ordinamento,
 pending, creazione pronta al login, collisioni/rollback, password non restituita
-e invocazioni dirette della Action con sessione user o senza sessione.
+e invocazioni dirette delle azioni con sessione user o senza sessione; copre
+anche il cambio della propria password dalle impostazioni (card tra profilo e
+notifiche, errori su conferma e password attuale, sessione conservata,
+password precedente rifiutata e nuova accettata) e l'impostazione della
+password di un utente e dell'admin stesso dalla pagina di modifica, senza
+cambi dovuti a invocazioni dirette negate.
 Gli account temporanei vengono eliminati; un cleanup fallito e un test fallito
 e richiede riconciliazione degli id segnalati prima di riprovare.
 Questi test non creano il primo amministratore permanente.
