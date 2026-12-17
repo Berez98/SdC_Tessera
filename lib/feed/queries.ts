@@ -3,6 +3,14 @@ import "server-only";
 import type { ActionFailure } from "../auth/types.ts";
 import type { PostActionFailure } from "./action-types.ts";
 import {
+  formatNoteContext,
+  hostnameOf,
+  parseInternalLink,
+  type InternalLink,
+  type InternalLinkTarget,
+} from "./internal-links.ts";
+import { getRequestOrigin } from "./request-origin.ts";
+import {
   isUuid,
   parseFeedCursor,
   parseFeedFilter,
@@ -39,6 +47,7 @@ export type FeedPost = Tables<"posts"> & {
   author: FeedAuthor;
   imageUrl: string | null;
   imageError: boolean;
+  linkTarget: InternalLinkTarget | null;
 };
 
 export type FeedItem = FeedPost | FeedPoll;
@@ -67,7 +76,7 @@ const NO_FINALIZATION: FinalizeEventPollsSummary = {
 };
 
 export const FEED_POST_SELECT =
-  "id, author_id, content, link_url, link_title, link_description, link_image_url, image_path, created_at, updated_at, author:profiles!posts_author_id_fkey(username, display_name, avatar_path, theme_color)";
+  "id, author_id, content, link_url, link_title, link_description, link_image_url, image_path, created_at, updated_at, author:profiles!posts_author_id_fkey(username, display_name, avatar_path, theme_color, role)";
 
 type FeedPageRow = {
   item_type: "post" | "poll";
@@ -94,6 +103,115 @@ function failureFromProfile(result: ActionFailure): PostActionFailure {
               ? "validation"
               : "auth";
   return { ok: false, code, message: result.message };
+}
+
+type DbClient = Awaited<ReturnType<typeof createClient>>;
+
+type InternalNoteRow = {
+  id: string;
+  title: string;
+  author: { display_name: string } | null;
+  event: { id: string; title: string; event_date: string } | null;
+};
+
+type InternalEventRow = {
+  id: string;
+  title: string;
+  event_date: string;
+  event_time: string | null;
+};
+
+function essentialInternalTarget(url: URL): InternalLinkTarget {
+  return { kind: "page", title: hostnameOf(url), context: url.pathname };
+}
+
+function formatEventContext(eventDate: string, eventTime: string | null): string {
+  const parsed = new Date(`${eventDate}T00:00:00`);
+  let context = Number.isFinite(parsed.getTime())
+    ? new Intl.DateTimeFormat("it-IT", {
+        weekday: "long",
+        day: "numeric",
+        month: "short",
+        timeZone: "Europe/Rome",
+      }).format(parsed)
+    : eventDate.slice(8, 10) + "/" + eventDate.slice(5, 7);
+  if (eventTime) context += ` · ${eventTime.slice(0, 5)}`;
+  return context;
+}
+
+export async function resolveInternalLinkTargets(
+  client: DbClient,
+  posts: PostRowWithAuthor[],
+  origin: string | null,
+): Promise<Map<string, InternalLinkTarget>> {
+  const targets = new Map<string, InternalLinkTarget>();
+  if (!origin) return targets;
+
+  const parsedByPost = new Map<string, { parsed: InternalLink; url: URL }>();
+  const noteIds = new Set<string>();
+  const eventIds = new Set<string>();
+  for (const post of posts) {
+    if (!post.link_url) continue;
+    let url: URL;
+    try {
+      url = new URL(post.link_url);
+    } catch {
+      continue;
+    }
+    const parsed = parseInternalLink(url, origin);
+    if (!parsed) continue;
+    parsedByPost.set(post.id, { parsed, url });
+    if (parsed.kind === "note") noteIds.add(parsed.id);
+    if (parsed.kind === "event") eventIds.add(parsed.id);
+  }
+  if (parsedByPost.size === 0) return targets;
+
+  const notesResult = noteIds.size > 0
+    ? await client
+      .from("notes")
+      .select("id, title, author:profiles!notes_author_id_fkey(display_name), event:calendar_events!notes_event_id_fkey(id, title, event_date)")
+      .in("id", [...noteIds])
+      .returns<InternalNoteRow[]>()
+    : { data: [] as InternalNoteRow[], error: null };
+  const eventsResult = eventIds.size > 0
+    ? await client
+      .from("calendar_events")
+      .select("id, title, event_date, event_time")
+      .in("id", [...eventIds])
+      .returns<InternalEventRow[]>()
+    : { data: [] as InternalEventRow[], error: null };
+
+  const noteById = new Map((notesResult.data ?? []).map((row) => [row.id, row]));
+  const eventById = new Map((eventsResult.data ?? []).map((row) => [row.id, row]));
+
+  for (const [postId, { parsed, url }] of parsedByPost) {
+    if (parsed.kind === "page" || (parsed.kind === "note" && !noteById.has(parsed.id)) || (parsed.kind === "event" && !eventById.has(parsed.id))) {
+      targets.set(postId, essentialInternalTarget(url));
+      continue;
+    }
+    if (parsed.kind === "note") {
+      const note = noteById.get(parsed.id);
+      if (!note) {
+        targets.set(postId, essentialInternalTarget(url));
+        continue;
+      }
+      targets.set(postId, {
+        kind: "note",
+        title: note.title,
+        context: formatNoteContext({
+          authorDisplayName: note.author?.display_name ?? null,
+          eventTitle: note.event?.title ?? null,
+          eventDate: note.event?.event_date ?? null,
+        }),
+      });
+      continue;
+    }
+    const event = eventById.get(parsed.id);
+    targets.set(postId, event
+      ? { kind: "event", title: event.title, context: formatEventContext(event.event_date, event.event_time) }
+      : essentialInternalTarget(url));
+  }
+  return targets;
 }
 
 export async function getFeedPage(
@@ -201,6 +319,9 @@ export async function getFeedPage(
     if (poll.author) pollRows.push(poll);
   }
 
+  const internalOrigin = await getRequestOrigin();
+  const internalTargets = await resolveInternalLinkTargets(client, postRows, internalOrigin);
+
   const details = await loadPollDetails(client, pollRows, authorization.user.id);
   if (!details.ok) return details;
 
@@ -227,6 +348,7 @@ export async function getFeedPage(
       },
       imageUrl: post.image_path ? images.urls.get(post.image_path) ?? null : null,
       imageError: post.image_path ? images.failed.has(post.image_path) : false,
+      linkTarget: internalTargets.get(post.id) ?? null,
     }];
   }));
   const pollsById = new Map(

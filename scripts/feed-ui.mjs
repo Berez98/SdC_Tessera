@@ -321,13 +321,35 @@ try {
   assert.equal(await foreignCard.getByRole("button", { name: "Azioni", exact: true }).count(), 0,
     "A different member must not see post mutation actions");
 
+  stage = "internal link preview";
+  const internalNote = expectSuccess(await request(secretKey, "/rest/v1/notes", "POST", {
+    author_id: user.id,
+    title: "Verbale riunione di quartiere",
+    content: "Contenuto del verbale interno.",
+  }), "Create internal note fixture")[0];
+  const internalContent = `Riepilogo: ${base.origin}/notes/${internalNote.id}`;
+  const composerToggle = page.getByRole("button", { name: "Nuovo post", exact: true });
+  await composerToggle.click();
+  await expect(composerToggle).toHaveAttribute("aria-expanded", "true");
+  await content.fill(internalContent);
+  await expect(previewCard.getByText("Verbale riunione di quartiere", { exact: true })).toBeVisible({ timeout: 10000 });
+  await expect(previewCard.getByText("Appunti · di Feed UI Member", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Pubblica", exact: true }).click();
+  const internalCard = page.locator("article").filter({ hasText: internalContent });
+  await expect(internalCard.getByText("Verbale riunione di quartiere", { exact: true })).toBeVisible();
+  await expect(internalCard.getByText("Appunti · di Feed UI Member", { exact: true })).toBeVisible();
+  await expect(internalCard.locator(`a[href="/notes/${internalNote.id}"]`)).toHaveCount(1);
+  assert.equal(await internalCard.locator('a[target="_blank"]').count(), 0,
+    "An internal preview must navigate inside the app");
+  await deleteCard(page, internalCard, true);
+
   const adminContext = await browser.newContext({ viewport: { width: 320, height: 760 } });
   const adminPage = await adminContext.newPage();
   const adminPageErrors = [];
   adminPage.on("pageerror", (error) => adminPageErrors.push(error));
   await login(adminPage, admin);
   await adminPage.waitForLoadState("networkidle");
-  await adminPage.getByRole("button", { name: "Admin" }).click();
+  await adminPage.getByRole("button", { name: "Menu amministrazione" }).click();
   await expect(adminPage.getByRole("link", { name: "Pulizia post" })).toBeVisible();
   await adminPage.getByRole("button", { name: "Chiudi menu amministrazione" }).click();
   const adminForeignCard = adminPage.locator("article").filter({

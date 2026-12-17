@@ -25,19 +25,19 @@ const RESOLUTION_BADGES: Record<
 > = {
   pending: {
     label: "In attesa",
-    className: "bg-sky-100 text-sky-900 dark:bg-sky-950/70 dark:text-sky-200",
+    className: "bg-info-container text-on-info-container",
   },
   resolved: {
     label: "Evento creato",
-    className: "bg-emerald-100 text-emerald-900 dark:bg-emerald-950/70 dark:text-emerald-200",
+    className: "bg-success-container text-on-success-container",
   },
   tie_pending: {
     label: "Pareggio da risolvere",
-    className: "bg-amber-100 text-amber-950 dark:bg-amber-950/70 dark:text-amber-200",
+    className: "bg-warning-container text-on-warning-container",
   },
   no_votes: {
     label: "Nessun voto",
-    className: "bg-surface-muted text-ink-muted",
+    className: "bg-surface-container text-on-surface-variant",
   },
 };
 
@@ -143,7 +143,7 @@ export function AdminPollsPanel({ polls }: Props) {
   }
 
   if (rows.length === 0) {
-    return <p className="card text-center text-sm text-ink-muted">Nessun sondaggio per questo filtro.</p>;
+    return <p className="card text-center font-body text-body-md text-on-surface-variant">Nessun sondaggio per questo filtro.</p>;
   }
 
   return (
@@ -153,8 +153,8 @@ export function AdminPollsPanel({ polls }: Props) {
           role={feedbackIsError ? "alert" : "status"}
           aria-live="polite"
           className={feedbackIsError
-            ? "rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm font-medium text-red-900 dark:border-red-900/60 dark:bg-red-950/50 dark:text-red-200"
-            : "rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm font-medium text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/50 dark:text-emerald-200"}
+            ? "alert-error"
+            : "alert-success"}
         >
           {feedback}
         </p>
@@ -185,8 +185,8 @@ export function AdminPollsPanel({ polls }: Props) {
                   themeColor={poll.author.theme_color}
                 />
                 <div className="min-w-0 flex-1">
-                  <p className="break-words font-semibold text-ink">{poll.question}</p>
-                  <p className="mt-1 text-sm text-ink-muted">
+                  <p className="font-body text-body-lg font-semibold text-on-surface">{poll.question}</p>
+                  <p className="mt-1 font-body text-label-sm text-on-surface-variant">
                     Autore:{" "}
                     <Link className="link" href={`/u/${poll.author.username}`}>
                       @{poll.author.username}
@@ -195,39 +195,39 @@ export function AdminPollsPanel({ polls }: Props) {
                   <div className="mt-2 flex flex-wrap items-center gap-2">
                     <span
                       className={open
-                        ? "rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-900 dark:bg-emerald-950/70 dark:text-emerald-200"
-                        : "rounded-full bg-surface-muted px-2.5 py-0.5 text-xs font-semibold text-ink-muted"}
+                        ? "rounded-full bg-success-container px-2.5 py-0.5 font-label text-label-sm"
+                        : "rounded-full bg-surface-container px-2.5 py-0.5 font-label text-label-sm text-on-surface-variant"}
                     >
                       {open ? "Aperto" : "Chiuso"}
                     </span>
                     {poll.allow_multiple && (
-                      <span className="rounded-full bg-sky-100 px-2.5 py-0.5 text-xs font-semibold text-sky-900 dark:bg-sky-950/70 dark:text-sky-200">
+                      <span className="rounded-full bg-info-container px-2.5 py-0.5 font-label text-label-sm text-on-info-container">
                         Scelta multipla
                       </span>
                     )}
                     {isEvent && colorStyle && (
-                      <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${colorStyle.badge}`}>
+                      <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-label text-label-sm ${colorStyle.badge}`}>
                         <Calendar className="h-3 w-3" aria-hidden="true" />
                         <span>Evento</span>
                       </span>
                     )}
                     {resolutionBadge && (
-                      <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${resolutionBadge.className}`}>
+                      <span className={`rounded-full px-2.5 py-0.5 font-label text-label-sm ${resolutionBadge.className}`}>
                         {resolutionBadge.label}
                       </span>
                     )}
                   </div>
-                  <dl className="mt-3 grid grid-cols-1 gap-1.5 text-sm text-ink sm:grid-cols-2">
-                    <div><dt className="inline text-ink-muted">Creazione: </dt><dd className="inline">{formatDate(poll.created_at, "Data non valida")}</dd></div>
-                    <div><dt className="inline text-ink-muted">{closed ? "Chiusura: " : "Scadenza: "}</dt><dd className="inline">{closed ?? deadline}</dd></div>
-                    <div><dt className="inline text-ink-muted">Votanti: </dt><dd className="inline">{poll.voterCount}</dd></div>
-                    <div><dt className="inline text-ink-muted">Voti espressi: </dt><dd className="inline">{poll.totalVotes}</dd></div>
+                  <dl className="mt-3 grid grid-cols-1 gap-1.5 font-body text-body-md text-on-surface sm:grid-cols-2">
+                    <div><dt className="inline text-on-surface-variant">Creazione: </dt><dd className="inline">{formatDate(poll.created_at, "Data non valida")}</dd></div>
+                    <div><dt className="inline text-on-surface-variant">{closed ? "Chiusura: " : "Scadenza: "}</dt><dd className="inline">{closed ?? deadline}</dd></div>
+                    <div><dt className="inline text-on-surface-variant">Votanti: </dt><dd className="inline">{poll.voterCount}</dd></div>
+                    <div><dt className="inline text-on-surface-variant">Voti espressi: </dt><dd className="inline">{poll.totalVotes}</dd></div>
                   </dl>
                 </div>
               </div>
 
               {tiedOptions.length > 0 && editingId !== poll.id && (
-                <div className="mt-4 space-y-2 rounded-xl border border-amber-300 bg-amber-50/80 p-3 text-sm text-amber-950 dark:border-amber-800/70 dark:bg-amber-950/30 dark:text-amber-200">
+                <div className="alert-warning mt-4 space-y-2">
                   <p className="font-semibold">Scegli la data vincente per risolvere il pareggio:</p>
                   <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={`Date a pari merito per ${poll.question}`}>
                     {tiedOptions.map((option) => {
@@ -240,10 +240,10 @@ export function AdminPollsPanel({ polls }: Props) {
                           aria-checked={active}
                           disabled={busy}
                           onClick={() => setTieChoices((cur) => ({ ...cur, [poll.id]: option.id }))}
-                          className={`min-h-11 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors sm:text-sm ${
+                          className={`min-h-11 rounded-md border px-3 py-2 font-label text-label-lg transition-colors ${
                             active
-                              ? "border-accent bg-accent text-accent-fg"
-                              : "border-amber-400/70 bg-surface text-ink hover:bg-surface-muted dark:border-amber-700"
+                              ? "border-primary bg-primary text-on-primary"
+                              : "border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container"
                           }`}
                         >
                           {option.label} ({option.voteCount})
@@ -253,7 +253,7 @@ export function AdminPollsPanel({ polls }: Props) {
                   </div>
                   <button
                     type="button"
-                    className="button-accent w-full sm:w-auto"
+                    className="button w-full sm:w-auto"
                     disabled={busy || !tieChoices[poll.id]}
                     onClick={() => void handleResolveTie(poll.id)}
                   >
@@ -263,7 +263,7 @@ export function AdminPollsPanel({ polls }: Props) {
               )}
 
               {editingId === poll.id ? (
-                <div className="mt-4 border-t border-border-subtle pt-4">
+                <div className="mt-4 border-t border-outline-variant pt-4">
                   <PollEditForm
                     poll={poll}
                     onSaved={(fresh) => {
@@ -276,9 +276,9 @@ export function AdminPollsPanel({ polls }: Props) {
                   />
                 </div>
               ) : (
-                <div className="mt-4 flex flex-wrap gap-2 border-t border-border-subtle pt-3">
+                <div className="mt-4 flex flex-wrap gap-2 border-t border-outline-variant pt-3">
                   <button
-                    className="button-secondary"
+                    className="button-tonal"
                     type="button"
                     onClick={() => setEditingId(poll.id)}
                     disabled={busy}
@@ -287,7 +287,7 @@ export function AdminPollsPanel({ polls }: Props) {
                   </button>
                   {(open || canReopen) && (
                     <button
-                      className="button-secondary"
+                      className="button-tonal"
                       type="button"
                       disabled={busy}
                       onClick={() => void closeOrReopen(poll, open)}

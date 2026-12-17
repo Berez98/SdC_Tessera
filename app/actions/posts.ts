@@ -7,6 +7,15 @@ import { createClient } from "../../lib/supabase/server.ts";
 import { fetchOpenGraph, parseHttpUrl } from "../../lib/opengraph.ts";
 import { notifyGroupOfNewPost } from "../../lib/push/send-notifications.ts";
 import { validateCreatePost, validateUpdatePost } from "../../lib/feed/validation.ts";
+import {
+  formatEventContext,
+  formatNoteContext,
+  hostnameOf,
+  parseInternalLink,
+  type InternalLink,
+  type InternalLinkPreviewSummary,
+} from "../../lib/feed/internal-links.ts";
+import { getRequestOrigin } from "../../lib/feed/request-origin.ts";
 import type {
   LinkPreviewResult,
   PostActionFailure,
@@ -45,6 +54,60 @@ function logOpenGraphFailure(result: Awaited<ReturnType<typeof fetchOpenGraph>>)
   };
 }
 
+const EMPTY_LINK_METADATA = {
+  link_title: null,
+  link_description: null,
+  link_image_url: null,
+};
+
+async function classifyInternalLink(linkUrl: string): Promise<InternalLink | null> {
+  const origin = await getRequestOrigin();
+  try {
+    return parseInternalLink(new URL(linkUrl), origin);
+  } catch {
+    return null;
+  }
+}
+
+type InternalSummaryClient = Awaited<ReturnType<typeof createClient>>;
+
+async function describeInternalLink(
+  client: InternalSummaryClient,
+  internal: InternalLink,
+): Promise<InternalLinkPreviewSummary | null> {
+  if (internal.kind === "note") {
+    const { data: note } = await client
+      .from("notes")
+      .select("title, author:profiles!notes_author_id_fkey(display_name), event:calendar_events!notes_event_id_fkey(id, title, event_date)")
+      .eq("id", internal.id)
+      .maybeSingle();
+    if (!note) return null;
+    return {
+      kind: "note",
+      title: note.title,
+      context: formatNoteContext({
+        authorDisplayName: note.author?.display_name ?? null,
+        eventTitle: note.event?.title ?? null,
+        eventDate: note.event?.event_date ?? null,
+      }) ?? "",
+    };
+  }
+  if (internal.kind === "event") {
+    const { data: event } = await client
+      .from("calendar_events")
+      .select("title, event_date, event_time")
+      .eq("id", internal.id)
+      .maybeSingle();
+    if (!event) return null;
+    return {
+      kind: "event",
+      title: event.title,
+      context: formatEventContext(event.event_date, event.event_time) ?? "",
+    };
+  }
+  return null;
+}
+
 export async function previewPostLink(urlInput: unknown): Promise<LinkPreviewResult> {
   const authorization = await getCurrentProfile();
   if (!authorization.ok) return failureFromProfile(authorization);
@@ -55,6 +118,28 @@ export async function previewPostLink(urlInput: unknown): Promise<LinkPreviewRes
       ok: false,
       code: "validation",
       message: "Inserisci un link HTTP o HTTPS valido.",
+    };
+  }
+
+  let internalUrl: URL | null = null;
+  try {
+    internalUrl = new URL(parsed.href);
+  } catch {
+    internalUrl = null;
+  }
+  const internal = internalUrl ? parseInternalLink(internalUrl, await getRequestOrigin()) : null;
+  if (internal) {
+    const summary = await describeInternalLink(await createClient("read-only"), internal);
+    return {
+      ok: true,
+      data: {
+        url: parsed.href,
+        title: summary?.title ?? hostnameOf(internalUrl as URL),
+        description: summary?.context ?? (internalUrl as URL).pathname,
+        imageUrl: null,
+        metadataAvailable: Boolean(summary),
+        internal: summary,
+      },
     };
   }
 
@@ -115,7 +200,10 @@ export async function createPost(input: unknown): Promise<PostActionResult> {
   };
 
   if (linkUrl) {
-    linkMetadata = logOpenGraphFailure(await fetchOpenGraph(linkUrl));
+    const internal = await classifyInternalLink(linkUrl);
+    linkMetadata = internal
+      ? EMPTY_LINK_METADATA
+      : logOpenGraphFailure(await fetchOpenGraph(linkUrl));
   }
 
   if (imagePath) {
@@ -271,9 +359,10 @@ export async function updatePost(postId: unknown, input: unknown): Promise<PostA
     link_image_url?: string | null;
   } = update;
   if (linkChanged) {
-    const linkMetadata = linkUrl
+    const internal = linkUrl ? await classifyInternalLink(linkUrl) : null;
+    const linkMetadata = linkUrl && !internal
       ? logOpenGraphFailure(await fetchOpenGraph(linkUrl))
-      : { link_title: null, link_description: null, link_image_url: null };
+      : EMPTY_LINK_METADATA;
     updateData = {
       content,
       link_url: linkUrl,

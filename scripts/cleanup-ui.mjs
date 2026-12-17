@@ -50,7 +50,7 @@ try {
   await page.getByRole("button", { name: "Accedi", exact: true }).click();
   await page.waitForURL(new URL("/", base).href);
   await page.waitForLoadState("networkidle");
-  await page.getByRole("button", { name: "Admin" }).click();
+  await page.getByRole("button", { name: "Menu amministrazione" }).click();
   await page.getByRole("link", { name: "Pulizia post" }).click();
   await expect(page.getByRole("heading", { name: "Pulizia post" })).toBeVisible();
   stage = "preview";

@@ -221,23 +221,21 @@ export function FeedList({
         <p
           role={feedbackIsError ? "alert" : "status"}
           aria-live="polite"
-          className={feedbackIsError
-            ? "break-words rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm font-medium text-red-900 dark:border-red-900/60 dark:bg-red-950/50 dark:text-red-200"
-            : "rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm font-medium text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/50 dark:text-emerald-200"}
+          className={`break-words ${feedbackIsError ? "alert-error" : "alert-success"}`}
         >
           {feedback}
         </p>
       )}
       {feedError && (
-        <section className="card border-red-200 dark:border-red-900/60" aria-label="Errore feed">
-          <p role="alert" className="text-sm font-medium text-red-700 dark:text-red-400">{feedError}</p>
+        <section className="card" aria-label="Errore feed">
+          <p role="alert" className="alert-error">{feedError}</p>
           <button className="button mt-3" type="button" onClick={loadFirstPage} disabled={loading}>
             {loading ? "Caricamento..." : "Riprova"}
           </button>
         </section>
       )}
       {!feedError && items.length === 0 && (
-        <p className="card text-center text-sm text-ink-muted">{resolvedEmptyMessage}</p>
+        <p className="card text-center font-body text-body-md text-on-surface-variant">{resolvedEmptyMessage}</p>
       )}
       {items.map((item) => (item.itemType === "post" ? (
         <PostCard
@@ -261,7 +259,7 @@ export function FeedList({
         />
       )))}
       {pageError && (
-        <p role="alert" className="text-sm font-medium text-red-700 dark:text-red-400">
+        <p role="alert" className="font-body text-body-md font-medium text-on-error">
           {pageError}
           <button className="link ml-2" type="button" onClick={loadMore} disabled={loading}>
             Riprova
@@ -269,7 +267,7 @@ export function FeedList({
         </p>
       )}
       {nextCursor && (
-        <button className="button-secondary w-full" type="button" onClick={loadMore} disabled={loading}>
+        <button className="button-tonal w-full" type="button" onClick={loadMore} disabled={loading}>
           {loading ? "Caricamento..." : "Carica altri"}
         </button>
       )}

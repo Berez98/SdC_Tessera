@@ -5,8 +5,8 @@ export const APP_THEME_VALUES = ["system", "light", "dark"] as const;
 export type AppThemePreference = (typeof APP_THEME_VALUES)[number];
 
 export const THEME_COLORS = {
-  light: "#f8fafc",
-  dark: "#09090b",
+  light: "#f5fbf5",
+  dark: "#0f1512",
 } as const;
 
 export function parseThemePreference(value: unknown): AppThemePreference {

@@ -12,9 +12,7 @@ function Feedback({ state }: { state: FormState }) {
     <p
       role={state.ok ? "status" : "alert"}
       aria-live="polite"
-      className={state.ok
-        ? "mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm font-medium text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/50 dark:text-emerald-200"
-        : "mt-3 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm font-medium text-red-900 dark:border-red-900/60 dark:bg-red-950/50 dark:text-red-200"}
+      className={`mt-3 ${state.ok ? "alert-success" : "alert-error"}`}
     >
       {state.message}
     </p>
@@ -26,7 +24,7 @@ export function LoginForm() {
   return (
     <form action={action} className="space-y-4">
       <div>
-        <label className="text-sm font-medium text-ink" htmlFor="login-email">Email</label>
+        <label className="font-label text-label-lg text-on-surface" htmlFor="login-email">Email</label>
         <input
           className="field"
           id="login-email"
@@ -39,7 +37,7 @@ export function LoginForm() {
         />
       </div>
       <div>
-        <label className="text-sm font-medium text-ink" htmlFor="login-password">Password</label>
+        <label className="font-label text-label-lg text-on-surface" htmlFor="login-password">Password</label>
         <input
           className="field"
           id="login-password"
@@ -74,7 +72,7 @@ export function LogoutButton({
       <form action={action} className="w-full">
         <button
           role="menuitem"
-          className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium text-red-700 transition-colors hover:bg-red-50 disabled:opacity-50 dark:text-red-400 dark:hover:bg-red-950/40"
+          className="flex min-h-11 w-full items-center gap-2 rounded-sm px-3 py-2 text-left font-body text-body-md font-medium text-error transition-colors hover:bg-error-container disabled:opacity-50"
           type="submit"
           disabled={pending}
         >
@@ -90,7 +88,7 @@ export function LogoutButton({
   return (
     <form action={action}>
       <button
-        className={isCompact ? "button-ghost min-w-11 px-2.5 sm:px-3" : "button-secondary"}
+        className={isCompact ? "button-ghost min-w-11 px-2.5 sm:px-3" : "button-tonal"}
         type="submit"
         disabled={pending}
         aria-label={isCompact ? label : undefined}
@@ -123,7 +121,7 @@ export function CreateUserForm() {
     <form ref={form} action={action} className="space-y-4">
       {fields.map((field) => (
         <div key={field.name}>
-          <label className="text-sm font-medium text-ink" htmlFor={`create-${field.name}`}>{field.label}</label>
+          <label className="font-label text-label-lg text-on-surface" htmlFor={`create-${field.name}`}>{field.label}</label>
           <input
             className="field"
             id={`create-${field.name}`}
@@ -138,14 +136,14 @@ export function CreateUserForm() {
             aria-describedby={errorFor(field.name) ? `error-${field.name}` : undefined}
           />
           {errorFor(field.name) && (
-            <p className="mt-1 text-sm text-red-700 dark:text-red-400" id={`error-${field.name}`}>
+            <p className="mt-1 font-body text-body-md text-on-error" id={`error-${field.name}`}>
               {errorFor(field.name)}
             </p>
           )}
         </div>
       ))}
       <div>
-        <label className="text-sm font-medium text-ink" htmlFor="create-role">Ruolo</label>
+        <label className="font-label text-label-lg text-on-surface" htmlFor="create-role">Ruolo</label>
         <select
           className="field"
           id="create-role"
@@ -159,7 +157,7 @@ export function CreateUserForm() {
           <option value="admin">admin</option>
         </select>
         {errorFor("role") && (
-          <p className="mt-1 text-sm text-red-700 dark:text-red-400" id="error-role">
+          <p className="mt-1 font-body text-body-md text-on-error" id="error-role">
             {errorFor("role")}
           </p>
         )}

@@ -25,6 +25,9 @@ const state = {
   finalizeCalls: 0,
   finalizeGate: null as Promise<void> | null,
   finalizeError: null as unknown,
+  requestOrigin: null as string | null,
+  internalNotes: [] as Array<Record<string, unknown>>,
+  internalEvents: [] as Array<Record<string, unknown>>,
 };
 
 function uuid(index: number) {
@@ -49,7 +52,7 @@ function makePostRow(index: number, avatarPath: string | null = null, imagePath:
     id: uuid(index),
     author_id: authorId,
     content: `Post ${index}`,
-    link_url: null,
+    link_url: null as string | null,
     link_title: null,
     link_description: null,
     link_image_url: null,
@@ -149,6 +152,8 @@ mock.module(new URL("../supabase/server.ts", import.meta.url).href, {
             polls: state.polls,
             poll_options: state.pollOptions,
             poll_votes: state.pollVotes,
+            notes: state.internalNotes,
+            calendar_events: state.internalEvents,
           };
           let result: { data: unknown; error: unknown } = { data: [], error: null };
           const builder = {
@@ -218,6 +223,12 @@ mock.module(new URL("../supabase/server.ts", import.meta.url).href, {
   },
 });
 
+mock.module(new URL("./request-origin.ts", import.meta.url).href, {
+  exports: {
+    getRequestOrigin: async () => state.requestOrigin,
+  },
+});
+
 const { getFeedPage, parseFeedCursor, parseFeedFilter } = await import("./queries.ts");
 
 const profile: ProfileResult = {
@@ -268,6 +279,9 @@ beforeEach(() => {
   state.finalizeCalls = 0;
   state.finalizeGate = null;
   state.finalizeError = null;
+  state.requestOrigin = null;
+  state.internalNotes = [];
+  state.internalEvents = [];
 });
 
 test("validates cursor, filter and author without losing timestamp precision", async () => {
@@ -577,4 +591,74 @@ test("keeps the page usable when finalization fails and leaves no rejected promi
     process.off("unhandledRejection", listener);
   }
   assert.deepEqual(unhandled, []);
+});
+
+test("getFeedPage resolves internal note and event links and falls back on missing objects", async () => {
+  const noteId = uuid(50);
+  const eventId = uuid(51);
+  state.requestOrigin = "https://app.test";
+
+  const notePost = makePostRow(10);
+  notePost.link_url = `https://app.test/notes/${noteId}`;
+  const eventPost = makePostRow(11);
+  eventPost.link_url = `https://app.test/calendar/${eventId}`;
+  const pagePost = makePostRow(12);
+  pagePost.link_url = "https://app.test/polls";
+  const missingPost = makePostRow(13);
+  missingPost.link_url = `https://app.test/notes/${uuid(52)}`;
+  const externalPost = makePostRow(14);
+  externalPost.link_url = "https://example.com/articolo";
+  state.posts = [notePost, eventPost, pagePost, missingPost, externalPost];
+  state.feedRows = [10, 11, 12, 13, 14].map((index) => makeFeedRow(index, "post"));
+  state.internalNotes = [
+    {
+      id: noteId,
+      title: "Verbale riunione",
+      author: { display_name: "Member" },
+      event: { id: eventId, title: "SdC", event_date: "2026-12-17" },
+    },
+  ];
+  state.internalEvents = [
+    { id: eventId, title: "SdC di quartiere", event_date: "2026-12-17", event_time: "21:00:00" },
+  ];
+
+  const result = await getFeedPage(undefined, { filter: "post" });
+  assert.equal(result.ok, true);
+  if (!result.ok) return;
+  const items = result.data.items as Array<{
+    id: string;
+    linkTarget: { kind: string; title: string | null; context: string | null } | null;
+  }>;
+  assert.equal(items.length, 5);
+  assert.deepEqual(items[0].linkTarget, {
+    kind: "note",
+    title: "Verbale riunione",
+    context: "Collegato all'evento SdC del 17/12",
+  });
+  assert.deepEqual(items[1].linkTarget, {
+    kind: "event",
+    title: "SdC di quartiere",
+    context: "giovedì 17 dic · 21:00",
+  });
+  assert.deepEqual(items[2].linkTarget, { kind: "page", title: "app.test", context: "/polls" });
+  assert.deepEqual(items[3].linkTarget, { kind: "page", title: "app.test", context: `/notes/${uuid(52)}` });
+  assert.equal(items[4].linkTarget, null);
+  assert.ok(state.inFilters.some(([key]) => key === "notes.id"));
+  assert.ok(state.inFilters.some(([key]) => key === "calendar_events.id"));
+});
+
+test("getFeedPage skips internal resolution without a request origin", async () => {
+  const noteId = uuid(50);
+  state.requestOrigin = null;
+  const post = makePostRow(10);
+  post.link_url = `http://localhost:3000/notes/${noteId}`;
+  state.posts = [post];
+  state.feedRows = [makeFeedRow(10, "post")];
+
+  const result = await getFeedPage(undefined, { filter: "post" });
+  assert.equal(result.ok, true);
+  if (!result.ok) return;
+  const items = result.data.items as Array<{ linkTarget: unknown }>;
+  assert.equal(items[0].linkTarget, null);
+  assert.ok(!state.inFilters.some(([key]) => key === "notes.id"));
 });

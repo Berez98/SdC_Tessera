@@ -1,12 +1,13 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
-import { BarChart3, Calendar, Plus, Send, Trash2 } from "lucide-react";
+import { BarChart3, CalendarDays, Plus, Send, Trash2 } from "lucide-react";
 import { createEventPoll, createPoll } from "../actions/polls.ts";
 import { DEFAULT_EVENT_COLOR, type EventColor } from "../../lib/calendar/colors.ts";
 import { getRomeTodayIso } from "../../lib/calendar/validation.ts";
 import { datetimeLocalToIso, toDatetimeLocalValue } from "../../lib/polls/datetime.ts";
 import type { PollType } from "../../lib/polls/types.ts";
+import { AutoResizeTextarea } from "./auto-resize-textarea.tsx";
 import { CalendarColorPicker } from "./calendar-color-picker.tsx";
 
 type Props = {
@@ -152,7 +153,7 @@ export function PollComposer({ onCreated }: Props) {
       <div
         role="radiogroup"
         aria-label="Tipo di sondaggio"
-        className="grid grid-cols-2 gap-1.5 rounded-xl border border-border-subtle bg-surface-muted p-1"
+        className="grid grid-cols-2 gap-1.5 rounded-md border border-outline-variant bg-surface-container p-1"
       >
         <button
           type="button"
@@ -160,10 +161,10 @@ export function PollComposer({ onCreated }: Props) {
           aria-checked={!isEvent}
           disabled={busy}
           onClick={() => switchType("standard")}
-          className={`flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition-colors sm:text-sm ${
+          className={`flex min-h-11 items-center justify-center gap-1.5 rounded-sm px-3 py-2 font-label text-label-lg transition-colors ${
             !isEvent
-              ? "bg-surface text-ink shadow-xs"
-              : "text-ink-muted hover:text-ink"
+              ? "bg-surface-container-lowest text-on-surface shadow-xs"
+              : "text-on-surface-variant hover:text-on-surface"
           }`}
         >
           <BarChart3 className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -175,23 +176,23 @@ export function PollComposer({ onCreated }: Props) {
           aria-checked={isEvent}
           disabled={busy}
           onClick={() => switchType("event")}
-          className={`flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition-colors sm:text-sm ${
+          className={`flex min-h-11 items-center justify-center gap-1.5 rounded-sm px-3 py-2 font-label text-label-lg transition-colors ${
             isEvent
-              ? "bg-surface text-ink shadow-xs"
-              : "text-ink-muted hover:text-ink"
+              ? "bg-surface-container-lowest text-on-surface shadow-xs"
+              : "text-on-surface-variant hover:text-on-surface"
           }`}
         >
-          <Calendar className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <CalendarDays className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>Sondaggio evento</span>
         </button>
       </div>
 
       <div>
-        <label className="text-sm font-medium text-ink" htmlFor="poll-question">
+        <label className="font-label text-label-lg text-on-surface" htmlFor="poll-question">
           {isEvent ? "Nome evento" : "Domanda"}
         </label>
-        <textarea
-          className="field min-h-16 resize-y"
+        <AutoResizeTextarea
+          className="field min-h-16"
           id="poll-question"
           maxLength={QUESTION_MAX_LENGTH}
           value={question}
@@ -201,18 +202,18 @@ export function PollComposer({ onCreated }: Props) {
           aria-describedby={fieldErrors.question ? "poll-question-error" : "poll-question-help"}
           placeholder={isEvent ? "Es. Cena di primavera o Assemblea" : "Cosa vuoi chiedere al gruppo?"}
         />
-        <p className="mt-1 text-right text-xs text-ink-muted" id="poll-question-help">
+        <p className="mt-1 text-right font-body text-label-sm text-on-surface-variant" id="poll-question-help">
           {Array.from(question).length}/{QUESTION_MAX_LENGTH}
         </p>
         {fieldErrors.question && (
-          <p className="text-sm text-red-700 dark:text-red-400" id="poll-question-error">{fieldErrors.question}</p>
+          <p className="font-body text-body-md text-on-error" id="poll-question-error">{fieldErrors.question}</p>
         )}
       </div>
 
       <div>
-        <label className="text-sm font-medium text-ink" htmlFor="poll-description">Descrizione (facoltativa)</label>
-        <textarea
-          className="field min-h-16 resize-y"
+        <label className="font-label text-label-lg text-on-surface" htmlFor="poll-description">Descrizione (facoltativa)</label>
+        <AutoResizeTextarea
+          className="field min-h-16"
           id="poll-description"
           maxLength={DESCRIPTION_MAX_LENGTH}
           value={description}
@@ -222,11 +223,11 @@ export function PollComposer({ onCreated }: Props) {
           aria-describedby={fieldErrors.description ? "poll-description-error" : "poll-description-help"}
           placeholder="Aggiungi dettagli o il contesto della proposta..."
         />
-        <p className="mt-1 text-right text-xs text-ink-muted" id="poll-description-help">
+        <p className="mt-1 text-right font-body text-label-sm text-on-surface-variant" id="poll-description-help">
           {Array.from(description).length}/{DESCRIPTION_MAX_LENGTH}
         </p>
         {fieldErrors.description && (
-          <p className="text-sm text-red-700 dark:text-red-400" id="poll-description-error">{fieldErrors.description}</p>
+          <p className="font-body text-body-md text-on-error" id="poll-description-error">{fieldErrors.description}</p>
         )}
       </div>
 
@@ -238,7 +239,7 @@ export function PollComposer({ onCreated }: Props) {
             disabled={busy}
           />
           {fieldErrors.eventColor && (
-            <p className="mt-1 text-sm text-red-700 dark:text-red-400" role="alert">
+            <p className="mt-1 font-body text-body-md text-on-error" role="alert">
               {fieldErrors.eventColor}
             </p>
           )}
@@ -247,18 +248,18 @@ export function PollComposer({ onCreated }: Props) {
 
       {isEvent ? (
         <div>
-          <p className="text-sm font-medium text-ink">Date candidate</p>
-          <p className="mt-0.5 text-xs text-ink-muted">
+          <p className="font-label text-label-lg text-on-surface">Date candidate</p>
+          <p className="mt-0.5 font-body text-label-sm text-on-surface-variant">
             Ogni data può avere un orario facoltativo dedicato. Alla scadenza la data più votata entrerà in calendario.
           </p>
           {fieldErrors.eventDates && (
-            <p className="mt-1 text-sm text-red-700 dark:text-red-400" role="alert">{fieldErrors.eventDates}</p>
+            <p className="mt-1 font-body text-body-md text-on-error" role="alert">{fieldErrors.eventDates}</p>
           )}
           <div className="mt-2 space-y-2.5">
             {eventDates.map((item, index) => (
-              <div key={index} className="flex flex-wrap items-center gap-2 rounded-xl border border-border-subtle bg-surface-muted/40 p-2.5">
+              <div key={index} className="flex flex-wrap items-center gap-2 rounded-md border border-outline-variant bg-surface-container p-2.5">
                 <div className="min-w-0 flex-1 space-y-1">
-                  <label className="block text-xs font-medium text-ink-muted" htmlFor={`poll-event-date-${index}`}>
+                  <label className="block font-body text-label-sm font-medium text-on-surface-variant" htmlFor={`poll-event-date-${index}`}>
                     Data {index + 1}
                   </label>
                   <input
@@ -273,7 +274,7 @@ export function PollComposer({ onCreated }: Props) {
                   />
                 </div>
                 <div className="w-full space-y-1 sm:w-36">
-                  <label className="block text-xs font-medium text-ink-muted" htmlFor={`poll-event-time-${index}`}>
+                  <label className="block font-body text-label-sm font-medium text-on-surface-variant" htmlFor={`poll-event-time-${index}`}>
                     Ora (facoltativa)
                   </label>
                   <input
@@ -287,7 +288,7 @@ export function PollComposer({ onCreated }: Props) {
                   />
                 </div>
                 <button
-                  className="button-secondary mt-4 shrink-0 px-3 sm:mt-5"
+                  className="button-tonal mt-4 shrink-0 px-3 sm:mt-5"
                   type="button"
                   onClick={() => removeEventDate(index)}
                   disabled={busy || !canRemoveOption}
@@ -300,7 +301,7 @@ export function PollComposer({ onCreated }: Props) {
             ))}
           </div>
           <button
-            className="button-secondary mt-3 w-full sm:w-auto"
+            className="button-tonal mt-3 w-full sm:w-auto"
             type="button"
             onClick={addEventDate}
             disabled={busy || !canAddOption}
@@ -311,9 +312,9 @@ export function PollComposer({ onCreated }: Props) {
         </div>
       ) : (
         <div>
-          <p className="text-sm font-medium text-ink">Opzioni</p>
+          <p className="font-label text-label-lg text-on-surface">Opzioni</p>
           {fieldErrors.options && (
-            <p className="mt-1 text-sm text-red-700 dark:text-red-400" role="alert">{fieldErrors.options}</p>
+            <p className="mt-1 font-body text-body-md text-on-error" role="alert">{fieldErrors.options}</p>
           )}
           <div className="mt-2 space-y-2">
             {options.map((label, index) => (
@@ -332,7 +333,7 @@ export function PollComposer({ onCreated }: Props) {
                   aria-describedby={fieldErrors.options ? `poll-option-${index}-error` : undefined}
                 />
                 <button
-                  className="button-secondary shrink-0 px-3"
+                  className="button-tonal shrink-0 px-3"
                   type="button"
                   onClick={() => removeOption(index)}
                   disabled={busy || !canRemoveOption}
@@ -348,7 +349,7 @@ export function PollComposer({ onCreated }: Props) {
             ))}
           </div>
           <button
-            className="button-secondary mt-3 w-full sm:w-auto"
+            className="button-tonal mt-3 w-full sm:w-auto"
             type="button"
             onClick={addOption}
             disabled={busy || !canAddOption}
@@ -360,11 +361,11 @@ export function PollComposer({ onCreated }: Props) {
       )}
 
       <div>
-        <label className="inline-flex min-h-11 cursor-pointer items-center gap-2.5 text-sm font-medium text-ink" htmlFor="poll-multiple">
+        <label className="inline-flex min-h-11 cursor-pointer items-center gap-2.5 font-label text-label-lg text-on-surface" htmlFor="poll-multiple">
           <input
             id="poll-multiple"
             type="checkbox"
-            className="h-4 w-4 rounded border-slate-300 accent-accent dark:border-zinc-700"
+            className="h-4 w-4 rounded-sm border-outline accent-primary"
             checked={allowMultiple}
             onChange={(event) => setAllowMultiple(event.target.checked)}
             disabled={busy}
@@ -374,7 +375,7 @@ export function PollComposer({ onCreated }: Props) {
       </div>
 
       <div>
-        <label className="text-sm font-medium text-ink" htmlFor="poll-closes-at">
+        <label className="font-label text-label-lg text-on-surface" htmlFor="poll-closes-at">
           {isEvent ? "Scadenza (obbligatoria)" : "Scadenza (facoltativa)"}
         </label>
         <input
@@ -389,22 +390,22 @@ export function PollComposer({ onCreated }: Props) {
           aria-invalid={Boolean(fieldErrors.closesAt)}
           aria-describedby={fieldErrors.closesAt ? "poll-closes-error" : "poll-closes-help"}
         />
-        <p className="mt-1 text-xs text-ink-muted" id="poll-closes-help">
+        <p className="mt-1 font-body text-label-sm text-on-surface-variant" id="poll-closes-help">
           {isEvent
             ? "Data e ora nel tuo fuso locale; allo scadere il sistema inserisce automaticamente la data vincente nel calendario."
             : "Data e ora nel tuo fuso locale; scaduto il termine il sondaggio si chiude da solo."}
         </p>
         {fieldErrors.closesAt && (
-          <p className="text-sm text-red-700 dark:text-red-400" id="poll-closes-error">{fieldErrors.closesAt}</p>
+          <p className="font-body text-body-md text-on-error" id="poll-closes-error">{fieldErrors.closesAt}</p>
         )}
       </div>
 
-      {notice && <p role="status" aria-live="polite" className="text-sm font-medium text-emerald-700 dark:text-emerald-400">{notice}</p>}
-      {errorMessage && <p role="alert" aria-live="polite" className="text-sm font-medium text-red-700 dark:text-red-400">{errorMessage}</p>}
+      {notice && <p role="status" aria-live="polite" className="font-body text-body-md font-medium text-on-success-container">{notice}</p>}
+      {errorMessage && <p role="alert" aria-live="polite" className="font-body text-body-md font-medium text-on-error">{errorMessage}</p>}
 
       <button className="button w-full sm:w-auto" type="submit" disabled={busy}>
         <Send className="h-4 w-4" aria-hidden="true" />
-        <span>{busy ? "Attendi..." : "Pubblica sondaggio"}</span>
+        <span>{busy ? "Attendi..." : "Crea sondaggio"}</span>
       </button>
     </form>
   );

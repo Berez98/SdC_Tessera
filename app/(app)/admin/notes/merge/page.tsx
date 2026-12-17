@@ -23,8 +23,8 @@ export default async function AdminNotesMergePage({
     return (
       <main className="mx-auto max-w-lg space-y-4 px-4 py-12">
         <div className="card space-y-4">
-          <h1 className="text-2xl font-bold text-ink">Merge appunti</h1>
-          <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+          <h1 className="page-title">Merge appunti</h1>
+          <p role="alert" className="font-body text-body-md text-on-error">
             {authorization.message}
           </p>
           <LogoutButton />
@@ -50,7 +50,7 @@ export default async function AdminNotesMergePage({
       <div>
         <Link
           href="/admin/notes"
-          className="inline-flex min-h-10 items-center gap-1.5 text-sm font-medium text-ink-muted transition-colors hover:text-ink"
+          className="inline-flex min-h-11 items-center gap-1.5 font-body text-body-md font-medium text-on-surface-variant transition-colors hover:text-on-surface"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           <span>Torna a gestione appunti</span>
@@ -58,18 +58,18 @@ export default async function AdminNotesMergePage({
       </div>
 
       {!notesRes.ok ? (
-        <section className="card space-y-3 border-red-200 dark:border-red-900/60">
-          <h1 className="text-xl font-bold text-ink">Merge appunti</h1>
-          <p role="alert" className="text-sm font-medium text-red-700 dark:text-red-400">
+        <section className="card space-y-3 border-error-container">
+          <h1 className="font-headline text-headline-md text-on-surface">Merge appunti</h1>
+          <p role="alert" className="font-body text-body-md font-medium text-on-error">
             {notesRes.message}
           </p>
-          <Link href="/admin/notes" className="button-secondary w-fit">
+          <Link href="/admin/notes" className="button-tonal w-fit">
             Seleziona almeno 2 appunti
           </Link>
         </section>
       ) : (
         <section className="card space-y-4">
-          <h1 className="text-2xl font-bold tracking-tight text-ink">
+          <h1 className="page-title">
             Unisci appunti
           </h1>
           <AdminNotesMergeForm

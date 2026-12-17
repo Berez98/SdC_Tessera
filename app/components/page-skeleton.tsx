@@ -2,7 +2,7 @@ type Props = {
   variant: "feed" | "calendar";
 };
 
-const PULSE = "bg-surface-muted motion-safe:animate-pulse";
+const PULSE = "bg-surface-container motion-safe:animate-pulse";
 
 function SkeletonLine({ className }: { className: string }) {
   return <div className={`${PULSE} ${className}`} />;

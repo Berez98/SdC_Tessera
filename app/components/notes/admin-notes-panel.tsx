@@ -130,15 +130,15 @@ export function AdminNotesPanel({
         <div className="flex items-center gap-2.5">
           <span
             aria-hidden="true"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-accent"
+            className="icon-tile"
           >
             <FileText className="h-4 w-4" />
           </span>
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-ink">
+            <h1 className="page-title">
               Gestione appunti
             </h1>
-            <p className="text-sm text-ink-muted">
+            <p className="font-body text-body-md text-on-surface-variant">
               Modera, modifica o unisci più appunti in un unico verbale.
             </p>
           </div>
@@ -149,7 +149,7 @@ export function AdminNotesPanel({
         <div className="flex flex-col gap-2 sm:flex-row">
           <div className="relative flex-1">
             <Search
-              className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-ink-muted"
+              className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-on-surface-variant"
               aria-hidden="true"
             />
             <input
@@ -161,7 +161,7 @@ export function AdminNotesPanel({
               className="field mt-0 pl-10"
             />
           </div>
-          <button type="submit" className="button-accent w-full sm:w-auto">
+          <button type="submit" className="button w-full sm:w-auto">
             Filtra
           </button>
           {(initialQuery || initialEventId || initialAuthorId) && (
@@ -173,7 +173,7 @@ export function AdminNotesPanel({
                 setAuthorId("");
                 router.push("/admin/notes");
               }}
-              className="button-secondary w-full sm:w-auto"
+              className="button-tonal w-full sm:w-auto"
             >
               <X className="h-4 w-4" aria-hidden="true" />
               <span>Azzera</span>
@@ -190,7 +190,7 @@ export function AdminNotesPanel({
               setEventId(next);
               router.push(buildFilterUrl({ eventId: next }));
             }}
-            className="field mt-0 text-sm"
+            className="field mt-0"
           >
             <option value="">Tutti gli eventi</option>
             {filterOptions.events.map((ev) => (
@@ -208,7 +208,7 @@ export function AdminNotesPanel({
               setAuthorId(next);
               router.push(buildFilterUrl({ authorId: next }));
             }}
-            className="field mt-0 text-sm"
+            className="field mt-0"
           >
             <option value="">Tutti gli autori</option>
             {filterOptions.authors.map((au) => (
@@ -224,13 +224,13 @@ export function AdminNotesPanel({
         <div
           role="region"
           aria-label="Azioni selezione multipla"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-accent/40 bg-accent/10 p-3.5"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-primary-soft-border bg-primary-soft p-3.5"
         >
-          <p className="text-sm font-semibold text-ink">
+          <p className="text-sm font-semibold text-on-surface">
             {selectedIds.length}{" "}
             {selectedIds.length === 1 ? "appunto selezionato" : "appunti selezionati"}
             {selectedIds.length < 2 && (
-              <span className="ml-1.5 font-normal text-ink-muted">
+              <span className="ml-1.5 font-normal text-on-surface-variant">
                 (selezionane almeno 2 per il merge)
               </span>
             )}
@@ -239,12 +239,12 @@ export function AdminNotesPanel({
             <button
               type="button"
               onClick={() => setSelectedIds([])}
-              className="button-secondary min-h-10 px-3 text-xs sm:text-sm"
+              className="button-tonal min-h-11 px-3 md:min-h-9"
             >
               Deseleziona
             </button>
             {mergeHref ? (
-              <Link href={mergeHref} className="button-accent min-h-10 px-3 text-xs sm:text-sm">
+              <Link href={mergeHref} className="button min-h-11 px-3 md:min-h-9">
                 <GitMerge className="h-4 w-4" aria-hidden="true" />
                 <span>Unisci selezionati ({selectedIds.length})</span>
               </Link>
@@ -252,7 +252,7 @@ export function AdminNotesPanel({
               <button
                 type="button"
                 disabled
-                className="button-accent min-h-10 px-3 text-xs sm:text-sm"
+                className="button min-h-11 px-3 md:min-h-9"
               >
                 <GitMerge className="h-4 w-4" aria-hidden="true" />
                 <span>Unisci selezionati ({selectedIds.length})</span>
@@ -266,32 +266,32 @@ export function AdminNotesPanel({
         <p
           role={feedbackIsError ? "alert" : "status"}
           className={feedbackIsError
-            ? "rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm font-medium text-red-900 dark:border-red-900/60 dark:bg-red-950/50 dark:text-red-200"
-            : "rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm font-medium text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/50 dark:text-emerald-200"}
+            ? "alert-error"
+            : "alert-success"}
         >
           {feedback}
         </p>
       )}
 
       {initialError ? (
-        <section className="card border-red-200 dark:border-red-900/60">
-          <p role="alert" className="text-sm font-medium text-red-700 dark:text-red-400">
+        <section className="card border-error-container">
+          <p role="alert" className="font-body text-body-md font-medium text-on-error">
             {initialError}
           </p>
         </section>
       ) : notes.length === 0 ? (
-        <section className="card py-8 text-center text-sm text-ink-muted">
+        <section className="card py-8 text-center font-body text-body-md text-on-surface-variant">
           Nessun appunto trovato.
         </section>
       ) : (
         <div className="space-y-3">
-          <div className="flex items-center justify-between px-1 text-xs text-ink-muted">
-            <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 font-medium text-ink">
+          <div className="flex items-center justify-between px-1 font-body text-label-sm text-on-surface-variant">
+            <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 font-label text-label-lg text-on-surface">
               <input
                 type="checkbox"
                 checked={allVisibleSelected}
                 onChange={toggleAllVisible}
-                className="h-4 w-4 rounded border-slate-300 accent-accent dark:border-zinc-700"
+                className="h-4 w-4 rounded border-outline accent-primary"
               />
               <span>Seleziona tutti ({notes.length})</span>
             </label>
@@ -309,21 +309,21 @@ export function AdminNotesPanel({
                         checked={checked}
                         onChange={() => toggleSelection(note.id)}
                         aria-label={`Seleziona ${note.title}`}
-                        className="mt-1 h-5 w-5 shrink-0 rounded border-slate-300 accent-accent dark:border-zinc-700"
+                        className="mt-1 h-5 w-5 shrink-0 rounded border-outline accent-primary"
                       />
                       <div className="min-w-0 flex-1 space-y-1">
                         <Link
                           href={`/notes/${note.id}`}
-                          className="block break-words text-base font-bold text-ink hover:underline"
+                          className="block break-words font-body text-body-lg font-semibold text-on-surface hover:underline"
                         >
                           {note.title}
                         </Link>
-                        <p className="text-xs text-ink-muted">
+                        <p className="font-body text-label-sm text-on-surface-variant">
                           {note.author.display_name} (@{note.author.username}) ·{" "}
                           {new Date(note.updated_at).toLocaleDateString("it-IT")}
                         </p>
                         {note.event && (
-                          <p className="inline-flex items-center gap-1 text-xs text-ink-muted">
+                          <p className="inline-flex items-center gap-1 font-body text-label-sm text-on-surface-variant">
                             <Calendar className="h-3 w-3" aria-hidden="true" />
                             <span>{note.event.title}</span>
                           </p>
@@ -334,7 +334,7 @@ export function AdminNotesPanel({
                     <div className="flex shrink-0 items-center gap-1.5">
                       <Link
                         href={`/notes/${note.id}/edit`}
-                        className="button-secondary min-h-10 px-3 text-xs"
+                        className="button-tonal min-h-11 px-3 md:min-h-9"
                       >
                         <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>Modifica</span>
@@ -343,7 +343,7 @@ export function AdminNotesPanel({
                         type="button"
                         onClick={() => setConfirmDelete(note)}
                         disabled={busy}
-                        className="button-danger min-h-10 px-3 text-xs"
+                        className="button-danger min-h-11 px-3 md:min-h-9"
                       >
                         <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>Elimina</span>

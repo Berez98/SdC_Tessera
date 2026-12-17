@@ -44,9 +44,9 @@ export function AvatarUploader({
       <Avatar src={shown} name={name} themeColor={themeColor} size="lg" />
       <div className="min-w-0 flex-1 space-y-2">
         <label className="block" htmlFor={inputId}>
-          <span className="text-sm font-medium text-ink">Nuovo avatar</span>
+          <span className="font-label text-label-lg text-on-surface">Nuovo avatar</span>
           <input
-            className="field file:mr-3 file:rounded-lg file:border-0 file:bg-surface-muted file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-ink"
+            className="field file:mr-3 file:rounded-md file:border-0 file:bg-surface-container-high file:px-3 file:py-1.5 file:font-label file:text-label-sm file:text-on-surface"
             id={inputId}
             type="file"
             accept="image/webp,image/jpeg,image/png,image/*"
@@ -57,7 +57,7 @@ export function AvatarUploader({
             disabled={disabled}
           />
         </label>
-        <p className="text-xs text-ink-muted sm:text-sm">
+        <p className="font-body text-label-sm text-on-surface-variant sm:text-sm">
           Quadrato centrato, massimo 400x400, WebP sotto 512 KB; l&apos;originale puo
           pesare fino a 10 MB.
         </p>
@@ -72,8 +72,8 @@ export function AvatarUploader({
         >
           Rimuovi avatar
         </button>
-        {file && <p className="text-xs text-ink-muted sm:text-sm">Anteprima locale; la compressione avviene al salvataggio.</p>}
-        {remove && <p className="text-xs text-ink-muted sm:text-sm">L&apos;avatar verra rimosso al salvataggio.</p>}
+        {file && <p className="font-body text-label-sm text-on-surface-variant sm:text-sm">Anteprima locale; la compressione avviene al salvataggio.</p>}
+        {remove && <p className="font-body text-label-sm text-on-surface-variant sm:text-sm">L&apos;avatar verra rimosso al salvataggio.</p>}
       </div>
     </div>
   );

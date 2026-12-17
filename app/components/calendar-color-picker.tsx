@@ -18,11 +18,11 @@ export function CalendarColorPicker({
   value,
   onChange,
   disabled = false,
-  label = "Colore cerchio nel calendario",
+  label = "Colore nel calendario",
 }: Props) {
   return (
     <fieldset className="space-y-2.5">
-      <legend className="text-sm font-medium text-ink">{label}</legend>
+      <legend className="font-label text-label-lg text-on-surface">{label}</legend>
       <div className="flex flex-wrap gap-2.5" role="radiogroup" aria-label={label}>
         {EVENT_COLOR_VALUES.map((color) => {
           const style = EVENT_COLOR_STYLES[color];
@@ -38,7 +38,7 @@ export function CalendarColorPicker({
               disabled={disabled}
               onClick={() => onChange(color)}
               className={`inline-flex h-11 w-11 items-center justify-center rounded-full transition-transform hover:scale-105 disabled:cursor-not-allowed disabled:opacity-50 ${style.swatch} ${
-                selected ? "ring-2 ring-ink ring-offset-2 ring-offset-surface" : ""
+                selected ? "ring-2 ring-on-surface ring-offset-2 ring-offset-surface-container-lowest" : ""
               }`}
             >
               {selected ? (
@@ -50,8 +50,8 @@ export function CalendarColorPicker({
           );
         })}
       </div>
-      <p className="text-xs text-ink-muted">
-        Selezionato: <span className="font-semibold text-ink">{EVENT_COLOR_STYLES[value].label}</span>
+      <p className="font-body text-label-sm text-on-surface-variant">
+        Selezionato: <span className="font-semibold text-on-surface">{EVENT_COLOR_STYLES[value].label}</span>
       </p>
     </fieldset>
   );

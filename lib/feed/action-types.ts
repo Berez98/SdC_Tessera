@@ -1,4 +1,7 @@
 import type { PostField } from "./validation.ts";
+import type { InternalLinkPreviewSummary } from "./internal-links.ts";
+
+export type { InternalLinkPreviewSummary };
 
 export type PostActionFailure = {
   ok: false;
@@ -34,6 +37,7 @@ export type LinkPreviewData = {
   description: string | null;
   imageUrl: string | null;
   metadataAvailable: boolean;
+  internal?: InternalLinkPreviewSummary | null;
 };
 
 export type LinkPreviewResult =

@@ -3,6 +3,7 @@ import { getCurrentProfile } from "../../../../lib/auth/session.ts";
 import { getViewerAvatarUrl } from "../../../../lib/profile/queries.ts";
 import { createClient } from "../../../../lib/supabase/server.ts";
 import { LogoutButton } from "../../../components/auth-forms.tsx";
+import { ChangePasswordForm } from "../../../components/change-password-form.tsx";
 import { NotificationSettings } from "../../../components/notification-settings.tsx";
 import { ProfileSettingsForm } from "../../../components/profile-settings-form.tsx";
 
@@ -15,8 +16,8 @@ export default async function ProfileSettingsPage() {
     return (
       <main className="mx-auto max-w-lg space-y-4 px-4 py-12">
         <div className="card space-y-4">
-          <h1 className="text-2xl font-bold text-ink">Impostazioni profilo</h1>
-          <p role="alert" className="text-sm text-red-700 dark:text-red-400">{result.message}</p>
+          <h1 className="page-title">Impostazioni profilo</h1>
+          <p role="alert" className="font-body text-body-md text-on-error">{result.message}</p>
           <LogoutButton />
         </div>
       </main>
@@ -35,14 +36,15 @@ export default async function ProfileSettingsPage() {
   return (
     <div className="mx-auto w-full max-w-[40rem] space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-ink">Impostazioni profilo</h1>
-        <p className="mt-1 text-sm text-ink-muted">
-          Personalizza profilo e notifiche su questo dispositivo.
+        <h1 className="page-title">Impostazioni profilo</h1>
+        <p className="mt-1 font-body text-body-md text-on-surface-variant">
+          Personalizza profilo, password e notifiche su questo dispositivo.
         </p>
       </div>
       <section className="card" aria-label="Dati del profilo">
         <ProfileSettingsForm profile={result.profile} avatarUrl={avatarUrl} />
       </section>
+      <ChangePasswordForm />
       <NotificationSettings
         notifyNewPosts={result.profile.notify_new_posts}
         notifyNewPolls={result.profile.notify_new_polls}

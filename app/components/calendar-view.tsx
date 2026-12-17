@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation.js";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Calendar as CalendarIcon,
+  CalendarCheck,
   ChevronLeft,
   ChevronRight,
   Clock,
@@ -23,6 +24,7 @@ import { formatEventDateItalian } from "../../lib/calendar/validation.ts";
 import { Avatar } from "./avatar.tsx";
 import { CalendarEventForm } from "./calendar-event-form.tsx";
 import { ConfirmDialog } from "./confirm-dialog.tsx";
+import { PageHeader } from "./page-header.tsx";
 
 type Props = {
   initialMonth: string; // YYYY-MM
@@ -52,6 +54,16 @@ function formatMonthLabel(month: string): string {
     timeZone: "UTC",
   }).format(d);
   return formatted.charAt(0).toUpperCase() + formatted.slice(1);
+}
+
+function formatTodayLabel(today: string): string {
+  const parsed = new Date(`${today}T00:00:00Z`);
+  if (!Number.isFinite(parsed.getTime())) return today;
+  return new Intl.DateTimeFormat("it-IT", {
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  }).format(parsed);
 }
 
 function buildMonthCells(month: string): Array<{ date: string; day: number; inMonth: boolean }> {
@@ -229,18 +241,10 @@ export function CalendarView({
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <span
-            aria-hidden="true"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-accent"
-          >
-            <CalendarIcon className="h-4 w-4" />
-          </span>
-          <h1 className="text-2xl font-bold tracking-tight text-ink">Calendario</h1>
-        </div>
-
-        {!creating && !editingEvent && (
+      <PageHeader
+        title="Calendario"
+        subtitle="Riunioni, assemblee e appuntamenti condivisi del gruppo."
+        action={!creating && !editingEvent ? (
           <button
             type="button"
             className="button w-full sm:w-auto"
@@ -252,13 +256,13 @@ export function CalendarView({
             <Plus className="h-4 w-4" aria-hidden="true" />
             <span>Nuovo evento</span>
           </button>
-        )}
-      </div>
+        ) : undefined}
+      />
 
       {isAdmin && pendingTies.length > 0 && (
         <section
           aria-label="Pareggi sondaggi evento da risolvere"
-          className="space-y-3 rounded-2xl border border-amber-300 bg-amber-50/80 p-4 text-sm text-amber-950 dark:border-amber-800/70 dark:bg-amber-950/30 dark:text-amber-200"
+          className="alert-warning space-y-3"
         >
           <p className="font-semibold">
             Sondaggi evento in pareggio da decidere ({pendingTies.length})
@@ -267,7 +271,7 @@ export function CalendarView({
             {pendingTies.map((tie) => (
               <div
                 key={tie.id}
-                className="space-y-2 rounded-xl border border-amber-300/80 bg-surface p-3 text-ink dark:border-amber-800/60"
+                className="space-y-2 rounded-md border border-outline-variant bg-surface-container-lowest p-3 text-on-surface"
               >
                 <p className="font-semibold break-words">{tie.question}</p>
                 <div
@@ -287,10 +291,10 @@ export function CalendarView({
                         onClick={() =>
                           setTieChoices((cur) => ({ ...cur, [tie.id]: option.id }))
                         }
-                        className={`min-h-11 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors sm:text-sm ${
+                        className={`min-h-11 rounded-md border px-3 py-2 font-label text-label-lg transition-colors ${
                           active
-                            ? "border-accent bg-accent text-accent-fg"
-                            : "border-border-subtle bg-surface-muted/60 text-ink hover:bg-surface-muted"
+                            ? "border-primary bg-primary text-on-primary"
+                            : "border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container"
                         }`}
                       >
                         {option.label} ({option.voteCount})
@@ -300,7 +304,7 @@ export function CalendarView({
                 </div>
                 <button
                   type="button"
-                  className="button-accent w-full sm:w-auto"
+                  className="button w-full sm:w-auto"
                   disabled={busy || !tieChoices[tie.id]}
                   onClick={() => void handleResolveTie(tie.id)}
                 >
@@ -317,7 +321,7 @@ export function CalendarView({
           className="card space-y-3"
           aria-label={editingEvent ? "Modifica evento" : "Nuovo evento"}
         >
-          <h2 className="text-base font-semibold text-ink sm:text-lg">
+          <h2 className="font-headline text-headline-md text-on-surface">
             {editingEvent ? "Modifica evento" : "Nuovo evento"}
           </h2>
           <CalendarEventForm
@@ -338,17 +342,15 @@ export function CalendarView({
         <p
           role={feedbackIsError ? "alert" : "status"}
           aria-live="polite"
-          className={feedbackIsError
-            ? "rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm font-medium text-red-900 dark:border-red-900/60 dark:bg-red-950/50 dark:text-red-200"
-            : "rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm font-medium text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/50 dark:text-emerald-200"}
+          className={feedbackIsError ? "alert-error" : "alert-success"}
         >
           {feedback}
         </p>
       )}
 
       {initialError ? (
-        <section className="card border-red-200 dark:border-red-900/60" aria-label="Errore calendario">
-          <p role="alert" className="text-sm font-medium text-red-700 dark:text-red-400">
+        <section className="card" aria-label="Errore calendario">
+          <p role="alert" className="alert-error">
             {initialError}
           </p>
         </section>
@@ -359,34 +361,40 @@ export function CalendarView({
               <Link
                 href={`/calendar?mese=${prevMonth}`}
                 aria-label="Mese precedente"
-                className="button-secondary min-h-11 min-w-11 px-2.5"
+                className="button-tonal min-h-11 min-w-11 px-2.5 md:min-h-9 md:min-w-9"
               >
                 <ChevronLeft className="h-4 w-4" aria-hidden="true" />
               </Link>
-              <div className="flex min-w-0 flex-col items-center text-center">
-                <h2 className="truncate text-base font-bold text-ink sm:text-lg">
-                  {formatMonthLabel(initialMonth)}
-                </h2>
+              <h2 className="min-w-0 truncate text-center font-headline text-headline-md text-on-surface">
+                {formatMonthLabel(initialMonth)}
+              </h2>
+              <div className="flex items-center gap-1.5">
                 {initialMonth !== today.slice(0, 7) && (
-                  <Link href="/calendar" className="link text-xs">
-                    Torna a oggi
+                  <Link
+                    href="/calendar"
+                    aria-label="Oggi"
+                    title="Oggi"
+                    className="button-tonal min-h-11 min-w-11 gap-1.5 px-2.5 md:min-h-9 md:min-w-9 md:px-3"
+                  >
+                    <CalendarCheck className="h-4 w-4" aria-hidden="true" />
+                    <span className="hidden sm:inline">Oggi</span>
                   </Link>
                 )}
+                <Link
+                  href={`/calendar?mese=${nextMonth}`}
+                  aria-label="Mese successivo"
+                  className="button-tonal min-h-11 min-w-11 px-2.5 md:min-h-9 md:min-w-9"
+                >
+                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
               </div>
-              <Link
-                href={`/calendar?mese=${nextMonth}`}
-                aria-label="Mese successivo"
-                className="button-secondary min-h-11 min-w-11 px-2.5"
-              >
-                <ChevronRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
             </div>
 
             <div className="grid grid-cols-7 gap-1 text-center" role="row">
               {WEEKDAY_LABELS.map((label) => (
                 <div
                   key={label}
-                  className="py-1 text-xs font-semibold uppercase tracking-wide text-ink-muted"
+                  className="py-1 font-label text-label-sm font-semibold uppercase tracking-wider text-on-surface-variant"
                 >
                   {label}
                 </div>
@@ -396,12 +404,11 @@ export function CalendarView({
             <div className="grid grid-cols-7 gap-1" role="grid" aria-label={formatMonthLabel(initialMonth)}>
               {cells.map((cell) => {
                 if (!cell.inMonth) {
-                  return <div key={cell.date} className="min-h-11" aria-hidden="true" />;
+                  return <div key={cell.date} className="min-h-12" aria-hidden="true" />;
                 }
 
                 const dayEvents = eventsByDate.get(cell.date) ?? [];
                 const hasEvents = dayEvents.length > 0;
-                const primaryStyle = hasEvents ? getEventColorStyle(dayEvents[0].color) : null;
                 const isSelected = cell.date === selectedDate;
                 const isToday = cell.date === today;
 
@@ -416,24 +423,22 @@ export function CalendarView({
                         : ", nessun evento"
                     }`}
                     onClick={() => setSelectedDate(cell.date)}
-                    className={`flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-xl p-1 text-xs font-medium transition-colors sm:min-h-12 sm:text-sm ${
-                      isSelected
-                        ? "bg-accent/10 ring-2 ring-accent"
-                        : "hover:bg-surface-muted"
+                    className={`flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-md p-1 transition-colors ${
+                      isSelected ? "" : "hover:bg-surface-container"
                     }`}
                   >
                     <span
-                      className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-semibold sm:h-8 sm:w-8 sm:text-sm ${
-                        primaryStyle
-                          ? primaryStyle.circle
+                      className={`flex h-8 w-8 items-center justify-center rounded-full font-body text-body-md font-semibold ${
+                        isSelected
+                          ? "bg-primary text-on-primary"
                           : isToday
-                            ? "border border-accent text-accent"
-                            : "text-ink"
+                            ? "border border-primary text-primary"
+                            : "text-on-surface"
                       }`}
                     >
                       {cell.day}
                     </span>
-                    {dayEvents.length > 1 && (
+                    {hasEvents && (
                       <span className="flex items-center gap-0.5" aria-hidden="true">
                         {dayEvents.slice(0, 3).map((ev) => (
                           <span
@@ -447,15 +452,36 @@ export function CalendarView({
                 );
               })}
             </div>
+
+            <div className="flex flex-wrap items-center gap-gutter-lg px-1 font-body text-label-sm text-on-surface-variant">
+              <span className="inline-flex items-center gap-1.5">
+                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-on-surface-variant" />
+                <span>Giorno con eventi</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span
+                  aria-hidden="true"
+                  className="flex h-5 w-5 items-center justify-center rounded-full border border-primary font-body text-label-sm text-primary"
+                >
+                  <CalendarIcon className="h-3 w-3" />
+                </span>
+                <span>Oggi ({formatTodayLabel(today)})</span>
+              </span>
+            </div>
           </section>
 
           <section className="space-y-3" aria-label="Dettagli del giorno selezionato">
-            <h2 className="text-base font-semibold text-ink sm:text-lg">
-              Eventi del {formatEventDateItalian(selectedDate)}
-            </h2>
+            <div className="flex items-center gap-2">
+              <h2 className="font-headline text-headline-md text-on-surface">
+                Eventi del {formatEventDateItalian(selectedDate)}
+              </h2>
+              {selectedDayEvents.length > 0 && (
+                <span className="badge-numeric">{selectedDayEvents.length}</span>
+              )}
+            </div>
 
             {selectedDayEvents.length === 0 ? (
-              <p className="card text-center text-sm text-ink-muted">
+              <p className="card text-center font-body text-body-md text-on-surface-variant">
                 Nessun evento in questa data.
               </p>
             ) : (
@@ -464,22 +490,22 @@ export function CalendarView({
                   const style = getEventColorStyle(ev.color);
                   const canManage = isAdmin || (viewerId !== "" && ev.created_by === viewerId);
                   return (
-                    <li key={ev.id} className={`card space-y-3 ${style.border}`}>
+                    <li key={ev.id} className="card space-y-3">
                       <div className="flex flex-wrap items-start justify-between gap-2">
                         <div className="min-w-0 flex-1 space-y-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ${style.badge}`}>
+                            <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-label text-label-sm ${style.badge}`}>
                               <span className={`h-2 w-2 rounded-full ${style.dot}`} aria-hidden="true" />
                               <span>{style.label}</span>
                             </span>
                             {ev.event_time && (
-                              <span className="inline-flex items-center gap-1 text-xs font-medium text-ink-muted">
+                              <span className="inline-flex items-center gap-1 font-mono text-mono-md text-on-surface-variant">
                                 <Clock className="h-3.5 w-3.5" aria-hidden="true" />
                                 <span>{ev.event_time}</span>
                               </span>
                             )}
                             {ev.location && (
-                              <span className="inline-flex items-center gap-1 text-xs font-medium text-ink-muted">
+                              <span className="inline-flex items-center gap-1 font-body text-label-sm font-medium text-on-surface-variant">
                                 <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
                                 <span className="truncate max-w-48">{ev.location}</span>
                               </span>
@@ -491,7 +517,7 @@ export function CalendarView({
                               </span>
                             </span>
                           </div>
-                          <h3 className="break-words text-base font-bold text-ink sm:text-lg">
+                          <h3 className="break-words font-title text-title-lg text-on-surface">
                             <Link href={`/calendar/${ev.id}`} className="hover:underline">
                               {ev.title}
                             </Link>
@@ -502,7 +528,7 @@ export function CalendarView({
                           <div className="flex shrink-0 items-center gap-1.5">
                             <button
                               type="button"
-                              className="button-secondary min-h-10 px-3 text-xs sm:text-sm"
+                              className="button-tonal min-h-11 px-3 md:min-h-9"
                               disabled={busy}
                               onClick={() => {
                                 setCreating(false);
@@ -515,7 +541,7 @@ export function CalendarView({
                             </button>
                             <button
                               type="button"
-                              className="button-danger min-h-10 px-3 text-xs sm:text-sm"
+                              className="button-danger min-h-11 px-3 md:min-h-9"
                               disabled={busy}
                               onClick={() => setConfirmDelete(ev)}
                             >
@@ -527,7 +553,7 @@ export function CalendarView({
                       </div>
 
                       {ev.description && (
-                        <p className="break-words whitespace-pre-wrap text-sm leading-relaxed text-ink-muted">
+                        <p className="break-words whitespace-pre-wrap font-body text-body-md text-on-surface-variant">
                           {ev.description}
                         </p>
                       )}
@@ -535,22 +561,22 @@ export function CalendarView({
                       <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                         <Link
                           href={`/calendar/${ev.id}`}
-                          className="link text-xs sm:text-sm"
+                          className="link font-body text-body-md"
                         >
                           Dettagli e appunti ({ev.notesCount})
                         </Link>
                       </div>
 
                       {ev.source_poll_id && (
-                        <div className="rounded-xl border border-border-subtle bg-surface-muted/50 p-3 space-y-2">
-                          <p className="flex items-center gap-1.5 text-xs font-semibold text-ink">
-                            <Users className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+                        <div className="space-y-2 rounded-md border border-outline-variant bg-surface-container p-3">
+                          <p className="flex items-center gap-1.5 font-body text-label-sm font-semibold text-on-surface">
+                            <Users className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
                             <span>
                               Utenti che hanno selezionato questa data ({ev.voters.length})
                             </span>
                           </p>
                           {ev.sourcePollQuestion && (
-                            <p className="text-xs text-ink-muted">
+                            <p className="font-body text-label-sm text-on-surface-variant">
                               Sondaggio: {ev.sourcePollQuestion}
                             </p>
                           )}
@@ -560,7 +586,7 @@ export function CalendarView({
                                 <li key={voter.id}>
                                   <Link
                                     href={`/u/${voter.username}`}
-                                    className="inline-flex items-center gap-1.5 rounded-full border border-border-subtle bg-surface px-2.5 py-1 text-xs font-medium text-ink transition-colors hover:bg-surface-muted"
+                                    className="inline-flex items-center gap-1.5 rounded-full border border-outline-variant bg-surface-container-lowest px-2.5 py-1 font-body text-label-sm font-medium text-on-surface transition-colors hover:bg-surface-container"
                                   >
                                     <Avatar
                                       src={voter.avatarUrl}
@@ -574,7 +600,7 @@ export function CalendarView({
                               ))}
                             </ul>
                           ) : (
-                            <p className="text-xs text-ink-muted">Nessun votante registrato.</p>
+                            <p className="font-body text-label-sm text-on-surface-variant">Nessun votante registrato.</p>
                           )}
                         </div>
                       )}
@@ -587,9 +613,12 @@ export function CalendarView({
 
           {monthEvents.length > 0 && (
             <section className="space-y-3" aria-label="Tutti gli eventi del mese">
-              <h2 className="text-base font-semibold text-ink">
-                Tutti gli eventi di {formatMonthLabel(initialMonth)} ({monthEvents.length})
-              </h2>
+              <div className="flex items-center gap-2">
+                <h2 className="font-headline text-headline-md text-on-surface">
+                  Tutti gli eventi di {formatMonthLabel(initialMonth)}
+                </h2>
+                <span className="badge-numeric">{monthEvents.length}</span>
+              </div>
               <ul className="space-y-2">
                 {monthEvents.map((ev) => {
                   const style = getEventColorStyle(ev.color);
@@ -598,13 +627,13 @@ export function CalendarView({
                       <button
                         type="button"
                         onClick={() => setSelectedDate(ev.event_date)}
-                        className="flex min-h-11 w-full items-center justify-between gap-2 rounded-xl border border-border-subtle bg-surface px-3.5 py-2.5 text-left text-sm transition-colors hover:bg-surface-muted"
+                        className="flex min-h-11 w-full items-center justify-between gap-2 rounded-md border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 text-left font-body text-body-md transition-colors hover:bg-surface-container"
                       >
                         <span className="flex min-w-0 items-center gap-2.5">
                           <span className={`h-3 w-3 shrink-0 rounded-full ${style.dot}`} aria-hidden="true" />
-                          <span className="truncate font-semibold text-ink">{ev.title}</span>
+                          <span className="truncate font-semibold text-on-surface">{ev.title}</span>
                         </span>
-                        <span className="shrink-0 text-xs text-ink-muted">
+                        <span className="shrink-0 font-body text-label-sm text-on-surface-variant">
                           {formatEventDateItalian(ev.event_date)}
                           {ev.event_time ? ` · ${ev.event_time}` : ""}
                           {ev.notesCount > 0 ? ` · ${ev.notesCount} app.` : ""}

@@ -129,11 +129,11 @@ try {
   await page.getByLabel("Orario opzione 1 (facoltativo)").fill("10:00");
   await page.getByLabel("Data opzione 2").fill(dateB);
   await page.getByLabel("Scadenza (obbligatoria)").fill(deadlineVal);
-  await page.getByRole("button", { name: "Pubblica sondaggio" }).click();
+  await page.getByRole("button", { name: "Crea sondaggio" }).click();
 
   const pollCard = page.locator("article").filter({ hasText: "Uscita UI Domenica" }).first();
   await expect(pollCard).toBeVisible();
-  await expect(pollCard.getByText("Sondaggio evento")).toBeVisible();
+  await expect(pollCard.getByText("Evento", { exact: true })).toBeVisible();
   await noOverflow(page);
 
   // Member votes for first option
@@ -176,7 +176,7 @@ try {
   await page.getByLabel("Data opzione 1").fill(romeDateIso(4));
   await page.getByLabel("Data opzione 2").fill(romeDateIso(5));
   await page.getByLabel("Scadenza (obbligatoria)").fill(deadlineVal);
-  await page.getByRole("button", { name: "Pubblica sondaggio" }).click();
+  await page.getByRole("button", { name: "Crea sondaggio" }).click();
 
   const tieCardMember = page.locator("article").filter({ hasText: "Cena UI Pareggio" }).first();
   await tieCardMember.locator("ul button").nth(0).click();

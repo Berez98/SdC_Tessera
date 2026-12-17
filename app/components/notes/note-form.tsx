@@ -89,7 +89,7 @@ export function NoteForm({
   return (
     <form className="space-y-5" onSubmit={handleSubmit}>
       <div>
-        <label className="text-sm font-medium text-ink" htmlFor="note-title">
+        <label className="font-label text-label-lg text-on-surface" htmlFor="note-title">
           Titolo
         </label>
         <input
@@ -106,7 +106,7 @@ export function NoteForm({
           placeholder="Es. Verbale riunione di quartiere"
         />
         {fieldErrors.title && (
-          <p id="note-title-error" className="mt-1 text-sm text-red-700 dark:text-red-400">
+          <p id="note-title-error" className="mt-1 font-body text-body-md text-on-error">
             {fieldErrors.title}
           </p>
         )}
@@ -114,7 +114,7 @@ export function NoteForm({
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
-          <label className="text-sm font-medium text-ink" htmlFor="note-event-id">
+          <label className="font-label text-label-lg text-on-surface" htmlFor="note-event-id">
             Evento collegato (facoltativo)
           </label>
           <select
@@ -133,14 +133,14 @@ export function NoteForm({
             ))}
           </select>
           {fieldErrors.eventId && (
-            <p className="mt-1 text-sm text-red-700 dark:text-red-400">
+            <p className="mt-1 font-body text-body-md text-on-error">
               {fieldErrors.eventId}
             </p>
           )}
         </div>
 
         <div>
-          <label className="text-sm font-medium text-ink" htmlFor="note-tags">
+          <label className="font-label text-label-lg text-on-surface" htmlFor="note-tags">
             Tag (facoltativi, max 5 separati da virgola)
           </label>
           <input
@@ -154,7 +154,7 @@ export function NoteForm({
             placeholder="Es. verbale, bilancio, quartiere"
           />
           {fieldErrors.tags && (
-            <p className="mt-1 text-sm text-red-700 dark:text-red-400">
+            <p className="mt-1 font-body text-body-md text-on-error">
               {fieldErrors.tags}
             </p>
           )}
@@ -162,7 +162,7 @@ export function NoteForm({
       </div>
 
       <div className="space-y-1.5">
-        <label className="text-sm font-medium text-ink" htmlFor="note-content">
+        <label className="font-label text-label-lg text-on-surface" htmlFor="note-content">
           Contenuto (Markdown)
         </label>
         <MarkdownEditor
@@ -177,27 +177,27 @@ export function NoteForm({
           ariaDescribedBy={fieldErrors.content ? "note-content-error" : undefined}
         />
         {fieldErrors.content && (
-          <p id="note-content-error" className="text-sm text-red-700 dark:text-red-400">
+          <p id="note-content-error" className="font-body text-body-md text-on-error">
             {fieldErrors.content}
           </p>
         )}
       </div>
 
       {mode === "create" && (
-        <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-ink">
+        <label className="flex min-h-11 cursor-pointer items-center gap-3 font-body text-body-md text-on-surface">
           <input
             type="checkbox"
             checked={sendNotification}
             onChange={(e) => setSendNotification(e.target.checked)}
             disabled={busy}
-            className="h-5 w-5 rounded border-slate-300 accent-accent dark:border-zinc-700"
+            className="h-5 w-5 rounded border-outline accent-primary"
           />
           <span>Invia notifica al gruppo</span>
         </label>
       )}
 
       {errorMessage && (
-        <p role="alert" aria-live="polite" className="text-sm font-medium text-red-700 dark:text-red-400">
+        <p role="alert" aria-live="polite" className="font-body text-body-md font-medium text-on-error">
           {errorMessage}
         </p>
       )}
@@ -215,7 +215,7 @@ export function NoteForm({
         </button>
         <Link
           href={mode === "edit" && initialNote ? `/notes/${initialNote.id}` : "/notes"}
-          className="button-secondary w-full sm:w-auto"
+          className="button-tonal w-full sm:w-auto"
         >
           Annulla
         </Link>

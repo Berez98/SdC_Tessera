@@ -25,13 +25,13 @@ import type {
 } from "./types.ts";
 
 export const POLL_SELECT =
-  "id, author_id, question, description, allow_multiple, closes_at, closed_at, created_at, updated_at, poll_type, event_color, resolution_status, tie_notified_at, author:profiles!polls_author_id_fkey(username, display_name, avatar_path, theme_color)";
+  "id, author_id, question, description, allow_multiple, closes_at, closed_at, created_at, updated_at, poll_type, event_color, resolution_status, tie_notified_at, author:profiles!polls_author_id_fkey(username, display_name, avatar_path, theme_color, role)";
 
 const SIGNED_URL_SECONDS = 60 * 60;
 
 type PollAuthorInput = Pick<
   Tables<"profiles">,
-  "username" | "display_name" | "avatar_path" | "theme_color"
+  "username" | "display_name" | "avatar_path" | "theme_color" | "role"
 >;
 
 type PollRow = Tables<"polls"> & { author: PollAuthorInput };

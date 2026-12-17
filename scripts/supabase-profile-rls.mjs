@@ -178,8 +178,8 @@ try {
   ), "Oversized last name");
   expectRejected(await request(
     publicKey, `/rest/v1/profiles?id=eq.${author.id}`, "PATCH",
-    { qr_content: "riga1\nriga2" }, author.token,
-  ), "Multiline QR content");
+    { qr_content: "colonna\ttab" }, author.token,
+  ), "Control character in QR content");
   expectRejected(await request(
     publicKey, `/rest/v1/profiles?id=eq.${author.id}`, "PATCH",
     { qr_content: "" }, author.token,
@@ -211,10 +211,18 @@ try {
 
   const qrSet = expectSuccess(await request(
     publicKey, `/rest/v1/profiles?id=eq.${targetUser.id}&select=qr_content`, "PATCH",
-    { qr_content: "tessera-2026-0001" }, admin.token,
-  ), "Admin QR content set");
+    { qr_content: "tessera-2026-0001\nSocio ordinario" }, admin.token,
+  ), "Admin multiline QR content set");
   assert.equal(qrSet.length, 1);
-  assert.equal(qrSet[0].qr_content, "tessera-2026-0001");
+  assert.equal(qrSet[0].qr_content, "tessera-2026-0001\nSocio ordinario");
+  expectRejected(await request(
+    publicKey, `/rest/v1/profiles?id=eq.${targetUser.id}`, "PATCH",
+    { qr_content: "colonna\ttab" }, admin.token,
+  ), "Admin QR content with tab");
+  expectRejected(await request(
+    publicKey, `/rest/v1/profiles?id=eq.${targetUser.id}`, "PATCH",
+    { qr_content: "\n" }, admin.token,
+  ), "Admin QR content with newline only");
   const qrCleared = expectSuccess(await request(
     publicKey, `/rest/v1/profiles?id=eq.${targetUser.id}&select=qr_content`, "PATCH",
     { qr_content: null }, admin.token,

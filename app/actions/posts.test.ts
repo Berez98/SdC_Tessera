@@ -47,6 +47,10 @@ const state = {
   removeError: null as { name: string } | null,
   storageRemoved: false,
   openGraph: { ok: true, metadata: { title: "title", description: null, imageUrl: null } } as OpenGraphResult,
+  requestOrigin: null as string | null,
+  internalNotes: [] as Array<Record<string, unknown>>,
+  internalEvents: [] as Array<Record<string, unknown>>,
+  clientModes: [] as string[],
 };
 const inserted: Array<Record<string, unknown>> = [];
 const updated: Array<Record<string, unknown>> = [];
@@ -86,7 +90,7 @@ mock.module(new URL("../../lib/opengraph.ts", import.meta.url).href, {
 mock.module(new URL("../../lib/supabase/server.ts", import.meta.url).href, {
   exports: {
     createClient: async (mode: string) => {
-      assert.equal(mode, "read-write");
+      state.clientModes.push(mode);
       return {
         storage: {
           from: (bucket: string) => ({
@@ -106,7 +110,23 @@ mock.module(new URL("../../lib/supabase/server.ts", import.meta.url).href, {
           }),
         },
         from: (table: string) => {
+          if (table === "notes" || table === "calendar_events") {
+            const rows = table === "notes" ? state.internalNotes : state.internalEvents;
+            return {
+              select: () => ({
+                eq(_column: string, value: unknown) {
+                  return {
+                    maybeSingle: async () => ({
+                      data: rows.find((row) => row.id === value) ?? null,
+                      error: null,
+                    }),
+                  };
+                },
+              }),
+            };
+          }
           assert.equal(table, "posts");
+          assert.equal(mode, "read-write");
           return {
             select: (columns: string) => {
               const filters: Array<[string, unknown]> = [];
@@ -184,6 +204,9 @@ mock.module(new URL("../../lib/supabase/server.ts", import.meta.url).href, {
 mock.module("next/cache.js", {
   exports: { revalidatePath: (path: string) => invalidated.push(path) },
 });
+mock.module(new URL("../../lib/feed/request-origin.ts", import.meta.url).href, {
+  exports: { getRequestOrigin: async () => state.requestOrigin },
+});
 
 const { createPost, updatePost, deletePost, previewPostLink } = await import("./posts.ts");
 
@@ -202,6 +225,10 @@ beforeEach(() => {
   state.removeError = null;
   state.storageRemoved = false;
   state.openGraph = { ok: true, metadata: { title: "title", description: null, imageUrl: null } };
+  state.requestOrigin = null;
+  state.internalNotes = [];
+  state.internalEvents = [];
+  state.clientModes.length = 0;
   for (const values of [inserted, updated, updateFilters, signedActions, invalidated, postNotifications]) values.length = 0;
 });
 
@@ -494,4 +521,115 @@ test("previewPostLink checks authentication, validates URLs/SSRF, and returns me
       metadataAvailable: false,
     },
   });
+});
+
+const noteId = "00000000-0000-4000-8000-0000000000a1";
+const eventId = "00000000-0000-4000-8000-0000000000b2";
+
+test("previewPostLink describes internal notes without OpenGraph fetches", async () => {
+  state.requestOrigin = "http://127.0.0.1:3000";
+  state.internalNotes = [{
+    id: noteId,
+    title: "Verbale riunione",
+    author: { display_name: "Member" },
+    event: null,
+  }];
+
+  const result = await previewPostLink(`http://127.0.0.1:3000/notes/${noteId}`);
+  assert.deepEqual(result, {
+    ok: true,
+    data: {
+      url: `http://127.0.0.1:3000/notes/${noteId}`,
+      title: "Verbale riunione",
+      description: "di Member",
+      imageUrl: null,
+      metadataAvailable: true,
+      internal: { kind: "note", title: "Verbale riunione", context: "di Member" },
+    },
+  });
+  assert.deepEqual(signedActions, [], "nessuna richiesta OpenGraph per i link interni");
+  assert.ok(state.clientModes.every((mode) => mode === "read-only"));
+});
+
+test("previewPostLink describes internal events with date and time", async () => {
+  state.requestOrigin = "http://127.0.0.1:3000";
+  state.internalEvents = [{
+    id: eventId,
+    title: "SdC di quartiere",
+    event_date: "2026-12-17",
+    event_time: "21:00:00",
+  }];
+
+  const result = await previewPostLink(`http://127.0.0.1:3000/calendar/${eventId}`);
+  assert.equal(result.ok, true);
+  if (!result.ok) return;
+  assert.equal(result.data.internal?.kind, "event");
+  assert.equal(result.data.internal?.title, "SdC di quartiere");
+  assert.match(result.data.internal?.context ?? "", /17 dic · 21:00$/);
+  assert.deepEqual(signedActions, []);
+});
+
+test("previewPostLink falls back to the essential card for missing internal objects", async () => {
+  state.requestOrigin = "http://127.0.0.1:3000";
+  state.internalNotes = [];
+
+  const result = await previewPostLink(`http://127.0.0.1:3000/notes/${noteId}`);
+  assert.deepEqual(result, {
+    ok: true,
+    data: {
+      url: `http://127.0.0.1:3000/notes/${noteId}`,
+      title: "127.0.0.1",
+      description: `/notes/${noteId}`,
+      imageUrl: null,
+      metadataAvailable: false,
+      internal: null,
+    },
+  });
+  assert.deepEqual(signedActions, []);
+});
+
+test("createPost and updatePost store internal links without OpenGraph metadata", async () => {
+  state.requestOrigin = "http://127.0.0.1:3000";
+
+  const created = await createPost({
+    content: `Riepilogo: http://127.0.0.1:3000/notes/${noteId}`,
+    linkUrl: `http://127.0.0.1:3000/notes/${noteId}`,
+  });
+  assert.deepEqual(created, { ok: true, postId });
+  assert.deepEqual(inserted, [{
+    author_id: userId,
+    content: `Riepilogo: http://127.0.0.1:3000/notes/${noteId}`,
+    link_url: `http://127.0.0.1:3000/notes/${noteId}`,
+    image_path: null,
+    link_title: null,
+    link_description: null,
+    link_image_url: null,
+  }]);
+  assert.deepEqual(signedActions, []);
+
+  state.existingPost = {
+    id: postId,
+    author_id: userId,
+    content: "prima",
+    link_url: "https://example.test/vecchio",
+    link_title: "vecchio",
+    link_description: null,
+    link_image_url: null,
+    image_path: null,
+    updated_at: "2026-01-01T00:00:00+00:00",
+  };
+  const updatedResult = await updatePost(postId, {
+    content: "nuovo",
+    linkUrl: `http://127.0.0.1:3000/calendar/${eventId}`,
+  });
+  assert.deepEqual(updatedResult, { ok: true, postId });
+  assert.deepEqual(updated, [{
+    content: "nuovo",
+    link_url: `http://127.0.0.1:3000/calendar/${eventId}`,
+    link_title: null,
+    link_description: null,
+    link_image_url: null,
+  }]);
+  assert.deepEqual(signedActions, []);
+  assert.ok(state.clientModes.includes("read-write"));
 });

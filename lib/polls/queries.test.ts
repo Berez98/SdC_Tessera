@@ -397,7 +397,7 @@ test("reloads a single poll with details and signed avatars", async () => {
   assert.equal(result.ok, true);
   if (!result.ok) return;
   assert.deepEqual(state.eqFilters, [["id", uuid(1)]]);
-  assert.match(state.selection, /author:profiles!polls_author_id_fkey\(username, display_name, avatar_path, theme_color\)/);
+  assert.match(state.selection, /author:profiles!polls_author_id_fkey\(username, display_name, avatar_path, theme_color, role\)/);
   assert.equal(result.data.voterCount, 2);
   assert.equal(
     result.data.author.avatarUrl,

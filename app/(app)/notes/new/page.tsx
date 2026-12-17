@@ -20,8 +20,8 @@ export default async function NewNotePage({ searchParams }: NewNotePageProps) {
     return (
       <main className="mx-auto max-w-lg space-y-4 px-4 py-12">
         <div className="card space-y-4">
-          <h1 className="text-2xl font-bold text-ink">Riprendiamoci</h1>
-          <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+          <h1 className="page-title">Riprendiamoci</h1>
+          <p role="alert" className="font-body text-body-md text-on-error">
             {result.message}
           </p>
           <LogoutButton />
@@ -44,7 +44,7 @@ export default async function NewNotePage({ searchParams }: NewNotePageProps) {
       <div>
         <Link
           href={initialEventId ? `/calendar/${initialEventId}` : "/notes"}
-          className="inline-flex min-h-10 items-center gap-1.5 text-sm font-medium text-ink-muted transition-colors hover:text-ink"
+          className="inline-flex min-h-11 items-center gap-1.5 font-body text-body-md font-medium text-on-surface-variant transition-colors hover:text-on-surface"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           <span>{initialEventId ? "Torna all'evento" : "Torna agli appunti"}</span>
@@ -52,7 +52,7 @@ export default async function NewNotePage({ searchParams }: NewNotePageProps) {
       </div>
 
       <section className="card space-y-4">
-        <h1 className="text-2xl font-bold tracking-tight text-ink">
+        <h1 className="page-title">
           Nuovo appunto
         </h1>
         <NoteForm

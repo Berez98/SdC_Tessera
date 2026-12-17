@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation.js";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   BarChart3,
-  Calendar,
+  CalendarDays,
   ChevronDown,
   FileText,
   Home,
@@ -24,6 +24,11 @@ type Props = {
   profile: Profile;
   avatar: ReactNode;
 };
+
+const NAV_ACTIVE =
+  "inline-flex min-h-10 items-center gap-gutter-xs rounded-md border border-primary-soft-border bg-surface-container px-gutter-md py-gutter-sm font-label text-label-lg text-on-surface";
+const NAV_IDLE =
+  "inline-flex min-h-10 items-center gap-gutter-xs rounded-md border border-transparent px-gutter-md py-gutter-sm font-label text-label-lg text-on-surface-variant transition-colors hover:bg-surface-container hover:text-on-surface";
 
 export function SiteHeader({ profile, avatar }: Props) {
   const pathname = usePathname() ?? "/";
@@ -82,12 +87,12 @@ export function SiteHeader({ profile, avatar }: Props) {
 
   return (
     <>
-      <header className="sticky top-0 z-30 border-b border-border-subtle bg-surface/90 pt-[env(safe-area-inset-top)] backdrop-blur-md">
-        <div className="mx-auto flex h-14 max-w-4xl items-center justify-between gap-2 px-3 sm:h-16 sm:gap-3 sm:px-4">
-          <div className="flex min-w-0 items-center gap-2 sm:gap-4">
+      <header className="sticky top-0 z-30 border-b border-outline-variant bg-surface-container-lowest pt-[env(safe-area-inset-top)]">
+        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-2 px-gutter-md sm:h-16 sm:gap-gutter-md sm:px-gutter-lg">
+          <div className="flex min-w-0 items-center gap-gutter-sm sm:gap-gutter-lg">
             <Link
               href="/"
-              className="flex min-h-11 min-w-0 items-center gap-2 rounded-xl px-1.5 font-bold tracking-tight text-ink transition-opacity hover:opacity-80"
+              className="flex min-h-11 min-w-0 items-center gap-2 rounded-md px-1.5 font-headline text-title-lg text-on-surface transition-opacity hover:opacity-80"
             >
               <img
                 src="/icons/logo.png"
@@ -95,53 +100,45 @@ export function SiteHeader({ profile, avatar }: Props) {
                 aria-hidden="true"
                 width={36}
                 height={36}
-                className="h-8 w-8 shrink-0 rounded-lg border border-border-subtle bg-white object-contain p-0.5 sm:h-9 sm:w-9"
+                className="h-8 w-8 shrink-0 rounded-sm border border-outline-variant bg-white object-contain p-0.5 sm:h-9 sm:w-9"
               />
-              <span className="truncate text-sm sm:text-base">Riprendiamoci</span>
+              <span className="truncate">Riprendiamoci</span>
             </Link>
 
             <nav aria-label="Navigazione principale" className="hidden items-center gap-1 md:flex">
               <Link
                 href="/"
                 aria-current={isPosts ? "page" : undefined}
-                className={isPosts
-                  ? "inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-surface-muted px-3 py-1.5 text-sm font-semibold text-ink"
-                  : "inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3 py-1.5 text-sm font-medium text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink"}
+                className={isPosts ? NAV_ACTIVE : NAV_IDLE}
               >
-                <Home className="h-4 w-4" aria-hidden="true" />
+                <Home className={`h-4 w-4 ${isPosts ? "text-primary" : ""}`} aria-hidden="true" />
                 <span>Post</span>
               </Link>
 
               <Link
                 href="/polls"
                 aria-current={isPolls ? "page" : undefined}
-                className={isPolls
-                  ? "inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-surface-muted px-3 py-1.5 text-sm font-semibold text-ink"
-                  : "inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3 py-1.5 text-sm font-medium text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink"}
+                className={isPolls ? NAV_ACTIVE : NAV_IDLE}
               >
-                <BarChart3 className="h-4 w-4" aria-hidden="true" />
+                <BarChart3 className={`h-4 w-4 ${isPolls ? "text-primary" : ""}`} aria-hidden="true" />
                 <span>Sondaggi</span>
               </Link>
 
               <Link
                 href="/notes"
                 aria-current={isNotes ? "page" : undefined}
-                className={isNotes
-                  ? "inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-surface-muted px-3 py-1.5 text-sm font-semibold text-ink"
-                  : "inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3 py-1.5 text-sm font-medium text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink"}
+                className={isNotes ? NAV_ACTIVE : NAV_IDLE}
               >
-                <FileText className="h-4 w-4" aria-hidden="true" />
+                <FileText className={`h-4 w-4 ${isNotes ? "text-primary" : ""}`} aria-hidden="true" />
                 <span>Appunti</span>
               </Link>
 
               <Link
                 href="/calendar"
                 aria-current={isCalendar ? "page" : undefined}
-                className={isCalendar
-                  ? "inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-surface-muted px-3 py-1.5 text-sm font-semibold text-ink"
-                  : "inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3 py-1.5 text-sm font-medium text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink"}
+                className={isCalendar ? NAV_ACTIVE : NAV_IDLE}
               >
-                <Calendar className="h-4 w-4" aria-hidden="true" />
+                <CalendarDays className={`h-4 w-4 ${isCalendar ? "text-primary" : ""}`} aria-hidden="true" />
                 <span>Calendario</span>
               </Link>
             </nav>
@@ -155,10 +152,10 @@ export function SiteHeader({ profile, avatar }: Props) {
                 aria-expanded={mobileAdminOpen}
                 title="Amministrazione"
                 onClick={() => setMobileAdminOpen((current) => !current)}
-                className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl transition-colors md:hidden ${
+                className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-md transition-colors md:hidden ${
                   isAdmin || mobileAdminOpen
-                    ? "bg-surface-muted text-accent"
-                    : "text-ink-muted hover:bg-surface-muted hover:text-ink"
+                    ? "bg-surface-container text-primary"
+                    : "text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
                 }`}
               >
                 <Shield className="h-4 w-4" aria-hidden="true" />
@@ -170,10 +167,10 @@ export function SiteHeader({ profile, avatar }: Props) {
               aria-label="Impostazioni profilo"
               aria-current={isSettings ? "page" : undefined}
               title="Impostazioni profilo"
-              className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl transition-colors md:hidden ${
+              className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-md transition-colors md:hidden ${
                 isSettings
-                  ? "bg-surface-muted text-accent"
-                  : "text-ink-muted hover:bg-surface-muted hover:text-ink"
+                  ? "bg-surface-container text-primary"
+                  : "text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
               }`}
             >
               <Settings className="h-4 w-4" aria-hidden="true" />
@@ -189,13 +186,15 @@ export function SiteHeader({ profile, avatar }: Props) {
                 aria-expanded={userMenuOpen}
                 aria-haspopup="menu"
                 onClick={() => setUserMenuOpen((current) => !current)}
-                className="inline-flex min-h-11 items-center gap-2 rounded-xl px-2 py-1 transition-colors hover:bg-surface-muted"
+                className="inline-flex min-h-11 items-center gap-2 rounded-full border border-outline-variant bg-surface-container py-1 pl-1 pr-gutter-sm transition-colors hover:border-primary-soft-border"
               >
                 {avatar}
-                <span className="max-w-36 truncate text-sm font-semibold text-ink">{profile.display_name}</span>
-                <span className="badge">{profile.role}</span>
+                <span className="max-w-36 truncate font-label text-label-lg text-on-surface">
+                  {profile.display_name}
+                </span>
+                <span className="badge-tonal">{profile.role}</span>
                 <ChevronDown
-                  className={`h-3.5 w-3.5 text-ink-muted transition-transform ${userMenuOpen ? "rotate-180" : ""}`}
+                  className={`h-3.5 w-3.5 text-on-surface-variant transition-transform ${userMenuOpen ? "rotate-180" : ""}`}
                   aria-hidden="true"
                 />
               </button>
@@ -203,73 +202,73 @@ export function SiteHeader({ profile, avatar }: Props) {
               <div
                 role="menu"
                 hidden={!userMenuOpen}
-                className="absolute right-0 z-40 mt-1.5 flex w-60 flex-col gap-1 rounded-xl border border-border-subtle bg-surface p-1.5 shadow-lg"
+                className="absolute right-0 z-40 mt-1.5 flex w-60 flex-col gap-1 rounded-md border border-outline-variant bg-surface-container-lowest p-1.5 shadow-lg"
               >
                 <Link
                   role="menuitem"
                   href={`/u/${profile.username}`}
                   onClick={() => setUserMenuOpen(false)}
-                  className="flex min-h-10 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-ink transition-colors hover:bg-surface-muted"
+                  className="flex min-h-10 items-center gap-2 rounded-sm px-3 py-2 font-body text-body-md font-medium text-on-surface transition-colors hover:bg-surface-container"
                 >
-                  <User className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+                  <User className="h-4 w-4 text-on-surface-variant" aria-hidden="true" />
                   <span>Il mio profilo</span>
                 </Link>
                 <Link
                   role="menuitem"
                   href="/settings/profile"
                   onClick={() => setUserMenuOpen(false)}
-                  className="flex min-h-10 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-ink transition-colors hover:bg-surface-muted"
+                  className="flex min-h-10 items-center gap-2 rounded-sm px-3 py-2 font-body text-body-md font-medium text-on-surface transition-colors hover:bg-surface-container"
                 >
-                  <Settings className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+                  <Settings className="h-4 w-4 text-on-surface-variant" aria-hidden="true" />
                   <span>Impostazioni profilo</span>
                 </Link>
 
                 {profile.role === "admin" && (
                   <>
-                    <div className="my-1 border-t border-border-subtle" role="separator" />
-                    <p className="px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                    <div className="my-1 border-t border-outline-variant" role="separator" />
+                    <p className="px-3 py-1 font-label text-label-sm uppercase tracking-wider text-on-surface-variant">
                       Amministrazione
                     </p>
                     <Link
                       role="menuitem"
                       href="/admin/users"
                       onClick={() => setUserMenuOpen(false)}
-                      className="flex min-h-10 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-ink transition-colors hover:bg-surface-muted"
+                      className="flex min-h-10 items-center gap-2 rounded-sm px-3 py-2 font-body text-body-md font-medium text-on-surface transition-colors hover:bg-surface-container"
                     >
-                      <Users className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+                      <Users className="h-4 w-4 text-on-surface-variant" aria-hidden="true" />
                       <span>Gestione utenti</span>
                     </Link>
                     <Link
                       role="menuitem"
                       href="/admin/polls"
                       onClick={() => setUserMenuOpen(false)}
-                      className="flex min-h-10 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-ink transition-colors hover:bg-surface-muted"
+                      className="flex min-h-10 items-center gap-2 rounded-sm px-3 py-2 font-body text-body-md font-medium text-on-surface transition-colors hover:bg-surface-container"
                     >
-                      <BarChart3 className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+                      <BarChart3 className="h-4 w-4 text-on-surface-variant" aria-hidden="true" />
                       <span>Gestione sondaggi</span>
                     </Link>
                     <Link
                       role="menuitem"
                       href="/admin/notes"
                       onClick={() => setUserMenuOpen(false)}
-                      className="flex min-h-10 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-ink transition-colors hover:bg-surface-muted"
+                      className="flex min-h-10 items-center gap-2 rounded-sm px-3 py-2 font-body text-body-md font-medium text-on-surface transition-colors hover:bg-surface-container"
                     >
-                      <FileText className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+                      <FileText className="h-4 w-4 text-on-surface-variant" aria-hidden="true" />
                       <span>Gestione appunti</span>
                     </Link>
                     <Link
                       role="menuitem"
                       href="/admin/cleanup"
                       onClick={() => setUserMenuOpen(false)}
-                      className="flex min-h-10 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-ink transition-colors hover:bg-surface-muted"
+                      className="flex min-h-10 items-center gap-2 rounded-sm px-3 py-2 font-body text-body-md font-medium text-on-surface transition-colors hover:bg-surface-container"
                     >
-                      <Trash2 className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+                      <Trash2 className="h-4 w-4 text-on-surface-variant" aria-hidden="true" />
                       <span>Pulizia post</span>
                     </Link>
                   </>
                 )}
 
-                <div className="my-1 border-t border-border-subtle" role="separator" />
+                <div className="my-1 border-t border-outline-variant" role="separator" />
                 <LogoutButton variant="menuitem" />
               </div>
             </div>
@@ -293,17 +292,17 @@ export function SiteHeader({ profile, avatar }: Props) {
             role="dialog"
             aria-modal="true"
             aria-label="Menu amministrazione"
-            className="fixed inset-x-0 top-[calc(3.75rem+env(safe-area-inset-top))] z-50 mx-3 rounded-2xl border border-border-subtle bg-surface p-3 shadow-xl"
+            className="fixed inset-x-0 top-[calc(3.75rem+env(safe-area-inset-top))] z-50 mx-3 rounded-lg border border-outline-variant bg-surface-container-lowest p-3 shadow-xl"
           >
             <div className="mb-2 flex items-center justify-between px-1">
-              <span className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
+              <span className="font-label text-label-sm uppercase tracking-wider text-on-surface-variant">
                 Amministrazione
               </span>
               <button
                 type="button"
                 aria-label="Chiudi menu amministrazione"
                 onClick={() => setMobileAdminOpen(false)}
-                className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-muted hover:text-ink"
+                className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-md text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -312,33 +311,33 @@ export function SiteHeader({ profile, avatar }: Props) {
               <Link
                 href="/admin/users"
                 onClick={() => setMobileAdminOpen(false)}
-                className="flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-ink hover:bg-surface-muted"
+                className="flex min-h-11 items-center gap-3 rounded-md px-3 py-2 font-body text-body-md font-medium text-on-surface hover:bg-surface-container"
               >
-                <Users className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+                <Users className="h-4 w-4 text-on-surface-variant" aria-hidden="true" />
                 <span>Gestione utenti</span>
               </Link>
               <Link
                 href="/admin/polls"
                 onClick={() => setMobileAdminOpen(false)}
-                className="flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-ink hover:bg-surface-muted"
+                className="flex min-h-11 items-center gap-3 rounded-md px-3 py-2 font-body text-body-md font-medium text-on-surface hover:bg-surface-container"
               >
-                <BarChart3 className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+                <BarChart3 className="h-4 w-4 text-on-surface-variant" aria-hidden="true" />
                 <span>Gestione sondaggi</span>
               </Link>
               <Link
                 href="/admin/notes"
                 onClick={() => setMobileAdminOpen(false)}
-                className="flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-ink hover:bg-surface-muted"
+                className="flex min-h-11 items-center gap-3 rounded-md px-3 py-2 font-body text-body-md font-medium text-on-surface hover:bg-surface-container"
               >
-                <FileText className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+                <FileText className="h-4 w-4 text-on-surface-variant" aria-hidden="true" />
                 <span>Gestione appunti</span>
               </Link>
               <Link
                 href="/admin/cleanup"
                 onClick={() => setMobileAdminOpen(false)}
-                className="flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-ink hover:bg-surface-muted"
+                className="flex min-h-11 items-center gap-3 rounded-md px-3 py-2 font-body text-body-md font-medium text-on-surface hover:bg-surface-container"
               >
-                <Trash2 className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+                <Trash2 className="h-4 w-4 text-on-surface-variant" aria-hidden="true" />
                 <span>Pulizia post</span>
               </Link>
             </div>

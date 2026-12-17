@@ -52,15 +52,15 @@ La migration MUST abilitare la RLS su `public.push_subscriptions`: selezione, in
 - **THEN** non ottiene dati e nessuna scrittura viene autorizzata
 
 ### Requirement: Preferenze di notifica del profilo
-`public.profiles` MUST avere `notify_new_posts` e `notify_new_polls` booleani obbligatori con default `true`. Un membro MUST poter modificare soltanto le proprie preferenze, con entrambi i valori booleani; ogni altro campo del profilo MUST restare invariato.
+`public.profiles` MUST avere `notify_new_posts`, `notify_new_polls` e `notify_new_notes` booleani obbligatori con default `true`. Un membro MUST poter modificare soltanto le proprie preferenze, con tutti e tre i valori booleani; ogni altro campo del profilo MUST restare invariato.
 
 #### Scenario: Preferenze predefinite
 - **WHEN** la migration viene applicata oppure viene creato un nuovo profilo senza preferenze esplicite
-- **THEN** entrambe le preferenze valgono `true`
+- **THEN** tutte e tre le preferenze (`notify_new_posts`, `notify_new_polls`, `notify_new_notes`) valgono `true`
 
 #### Scenario: Salvataggio delle preferenze
-- **WHEN** il membro disattiva gli avvisi per i sondaggi e lascia attivi quelli per i post
-- **THEN** le due preferenze vengono salvate sul proprio profilo e nessun altro campo cambia
+- **WHEN** il membro disattiva `Avvisami per nuovi appunti` e lascia attivi gli avvisi per post e sondaggi
+- **THEN** tutte e tre le preferenze vengono salvate sul proprio profilo e nessun altro campo cambia
 
 #### Scenario: Preferenze di un altro utente
 - **WHEN** un membro tenta di aggiornare le preferenze di notifica di un altro profilo
@@ -310,3 +310,14 @@ Alla rilevazione di un pareggio su un sondaggio evento, il sistema MUST inviare 
 #### Scenario: Chiavi VAPID non configurate al pareggio
 - **WHEN** un sondaggio evento termina in pareggio in un ambiente privo di chiavi VAPID
 - **THEN** il sondaggio passa comunque a `tie_pending` e gli admin possono risolvere il pareggio in-app
+
+### Requirement: Avviso di nuovo appunto
+Alla creazione riuscita di un appunto con opzione `sendNotification = true`, il sistema MUST inviare una notifica Web Push tramite `sendPushToGroup` a ogni dispositivo degli altri membri che hanno `notify_new_notes = true`, con titolo "`<Nome>` ha condiviso nuovi appunti", corpo con il titolo dell'appunto troncato a 100 caratteri e destinazione `/notes/[id]`, senza bloccare il salvataggio in caso di chiavi VAPID assenti o errori di invio.
+
+#### Scenario: Nuovo appunto con invio notifica attivo
+- **WHEN** un membro pubblica un nuovo appunto lasciando attiva la checkbox `Invia notifica al gruppo`
+- **THEN** gli altri membri con `notify_new_notes = true` ricevono la notifica con destinazione `/notes/[id]` mentre i dispositivi dell'autore non la ricevono
+
+#### Scenario: Nuovo appunto con notifica disattivata dall'autore o dal destinatario
+- **WHEN** l'autore deseleziona `Invia notifica al gruppo` oppure un destinatario ha `notify_new_notes = false`
+- **THEN** nessuna notifica viene inviata per quel caso e l'appunto viene comunque salvato

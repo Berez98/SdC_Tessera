@@ -61,7 +61,7 @@ try {
   await page.getByRole("button", { name: "Accedi", exact: true }).click();
   await expect(page.getByRole("alert").filter({ hasText: "Accesso non riuscito" })).toBeVisible();
   await login(page, admin);
-  await page.getByRole("button", { name: "Admin" }).click();
+  await page.getByRole("button", { name: "Menu amministrazione" }).click();
   await expect(page.getByRole("link", { name: "Gestione utenti" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Pulizia post" })).toBeVisible();
   await noOverflow(page);
@@ -169,7 +169,81 @@ try {
   await fillNewUser(page, { ...created, email: admin.email, username: "different_username" });
   await page.getByRole("button", { name: "Crea utente" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "Email gia utilizzata" })).toBeVisible();
-  await page.getByRole("link", { name: "Torna alla community" }).click();
+
+  // Password reset for another user from the admin edit page.
+  await page.goto(new URL(`/admin/users/${profile.id}/edit`, base).href);
+  await noOverflow(page);
+  const resetCard = page.getByRole("region", { name: "Password" });
+  await expect(resetCard.getByLabel("Nuova password", { exact: true })).toHaveValue("");
+  await expect(resetCard.getByLabel("Conferma nuova password", { exact: true })).toHaveValue("");
+  const editHeadingBox = await page.getByRole("heading", { name: "Modifica utente" }).boundingBox();
+  const resetCardBox = await resetCard.boundingBox();
+  assert.ok(resetCardBox.y > editHeadingBox.y, "Password card must sit below the profile form");
+  const displayNameInput = page.getByLabel("Nome visualizzato", { exact: true });
+  await displayNameInput.fill("Un nome non salvato");
+
+  const resetNewPassword = randomBytes(32).toString("base64url");
+  sensitive.add(resetNewPassword);
+  let capturedResetAction;
+  let capturingReset = false;
+  const captureReset = (req) => {
+    if (capturingReset && req.method() === "POST" && req.headers()["next-action"]) {
+      capturedResetAction = { headers: req.headers(), body: req.postDataBuffer() };
+    }
+  };
+  page.on("request", captureReset);
+  const resetResponsePromise = page.waitForResponse((response) =>
+    response.request().method() === "POST" && !!response.request().headers()["next-action"]);
+  resetResponsePromise.catch(() => {});
+  await resetCard.getByLabel("Nuova password", { exact: true }).fill(resetNewPassword);
+  await resetCard.getByLabel("Conferma nuova password", { exact: true }).fill(resetNewPassword);
+  capturingReset = true;
+  await resetCard.getByRole("button", { name: "Aggiorna password", exact: true }).click();
+  const resetResponseText = await (await resetResponsePromise).text();
+  capturingReset = false;
+  page.off("request", captureReset);
+  assert.ok(capturedResetAction, "Password reset action request must be captured");
+  const resetAction = capturedResetAction;
+  assert.ok(!resetResponseText.includes(resetNewPassword),
+    "Password reset response must not echo the new password");
+  await expect(resetCard.getByRole("status")).toContainText("Password aggiornata.");
+  await expect(resetCard.getByLabel("Nuova password", { exact: true })).toHaveValue("");
+  await expect(resetCard.getByLabel("Conferma nuova password", { exact: true })).toHaveValue("");
+  // Unsaved profile edits are neither submitted nor lost by the password submit.
+  await expect(displayNameInput).toHaveValue("Un nome non salvato");
+  const previousCreatedPassword = created.password;
+  created.password = resetNewPassword;
+  const resetOldLogin = await request(publicKey, "/auth/v1/token?grant_type=password", "POST",
+    { email: created.email, password: previousCreatedPassword });
+  assert.equal(resetOldLogin.status, 400, "Previous password must be rejected after the reset");
+  const resetNewLogin = expectSuccess(
+    await request(publicKey, "/auth/v1/token?grant_type=password", "POST",
+      { email: created.email, password: resetNewPassword }),
+    "Reset user can log in with the new password",
+  );
+  assert.equal(resetNewLogin.user.id, profile.id);
+
+  // The admin sets their own password from their own edit page.
+  await page.goto(new URL(`/admin/users/${admin.id}/edit`, base).href);
+  const selfCard = page.getByRole("region", { name: "Password" });
+  const adminNewPassword = randomBytes(32).toString("base64url");
+  sensitive.add(adminNewPassword);
+  await selfCard.getByLabel("Nuova password", { exact: true }).fill(adminNewPassword);
+  await selfCard.getByLabel("Conferma nuova password", { exact: true }).fill(adminNewPassword);
+  await selfCard.getByRole("button", { name: "Aggiorna password", exact: true }).click();
+  await expect(selfCard.getByRole("status")).toContainText("Password aggiornata.");
+  const adminNewLogin = expectSuccess(
+    await request(publicKey, "/auth/v1/token?grant_type=password", "POST",
+      { email: admin.email, password: adminNewPassword }),
+    "Admin can log in with the new password",
+  );
+  assert.equal(adminNewLogin.user.id, admin.id);
+  admin.password = adminNewPassword;
+  // Observed on the dev project: an admin-set password revokes the target's sessions,
+  // so the admin's own session is revoked too and they land on the login page.
+  await page.goto(new URL("/", base).href);
+  await page.waitForURL(new URL("/login", base).href);
+  await login(page, admin);
   await expect(page.getByRole("heading", { name: "Post", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Esci", exact: true }).click();
   await page.waitForURL(new URL("/login", base).href);
@@ -179,7 +253,7 @@ try {
   await login(page, user);
   await expect(page.getByRole("heading", { name: "Post", exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Profilo", exact: true })).toHaveAttribute("href", `/u/${user.username}`);
-  assert.equal(await page.getByRole("button", { name: "Admin" }).count(), 0);
+  assert.equal(await page.getByRole("button", { name: "Menu amministrazione" }).count(), 0);
   assert.equal(await page.getByRole("link", { name: "Gestione utenti" }).count(), 0);
   assert.equal(await page.getByRole("link", { name: "Pulizia post" }).count(), 0);
   await noOverflow(page);
@@ -187,6 +261,96 @@ try {
   await page.waitForURL(new URL("/", base).href);
   await page.goto(new URL("/admin/cleanup", base).href);
   await page.waitForURL(new URL("/", base).href);
+
+  // Password change from the profile settings.
+  await page.goto(new URL("/settings/profile", base).href);
+  await noOverflow(page);
+  const profileCard = page.getByRole("region", { name: "Dati del profilo" });
+  const passwordCard = page.getByRole("region", { name: "Password" });
+  const notificationsCard = page.getByRole("region", { name: "Notifiche" });
+  const profileY = (await profileCard.boundingBox()).y;
+  const passwordY = (await passwordCard.boundingBox()).y;
+  const notificationsY = (await notificationsCard.boundingBox()).y;
+  assert.ok(profileY < passwordY && passwordY < notificationsY,
+    "Password card must sit between the profile form and the notifications");
+  const currentInput = page.getByLabel("Password attuale", { exact: true });
+  const newInput = page.getByLabel("Nuova password", { exact: true });
+  const confirmInput = page.getByLabel("Conferma nuova password", { exact: true });
+  const changeButton = passwordCard.getByRole("button", { name: "Aggiorna password", exact: true });
+  const changeSubmit = passwordCard.locator('button[type="submit"]');
+  await expect(currentInput).toHaveValue("");
+  await expect(newInput).toHaveValue("");
+  await expect(confirmInput).toHaveValue("");
+  await currentInput.focus();
+  await expect(currentInput).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(newInput).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(confirmInput).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(changeButton).toBeFocused();
+
+  const previousUserPassword = user.password;
+  const memberNewPassword = randomBytes(32).toString("base64url");
+  sensitive.add(memberNewPassword);
+
+  // A confirmation mismatch is reported on the field without contacting the provider.
+  await currentInput.fill(previousUserPassword);
+  await newInput.fill(memberNewPassword);
+  await confirmInput.fill(`${memberNewPassword}x`);
+  await changeButton.click();
+  await expect(page.locator("#error-password-confirm")).toContainText("Le due password non coincidono.");
+  await expect(currentInput).toHaveValue(previousUserPassword);
+
+  // A wrong current password is reported on the field and never updates the password.
+  await currentInput.fill("NotTheCurrentPassword!");
+  await confirmInput.fill(memberNewPassword);
+  await changeButton.click();
+  await expect(page.locator("#error-password-current")).toContainText("Password attuale non corretta.");
+
+  // The valid change keeps the session, clears the fields and echoes no password.
+  let releaseChange;
+  const changeGate = new Promise((resolve) => { releaseChange = resolve; });
+  await page.route("**/*", async (route) => {
+    if (route.request().method() === "POST" && route.request().headers()["next-action"]) {
+      await changeGate;
+    }
+    await route.continue().catch((error) => { routingErrors.push(error); });
+  });
+  const changeResponsePromise = page.waitForResponse((response) =>
+    response.request().method() === "POST" && !!response.request().headers()["next-action"]);
+  changeResponsePromise.catch(() => {});
+  await currentInput.fill(previousUserPassword);
+  await changeButton.click();
+  await expect(changeSubmit).toBeDisabled();
+  await expect(changeSubmit).toHaveText(/Aggiornamento/);
+  await expect(currentInput).toBeDisabled();
+  releaseChange();
+  const changeResponseText = await (await changeResponsePromise).text();
+  await page.unrouteAll({ behavior: "wait" });
+  assert.ok(!changeResponseText.includes(previousUserPassword),
+    "Password change response must not echo the current password");
+  assert.ok(!changeResponseText.includes(memberNewPassword),
+    "Password change response must not echo the new password");
+  await expect(passwordCard.getByRole("status")).toContainText("Password aggiornata.");
+  await expect(currentInput).toHaveValue("");
+  await expect(newInput).toHaveValue("");
+  await expect(confirmInput).toHaveValue("");
+  await page.goto(new URL("/", base).href);
+  await expect(page.getByRole("heading", { name: "Post", exact: true })).toBeVisible();
+
+  // The provider rejects the previous password and accepts the new one.
+  const memberOldLogin = await request(publicKey, "/auth/v1/token?grant_type=password", "POST",
+    { email: user.email, password: previousUserPassword });
+  assert.equal(memberOldLogin.status, 400, "Previous password must be rejected after the change");
+  const memberNewLogin = expectSuccess(
+    await request(publicKey, "/auth/v1/token?grant_type=password", "POST",
+      { email: user.email, password: memberNewPassword }),
+    "Member can log in with the new password",
+  );
+  assert.equal(memberNewLogin.user.id, user.id);
+  user.password = memberNewPassword;
+  await noOverflow(page);
 
   for (const [label, cookies] of [
     ["user", await context.cookies(base.href)],
@@ -214,6 +378,46 @@ try {
     assert.equal((await discoverTestIds(new Set([email]))).length, 0,
       "Unauthorized action must never create an account");
   }
+
+  // The password action replay must be denied without changing any password. Next
+  // forwards the action to its owning /admin route, where the proxy blocks members
+  // before the action runs; the observable invariant is the unchanged password.
+  for (const [label, cookies] of [
+    ["user", await context.cookies(base.href)],
+    ["anonymous", []],
+  ]) {
+    const response = await fetch(new URL("/", base), {
+      method: "POST", redirect: "manual",
+      headers: {
+        "Next-Action": resetAction.headers["next-action"],
+        "Content-Type": resetAction.headers["content-type"],
+        Origin: base.origin,
+        Cookie: cookies.map(({ name, value }) => `${name}=${value}`).join("; "),
+      },
+      body: resetAction.body,
+    });
+    const text = await response.text();
+    console.log(`Direct ${label} password action denied: HTTP ${response.status}`);
+    assert.ok(!text.includes("Password aggiornata."),
+      `Direct ${label} password action must never report success`);
+    assert.ok(!text.includes(resetNewPassword),
+      `Direct ${label} password action must not echo passwords`);
+  }
+  const unchangedLogin = expectSuccess(
+    await request(publicKey, "/auth/v1/token?grant_type=password", "POST",
+      { email: created.email, password: created.password }),
+    "Denied password invocations must not change the password",
+  );
+  assert.equal(unchangedLogin.user.id, profile.id);
+
+  await page.getByRole("button", { name: "Esci", exact: true }).click();
+  await page.waitForURL(new URL("/login", base).href);
+  // The previous password is rejected on the real login form, the new one is accepted.
+  await page.getByLabel("Email", { exact: true }).fill(user.email);
+  await page.getByLabel("Password", { exact: true }).fill(previousUserPassword);
+  await page.getByRole("button", { name: "Accedi", exact: true }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "Accesso non riuscito" })).toBeVisible();
+  await login(page, user);
   await page.getByRole("button", { name: "Esci", exact: true }).click();
   await page.waitForURL(new URL("/login", base).href);
   await page.goto(new URL("/admin/cleanup", base).href);
@@ -248,7 +452,7 @@ try {
   await desktopPage.waitForURL(new URL("/login", base).href);
   await desktopContext.close();
 
-  console.log("UI e Actions reali: login/logout, ruoli, menu utente desktop, creazione, collisioni/rollback, guard dirette e mobile verificati.");
+  console.log("UI e Actions reali: login/logout, ruoli, menu utente desktop, creazione, collisioni/rollback, guard dirette, cambio della propria password, impostazione admin della password e mobile verificati.");
 } catch (error) {
   primaryError = error;
 } finally {

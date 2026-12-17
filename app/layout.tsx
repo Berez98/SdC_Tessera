@@ -1,15 +1,29 @@
 import type { Metadata, Viewport } from "next";
-import { Plus_Jakarta_Sans } from "next/font/google";
+import { Instrument_Sans, Red_Hat_Mono, Red_Hat_Text } from "next/font/google";
 import "./globals.css";
 
-const plusJakartaSans = Plus_Jakarta_Sans({
+const redHatText = Red_Hat_Text({
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+  display: "swap",
+  variable: "--font-red-hat-text",
+});
+
+const instrumentSans = Instrument_Sans({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
   display: "swap",
-  variable: "--font-sans-jakarta",
+  variable: "--font-instrument-sans",
 });
 
-const THEME_INIT_SCRIPT = `(function(){try{var k="sdc:theme";var v=localStorage.getItem(k);var m=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;var d=v==="dark"||(v!=="light"&&m);document.documentElement.classList.toggle("dark",d);var c=d?"#09090b":"#f8fafc";var metas=document.querySelectorAll('meta[name="theme-color"]');for(var i=0;i<metas.length;i++){metas[i].setAttribute("content",c);}}catch(e){}})();`;
+const redHatMono = Red_Hat_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  display: "swap",
+  variable: "--font-red-hat-mono",
+});
+
+const THEME_INIT_SCRIPT = `(function(){try{var k="sdc:theme";var v=localStorage.getItem(k);var m=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;var d=v==="dark"||(v!=="light"&&m);document.documentElement.classList.toggle("dark",d);var c=d?"#0f1512":"#f5fbf5";var metas=document.querySelectorAll('meta[name="theme-color"]');for(var i=0;i<metas.length;i++){metas[i].setAttribute("content",c);}}catch(e){}})();`;
 
 export const metadata: Metadata = {
   title: "Riprendiamoci",
@@ -33,8 +47,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f8fafc" },
-    { media: "(prefers-color-scheme: dark)", color: "#09090b" },
+    { media: "(prefers-color-scheme: light)", color: "#f5fbf5" },
+    { media: "(prefers-color-scheme: dark)", color: "#0f1512" },
   ],
 };
 
@@ -44,11 +58,15 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="it" className={plusJakartaSans.variable} suppressHydrationWarning>
+    <html
+      lang="it"
+      className={`${redHatText.variable} ${instrumentSans.variable} ${redHatMono.variable}`}
+      suppressHydrationWarning
+    >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
-      <body className="min-h-dvh bg-app font-sans text-ink antialiased selection:bg-accent/20">
+      <body className="min-h-dvh bg-background font-body text-on-surface antialiased selection:bg-primary/25">
         {children}
       </body>
     </html>

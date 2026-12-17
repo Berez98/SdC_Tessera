@@ -7,19 +7,19 @@ Definisce la shell di navigazione responsiva per Web desktop e PWA mobile (iOS 1
 ## Requirements
 
 ### Requirement: Shell unificata per desktop e mobile
-Tutte le pagine autenticate (`/`, `/polls`, `/calendar`, `/u/[username]`, `/settings/profile`, `/admin/*`) MUST condividere una shell coerente: su desktop (`md+`) top bar sticky con brand `"Riprendiamoci"`, link `Post`, `Sondaggi`, `Calendario` e menu utente (con Admin condizionale); su mobile (`< md`) top bar con brand `"Riprendiamoci"`, impostazioni rapide, uscita e tema, più bottom bar con `Post`, `Sondaggi`, `Calendario`, `Profilo` (e `Admin` condizionale) con target ≥ 44×44px.
+Tutte le pagine autenticate (`/`, `/polls`, `/notes/*`, `/calendar/*`, `/u/[username]`, `/settings/profile`, `/admin/*`) MUST condividere una shell coerente: su desktop (`md+`) top bar sticky con `"Riprendiamoci"`, link `Post`, `Sondaggi`, `Appunti`, `Calendario` e menu utente (con Admin); su mobile (`< md`) top bar con `"Riprendiamoci"`, `Admin` condizionale, impostazioni, uscita e tema, più bottom bar a 5 voci (`Post`, `Sondaggi`, `Appunti`, `Calendario`, `Profilo`) ≥ 44×44px.
 
 #### Scenario: Navigazione su desktop
 - **WHEN** un utente autenticato visualizza una pagina su schermo desktop
-- **THEN** vede il brand `"Riprendiamoci"` cliccabile verso la home, i collegamenti principali (`Post`, `Sondaggi`, `Calendario`) e il menu utente con accesso al proprio profilo, alle impostazioni e alle funzioni admin se abilitato
+- **THEN** vede il brand `"Riprendiamoci"` cliccabile verso la home, i collegamenti principali (`Post`, `Sondaggi`, `Appunti`, `Calendario`) e il menu utente con accesso al proprio profilo, alle impostazioni e alle funzioni admin (inclusa `Gestione appunti`) se abilitato
 
 #### Scenario: Navigazione su mobile tramite Bottom Bar
 - **WHEN** un utente autenticato apre l'app su uno smartphone
-- **THEN** vede la barra inferiore fissa con le voci `Post`, `Sondaggi`, `Calendario`, `Profilo` (e `Admin` se amministratore) e il collegamento rapido alle impostazioni nella top bar mobile, tutti con target tattili di almeno 44×44 CSS pixel e zero overflow a 320 CSS pixel
+- **THEN** vede la barra inferiore fissa con 5 voci (`Post`, `Sondaggi`, `Appunti`, `Calendario`, `Profilo`) e nella top bar mobile il collegamento rapido alle impostazioni (e il pulsante `Admin` per gli amministratori), tutti con target tattili di almeno 44×44 CSS pixel e zero overflow a 320 CSS pixel
 
 #### Scenario: Coerenza nelle pagine admin
-- **WHEN** un amministratore apre `/admin/users`, `/admin/users/[id]/edit`, `/admin/polls` oppure `/admin/cleanup`
-- **THEN** la shell di navigazione principale rimane disponibile per spostarsi tra Post, Sondaggi, Calendario e sezioni admin
+- **WHEN** un amministratore apre `/admin/users`, `/admin/users/[id]/edit`, `/admin/polls`, `/admin/notes`, `/admin/notes/merge` oppure `/admin/cleanup`
+- **THEN** la shell di navigazione principale rimane disponibile per spostarsi tra Post, Sondaggi, Appunti, Calendario e sezioni admin
 
 ### Requirement: Adattamento PWA per iOS e Android con safe area
 Il viewport e i contenitori della PWA MUST dichiarare `viewportFit: "cover"` e rispettare `env(safe-area-inset-top)` e `env(safe-area-inset-bottom)` su header fisso, bottom navigation e modali a schermo intero. Il colore della barra di sistema (`themeColor`) MUST adattarsi al tema chiaro o scuro attivo.
@@ -40,10 +40,10 @@ La pagina `/login` MUST presentare una card centrata con l'identità visiva di *
 - **THEN** visualizza la card di accesso centrata con il brand `"Riprendiamoci"`, il form e nessun link di registrazione
 
 ### Requirement: Shell persistente e assente senza profilo valido
-Tutte le pagine autenticate (`/`, `/polls`, `/calendar`, `/u/[username]`, `/settings/profile`, `/admin/*`) MUST condividere una shell resa una sola volta per visita, che resta montata durante la navigazione tra queste pagine; in assenza di un profilo valido la shell MUST NOT essere mostrata.
+Tutte le pagine autenticate (`/`, `/polls`, `/notes`, `/notes/*`, `/calendar`, `/calendar/*`, `/u/[username]`, `/settings/profile`, `/admin/*`) MUST condividere una shell resa una sola volta per visita, che resta montata durante la navigazione tra queste pagine; in assenza di un profilo valido la shell MUST NOT essere mostrata.
 
 #### Scenario: Shell persistente tra due schede
-- **WHEN** un utente autenticato passa da `/` a `/polls` e poi a `/calendar` con la navigazione in-app
+- **WHEN** un utente autenticato passa da `/` a `/polls`, `/notes` e `/calendar` con la navigazione in-app
 - **THEN** header e barra inferiore restano gli stessi elementi già presenti, non vengono ricreati, restano utilizzabili durante il caricamento e aggiornano la voce attiva; solo l'area contenuti cambia
 
 #### Scenario: Senza profilo valido
@@ -51,7 +51,7 @@ Tutte le pagine autenticate (`/`, `/polls`, `/calendar`, `/u/[username]`, `/sett
 - **THEN** la shell di navigazione non viene mostrata e il visitatore viene reindirizzato al login (sessione assente) oppure vede il messaggio di errore con la possibilità di uscire
 
 ### Requirement: Transizione immediata con scheletro di caricamento
-Quando un membro autenticato passa da una scheda all'altra della navigazione principale (`/`, `/polls`, `/calendar`), il sistema MUST mostrare subito, nella sola area contenuti, uno scheletro di caricamento coerente con la scheda di destinazione (card del feed per Post e Sondaggi, griglia mensile per Calendario), lasciando header e barra inferiore visibili e utilizzabili, e MUST sostituirlo con il contenuto appena la pagina è pronta.
+Quando un membro autenticato passa da una scheda all'altra della navigazione principale (`/`, `/polls`, `/notes`, `/calendar`), il sistema MUST mostrare subito, nella sola area contenuti, uno scheletro di caricamento coerente con la scheda di destinazione (card del feed per Post, Sondaggi e Appunti, griglia mensile per Calendario), lasciando header e barra inferiore visibili e utilizzabili, e MUST sostituirlo con il contenuto appena la pagina è pronta.
 
 #### Scenario: Passaggio da Post a Sondaggi con server lento
 - **WHEN** un membro su `/` attiva `Sondaggi` nella navigazione e la risposta del server non è ancora arrivata
@@ -65,16 +65,20 @@ Quando un membro autenticato passa da una scheda all'altra della navigazione pri
 - **WHEN** un membro raggiunge `/calendar` con una navigazione in-app
 - **THEN** l'area contenuti mostra lo scheletro della griglia mensile e poi il calendario del mese e del giorno richiesti dall'indirizzo
 
+#### Scenario: Scheletro della sezione appunti
+- **WHEN** un membro raggiunge `/notes` con una navigazione in-app
+- **THEN** l'area contenuti mostra lo scheletro a card coerente con gli appunti prima di visualizzare l'elenco caricato dal server
+
 #### Scenario: Accessibilità e larghezza minima
 - **WHEN** è visibile uno scheletro di caricamento, in Light o Dark mode e a 320 CSS pixel
 - **THEN** lo scheletro è annunciato come stato di caricamento agli assistenti, usa i colori del tema attivo e non introduce overflow orizzontale
 
 ### Requirement: Navigazione principale precaricata
-I collegamenti `Post`, `Sondaggi` e `Calendario` di header e barra inferiore MUST essere precaricati dal browser quando entrano nel viewport, in modo che al clic lo scheletro sia disponibile senza attendere il server; il precaricamento MUST NOT eseguire sul server i dati della pagina di destinazione.
+I collegamenti `Post`, `Sondaggi`, `Appunti` e `Calendario` di header e barra inferiore MUST essere precaricati dal browser quando entrano nel viewport, in modo che al clic lo scheletro sia disponibile senza attendere il server; il precaricamento MUST NOT eseguire sul server i dati della pagina di destinazione.
 
 #### Scenario: Collegamenti visibili
 - **WHEN** un membro autenticato ha visibili i collegamenti della navigazione principale
-- **THEN** ciascuna delle tre rotte viene precaricata fino al proprio limite di caricamento, senza richiedere al server i dati della pagina
+- **THEN** ciascuna delle quattro rotte viene precaricata fino al proprio limite di caricamento, senza richiedere al server i dati della pagina
 
 #### Scenario: Contenuto sempre aggiornato al clic
 - **WHEN** un membro torna con la navigazione a una scheda già visitata nella stessa sessione

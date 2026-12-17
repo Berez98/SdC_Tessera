@@ -45,21 +45,21 @@ export default async function AdminUsersPage() {
   return (
     <>
       <div className="space-y-2">
-        <Link className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-muted hover:text-ink" href="/">
+        <Link className="inline-flex min-h-11 items-center gap-1.5 font-body text-body-md font-medium text-on-surface-variant transition-colors hover:text-on-surface" href="/">
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           <span>Torna alla community</span>
         </Link>
-        <h1 className="text-2xl font-bold tracking-tight text-ink">Gestione utenti</h1>
+        <h1 className="page-title">Gestione utenti</h1>
       </div>
 
       <section aria-labelledby="users-heading" className="space-y-4">
-        <h2 className="text-xl font-semibold text-ink" id="users-heading">Utenti esistenti</h2>
+        <h2 className="font-headline text-headline-md text-on-surface" id="users-heading">Utenti esistenti</h2>
         {error || !data || invalidRoles ? (
-          <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800 dark:border-red-900/60 dark:bg-red-950/50 dark:text-red-300">
+          <p role="alert" className="rounded-md border-error-container bg-error-container p-4 font-body text-body-md text-on-error-container">
             Impossibile caricare gli utenti. Riprova.
           </p>
         ) : data.length === 0 ? (
-          <p className="card text-ink-muted">Nessun utente presente.</p>
+          <p className="card font-body text-body-md text-on-surface-variant">Nessun utente presente.</p>
         ) : (
           <ul className="space-y-3">
             {data.map((profile) => (
@@ -72,27 +72,27 @@ export default async function AdminUsersPage() {
                   />
                   <dl className="grid min-w-0 flex-1 grid-cols-1 gap-2 sm:grid-cols-2">
                     <div className="min-w-0">
-                      <dt className="text-xs font-medium text-ink-muted">Username</dt>
+                      <dt className="font-body text-label-sm font-medium text-on-surface-variant">Username</dt>
                       <dd className="break-all text-sm">
                         <Link className="link" href={`/u/${profile.username}`}>@{profile.username}</Link>
                       </dd>
                     </div>
                     <div className="min-w-0">
-                      <dt className="text-xs font-medium text-ink-muted">Nome visualizzato</dt>
-                      <dd className="break-words text-sm font-medium text-ink">
+                      <dt className="font-body text-label-sm font-medium text-on-surface-variant">Nome visualizzato</dt>
+                      <dd className="break-words font-body text-body-md font-medium text-on-surface">
                         <Link className="hover:underline" href={`/u/${profile.username}`}>{profile.display_name}</Link>
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-xs font-medium text-ink-muted">Ruolo</dt>
+                      <dt className="font-body text-label-sm font-medium text-on-surface-variant">Ruolo</dt>
                       <dd className="mt-0.5"><span className="badge">{profile.role}</span></dd>
                     </div>
                     <div>
-                      <dt className="text-xs font-medium text-ink-muted">Data creazione</dt>
-                      <dd className="text-sm text-ink">{createdDate(profile.created_at)}</dd>
+                      <dt className="font-body text-label-sm font-medium text-on-surface-variant">Data creazione</dt>
+                      <dd className="font-body text-body-md text-on-surface">{createdDate(profile.created_at)}</dd>
                     </div>
                   </dl>
-                  <Link className="button-secondary shrink-0 self-center" href={`/admin/users/${profile.id}/edit`}>
+                  <Link className="button-tonal shrink-0 self-center" href={`/admin/users/${profile.id}/edit`}>
                     Modifica
                   </Link>
                 </div>
@@ -103,7 +103,7 @@ export default async function AdminUsersPage() {
       </section>
 
       <section aria-labelledby="create-heading" className="card max-w-md space-y-4">
-        <h2 className="text-xl font-semibold text-ink" id="create-heading">Crea nuovo utente</h2>
+        <h2 className="font-headline text-headline-md text-on-surface" id="create-heading">Crea nuovo utente</h2>
         <CreateUserForm />
       </section>
     </>

@@ -198,7 +198,7 @@ function readEventColor(value: unknown): FieldResult<EventColor> {
     return {
       ok: false,
       field: "eventColor",
-      message: "Seleziona un colore valido per il cerchio del calendario.",
+      message: "Seleziona un colore valido per il calendario.",
     };
   }
   return { ok: true, value };

@@ -30,7 +30,7 @@ export function Avatar({ src, name, themeColor, size = "sm" }: Props) {
 
   const theme = getProfileThemeClasses(themeColor);
   const dimension = SIZE_CLASSES[size];
-  const ring = `ring-2 ${theme.avatarRing} ring-offset-2 ring-offset-surface`;
+  const ring = `ring-2 ${theme.avatarRing} ring-offset-2 ring-offset-surface-container-lowest`;
 
   if (!src || failed) {
     return (

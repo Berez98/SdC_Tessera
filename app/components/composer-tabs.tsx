@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { BarChart3, ChevronUp, PenSquare } from "lucide-react";
+import { useEffect, useState } from "react";
+import { BarChart3, ChevronUp, PenSquare, Plus } from "lucide-react";
 import { OPEN_COMPOSER_EVENT } from "./mobile-bottom-nav.tsx";
+import { CLOSE_COMPOSER_EVENT, COMPOSER_STATE_EVENT } from "./composer-toggle-button.tsx";
 import { PostComposer } from "./post-composer.tsx";
 import { PollComposer } from "./poll-composer.tsx";
 
@@ -24,7 +25,6 @@ export function ComposerTabs({
   onPollCreated,
 }: Props) {
   const [expanded, setExpanded] = useState(initialCompose === mode);
-  const sectionRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     const handleOpen = (event: Event) => {
@@ -38,9 +38,24 @@ export function ComposerTabs({
         input?.focus();
       });
     };
+    const handleClose = (event: Event) => {
+      const detail = (event as CustomEvent<unknown>).detail;
+      if (detail && detail !== mode) return;
+      setExpanded(false);
+    };
     window.addEventListener(OPEN_COMPOSER_EVENT, handleOpen);
-    return () => window.removeEventListener(OPEN_COMPOSER_EVENT, handleOpen);
+    window.addEventListener(CLOSE_COMPOSER_EVENT, handleClose);
+    return () => {
+      window.removeEventListener(OPEN_COMPOSER_EVENT, handleOpen);
+      window.removeEventListener(CLOSE_COMPOSER_EVENT, handleClose);
+    };
   }, [mode]);
+
+  useEffect(() => {
+    window.dispatchEvent(
+      new CustomEvent(COMPOSER_STATE_EVENT, { detail: { mode, expanded } }),
+    );
+  }, [mode, expanded]);
 
   function openComposer() {
     setExpanded(true);
@@ -55,61 +70,55 @@ export function ComposerTabs({
   const isPoll = mode === "poll";
   const Icon = isPoll ? BarChart3 : PenSquare;
   const heading = isPoll ? "Nuovo sondaggio" : "Nuovo post";
-  const subtitle = isPoll
+  const triggerText = isPoll
     ? "Chiedi un parere o organizza una votazione del gruppo."
-    : "Pubblica un aggiornamento, una foto o un link.";
+    : "Scrivi un aggiornamento o incolla un link...";
 
   return (
     <section
       id="composer-section"
-      ref={sectionRef}
-      className="card space-y-4"
-      aria-labelledby="composer-heading"
+      aria-label={heading}
+      className={expanded ? "card-panel space-y-4" : "space-y-3"}
     >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <span
-            aria-hidden="true"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-accent"
-          >
-            <Icon className="h-4 w-4" />
-          </span>
-          <div>
-            <h2 className="text-base font-semibold text-ink sm:text-lg" id="composer-heading">
+      {expanded ? (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <span aria-hidden="true" className="icon-tile">
+              <Icon className="h-4 w-4" />
+            </span>
+            <h2 id="composer-heading" className="font-headline text-headline-md text-on-surface">
               {heading}
             </h2>
-            {!expanded && (
-              <p className="text-xs text-ink-muted">
-                {subtitle}
-              </p>
-            )}
           </div>
-        </div>
-
-        {expanded ? (
           <button
             type="button"
             aria-expanded="true"
+            aria-controls="composer-panel"
             onClick={() => setExpanded(false)}
-            className="button-ghost min-h-10 px-3 text-xs sm:text-sm"
+            className="button-ghost min-h-9 px-3 text-label-sm md:min-h-0"
           >
             <ChevronUp className="h-4 w-4" aria-hidden="true" />
             <span>Riduci</span>
           </button>
-        ) : (
-          <button
-            type="button"
-            aria-expanded="false"
-            onClick={openComposer}
-            className="button w-full sm:w-auto"
-          >
-            <Icon className="h-4 w-4" aria-hidden="true" />
-            <span>{heading}</span>
-          </button>
-        )}
-      </div>
+        </div>
+      ) : (
+        <button
+          type="button"
+          aria-expanded="false"
+          aria-controls="composer-panel"
+          onClick={openComposer}
+          className="flex min-h-11 w-full items-center gap-gutter-md rounded-md border border-outline-variant bg-surface-container p-gutter-md text-left transition-colors hover:bg-surface-container-high"
+        >
+          <span aria-hidden="true" className="icon-tile h-8 w-8">
+            <Plus className="h-4 w-4" />
+          </span>
+          <span className="min-w-0 flex-1 truncate font-body text-body-md text-on-surface-variant">
+            {triggerText}
+          </span>
+        </button>
+      )}
 
-      <div hidden={!expanded} className="border-t border-border-subtle pt-4">
+      <div id="composer-panel" hidden={!expanded} className="border-t border-outline-variant pt-4">
         {isPoll ? (
           <PollComposer onCreated={(id) => onPollCreated?.(id)} />
         ) : (

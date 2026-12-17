@@ -1,3 +1,5 @@
+import { sameOriginUrl } from "./internal-links.ts";
+
 const MAX_URL_LENGTH = 2048;
 const HTTP_URL_CANDIDATE = /https?:\/\/[^\s<>"'`]+/gi;
 const TRAILING_PUNCTUATION = /[.,;!?:\]}\"'>]+$/;
@@ -86,7 +88,7 @@ function stripTrailingPunctuation(raw: string): string {
   return candidate;
 }
 
-export function extractFirstHttpUrl(text: string): string | null {
+export function extractFirstHttpUrl(text: string, origin?: string | null): string | null {
   if (typeof text !== "string" || !text.trim()) return null;
 
   HTTP_URL_CANDIDATE.lastIndex = 0;
@@ -94,7 +96,7 @@ export function extractFirstHttpUrl(text: string): string | null {
   while ((match = HTTP_URL_CANDIDATE.exec(text)) !== null) {
     const cleaned = stripTrailingPunctuation(match[0]);
     const parsed = parseClientHttpUrl(cleaned);
-    if (parsed && isLikelyPublicHostname(parsed.hostname)) {
+    if (parsed && (isLikelyPublicHostname(parsed.hostname) || sameOriginUrl(origin, parsed.href))) {
       return parsed.href;
     }
   }

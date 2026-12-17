@@ -99,8 +99,8 @@ test("first and last name are optional, trimmed and limited to 60 code points", 
   );
 });
 
-test("QR content is optional, single line and limited to 200 code points", () => {
-  for (const qrContent of [undefined, null, "", "   "]) {
+test("QR content is optional, supports multiline LF text and is limited to 200 code points", () => {
+  for (const qrContent of [undefined, null, "", "   ", "\n", " \r\n "]) {
     const result = validateAdminProfileUpdate({ ...adminInput, qrContent }, target);
     assert.equal(result.ok, true);
     if (result.ok) assert.equal(result.data.qrContent, null);
@@ -113,12 +113,19 @@ test("QR content is optional, single line and limited to 200 code points", () =>
   if (trimmed.ok) {
     assert.equal(trimmed.data.qrContent, "https://riprendiamoci.example/tessera");
   }
-  for (const qrContent of ["x".repeat(200), "\u{1F600}".repeat(200)]) {
+  const multiline = validateAdminProfileUpdate(
+    { ...adminInput, qrContent: "  riga1\r\nriga2\rriga3\n  " },
+    target,
+  );
+  assert.equal(multiline.ok, true);
+  if (multiline.ok) {
+    assert.equal(multiline.data.qrContent, "riga1\nriga2\nriga3");
+  }
+  for (const qrContent of ["x".repeat(200), "\u{1F600}".repeat(200), `${"x".repeat(99)}\n${"y".repeat(100)}`]) {
     assert.equal(validateAdminProfileUpdate({ ...adminInput, qrContent }, target).ok, true);
   }
   for (const qrContent of [
     "x".repeat(201),
-    "riga1\nriga2",
     "colonna\ttab",
     "fine\u007F",
     42,
@@ -126,7 +133,7 @@ test("QR content is optional, single line and limited to 200 code points", () =>
   ]) {
     assert.match(
       fieldError(validateAdminProfileUpdate({ ...adminInput, qrContent }, target), "qrContent"),
-      /200 caratteri|una sola riga|contenuto QR valido/,
+      /200 caratteri|caratteri di controllo|contenuto QR valido/,
     );
   }
 });
@@ -255,7 +262,7 @@ test("reports every failing field at once", () => {
       bio: "x".repeat(301),
       themeColor: "teal",
       role: "owner",
-      qrContent: "riga1\nriga2",
+      qrContent: "colonna\ttab",
       avatarPath: "/abs.webp",
     },
     target,

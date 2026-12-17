@@ -2,7 +2,13 @@
 
 import { getCurrentProfile } from "../../lib/auth/session.ts";
 import type { PostActionFailure } from "../../lib/feed/action-types.ts";
-import { FEED_POST_SELECT, getFeedPage, type FeedPost } from "../../lib/feed/queries.ts";
+import {
+  FEED_POST_SELECT,
+  getFeedPage,
+  resolveInternalLinkTargets,
+  type FeedPost,
+} from "../../lib/feed/queries.ts";
+import { getRequestOrigin } from "../../lib/feed/request-origin.ts";
 import { createClient } from "../../lib/supabase/server.ts";
 import { signPaths } from "../../lib/supabase/signed-urls.ts";
 
@@ -75,6 +81,11 @@ export async function getFeedPost(postId: unknown): Promise<FeedPostResult> {
 
   const avatarPath = post.author.avatar_path;
   const avatars = await signPaths(client, "avatars", avatarPath ? [avatarPath] : [], 60 * 60);
+  const internalTargets = await resolveInternalLinkTargets(
+    client,
+    [post],
+    await getRequestOrigin(),
+  );
 
   return {
     ok: true,
@@ -87,6 +98,7 @@ export async function getFeedPost(postId: unknown): Promise<FeedPostResult> {
       },
       imageUrl,
       imageError,
+      linkTarget: internalTargets.get(post.id) ?? null,
     },
   };
 }

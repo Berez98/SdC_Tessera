@@ -1,0 +1,490 @@
+<!DOCTYPE html><html lang="it" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calendario — Eventi del gruppo | Riprendiamoci</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary-10': '#002116',
+        'primary-20': '#003827',
+        'primary-30': '#00513B',
+        'primary-40': '#006C4F',
+        'primary-50': '#008864',
+        'primary-60': '#1DA47B',
+        'primary-80': '#64DBAF',
+        'light-primary': '#00694D',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#008562',
+        'light-on-primary-container': '#F5FFF8',
+        'light-secondary': '#3D6655',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#BFEDD6',
+        'light-on-secondary-container': '#436D5B',
+        'light-tertiary': '#9A3E38',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#BA564E',
+        'light-on-tertiary-container': '#FFFBFF',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F5FBF5',
+        'light-on-background': '#171D1A',
+        'light-surface': '#F5FBF5',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#EFF5F0',
+        'light-surface-container': '#E9EFEA',
+        'light-surface-container-high': '#E4EAE4',
+        'light-surface-container-highest': '#DEE4DF',
+        'light-on-surface': '#171D1A',
+        'light-surface-variant': '#D8E6DD',
+        'light-on-surface-variant': '#3D4A43',
+        'light-outline': '#6D7A73',
+        'light-outline-variant': '#BCCAC1',
+        'dark-primary': '#64DBAF',
+        'dark-on-primary': '#003827',
+        'dark-primary-container': '#1DA47B',
+        'dark-on-primary-container': '#00291C',
+        'dark-secondary': '#A4D0BB',
+        'dark-on-secondary': '#0B3728',
+        'dark-secondary-container': '#275140',
+        'dark-on-secondary-container': '#96C2AD',
+        'dark-tertiary': '#FFB4AC',
+        'dark-on-tertiary': '#601311',
+        'dark-tertiary-container': '#DD7168',
+        'dark-on-tertiary-container': '#4E0506',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#0F1512',
+        'dark-on-background': '#DEE4DF',
+        'dark-surface': '#0F1512',
+        'dark-surface-container-lowest': '#0A0F0D',
+        'dark-surface-container-low': '#171D1A',
+        'dark-surface-container': '#1B211E',
+        'dark-surface-container-high': '#252B28',
+        'dark-surface-container-highest': '#303633',
+        'dark-on-surface': '#DEE4DF',
+        'dark-surface-variant': '#3D4A43',
+        'dark-on-surface-variant': '#BCCAC1',
+        'dark-outline': '#87948C',
+        'dark-outline-variant': '#3D4A43',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Text"', 'sans-serif'],
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Red Hat Text"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.4px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0.5px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Mono:wght@400;500;600&amp;family=Red+Hat+Text:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-dark-background text-dark-on-background font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col bg-dark-background" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- App Shell: Top Navigation (identical to ProfiloTessera & PostFeed, active item = Calendario) -->
+    <header class="sticky top-0 z-30 border-b border-dark-outline-variant bg-dark-surface-container-lowest">
+      <div class="max-w-5xl mx-auto px-gutter-md sm:px-gutter-lg h-16 flex items-center justify-between gap-gutter-md">
+        <!-- Brand Mark + Primary Nav -->
+        <div class="flex items-center gap-gutter-lg">
+          <a href="#home" class="flex items-center gap-gutter-sm group">
+            <span class="w-9 h-9 rounded-md bg-primary-20 border border-primary-40 flex items-center justify-center text-dark-primary">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3a9 9 0 1 0 9 9"></path>
+                <path d="M12 7v5l3 3"></path>
+                <circle cx="19" cy="5" r="2" fill="currentColor" stroke="none"></circle>
+              </svg>
+            </span>
+            <span class="font-headline text-title-lg text-dark-on-surface" data-design-text-token="title-lg">Riprendiamoci</span>
+          </a>
+
+          <nav aria-label="Navigazione principale" class="hidden md:flex items-center gap-gutter-xs">
+            <a href="#post" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-md text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">home</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Post</span>
+            </a>
+            <a href="#sondaggi" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-md text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">bar_chart</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Sondaggi</span>
+            </a>
+            <a href="#appunti" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-md text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">description</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Appunti</span>
+            </a>
+            <a href="#calendario" aria-current="page" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-md bg-dark-surface-container text-dark-on-surface border border-primary-40 transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-title-lg text-dark-primary" aria-hidden="true">calendar_month</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Calendario</span>
+            </a>
+          </nav>
+        </div>
+
+        <!-- User Account & Theme Toggle -->
+        <div class="flex items-center gap-gutter-sm shrink-0">
+          <a href="#profilo" class="inline-flex items-center gap-gutter-sm pl-gutter-xs pr-gutter-sm py-gutter-xs rounded-full bg-dark-surface-container border border-dark-outline-variant hover:border-primary-40 min-w-0 transition-colors duration-state-change ease-state-change">
+            <div data-component-id="avatar-initials-sm" data-component-type="avatar" data-component-variant="initials" role="img" aria-label="Avatar compatto di Berez" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-primary-20 text-dark-primary border border-dark-primary font-headline text-label-lg shrink-0">
+              <span data-design-text-token="label-lg">B</span>
+            </div>
+            <span class="font-label text-label-lg text-dark-on-surface" data-design-text-token="label-lg">Berez</span>
+            <span class="hidden sm:inline-flex items-center px-gutter-sm py-0.5 rounded-full bg-primary-20 text-dark-primary font-label text-label-sm" data-design-text-token="label-sm">admin</span>
+            <span class="material-symbols-outlined text-title-lg text-dark-on-surface-variant" aria-hidden="true">expand_more</span>
+          </a>
+
+          <button type="button" aria-label="Cambia tema" class="inline-flex items-center justify-center w-9 h-9 rounded-md bg-dark-surface-container text-dark-on-surface-variant border border-dark-outline-variant hover:text-dark-on-surface hover:bg-dark-surface-container-high transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">light_mode</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 w-full max-w-4xl mx-auto px-gutter-md sm:px-gutter-lg py-gutter-xl flex flex-col gap-gutter-xl">
+
+      <!-- Page Header -->
+      <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+        <div class="flex flex-col gap-gutter-xs">
+          <h1 class="font-headline text-headline-lg text-dark-on-surface" data-design-text-token="headline-lg">Calendario</h1>
+          <p class="font-body text-body-md text-dark-on-surface-variant" data-design-text-token="body-md">Riunioni, assemblee e appuntamenti condivisi del gruppo.</p>
+        </div>
+
+        <!-- COMPONENT: button-primary -->
+        <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-md bg-dark-primary text-dark-on-primary font-label text-label-lg hover:bg-primary-60 hover:text-dark-on-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dark-primary transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">add</span>
+          <span data-design-text-token="label-lg">Nuovo evento</span>
+        </button>
+      </div>
+
+      <!-- Month Calendar Card -->
+      <section aria-label="Calendario mensile" class="rounded-lg bg-dark-surface-container-low border border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-lg">
+        <!-- Month Navigation Header -->
+        <div class="flex items-center justify-between gap-gutter-md">
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Mese precedente" class="inline-flex items-center justify-center w-9 h-9 rounded-md bg-dark-surface-container text-dark-on-surface-variant border border-dark-outline-variant hover:text-dark-on-surface hover:bg-dark-surface-container-high transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">chevron_left</span>
+          </button>
+
+          <div class="flex items-center gap-gutter-md">
+            <h2 class="font-headline text-headline-md text-dark-on-surface" data-design-text-token="headline-md">Dicembre 2026</h2>
+            <button id="jump-today-btn" type="button" class="hidden sm:inline-flex items-center px-gutter-sm py-gutter-xs rounded-md bg-dark-surface-container border border-dark-outline-variant text-dark-on-surface-variant hover:text-dark-on-surface hover:border-primary-40 font-label text-label-sm transition-colors duration-state-change ease-state-change">
+              <span data-design-text-token="label-sm">Oggi</span>
+            </button>
+          </div>
+
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Mese successivo" class="inline-flex items-center justify-center w-9 h-9 rounded-md bg-dark-surface-container text-dark-on-surface-variant border border-dark-outline-variant hover:text-dark-on-surface hover:bg-dark-surface-container-high transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">chevron_right</span>
+          </button>
+        </div>
+
+        <!-- Weekday Headers -->
+        <div class="grid grid-cols-7 gap-gutter-xs text-center">
+          <span class="font-label text-label-sm uppercase tracking-wider text-dark-on-surface-variant py-gutter-xs" data-design-text-token="label-sm">Lun</span>
+          <span class="font-label text-label-sm uppercase tracking-wider text-dark-on-surface-variant py-gutter-xs" data-design-text-token="label-sm">Mar</span>
+          <span class="font-label text-label-sm uppercase tracking-wider text-dark-on-surface-variant py-gutter-xs" data-design-text-token="label-sm">Mer</span>
+          <span class="font-label text-label-sm uppercase tracking-wider text-dark-on-surface-variant py-gutter-xs" data-design-text-token="label-sm">Gio</span>
+          <span class="font-label text-label-sm uppercase tracking-wider text-dark-on-surface-variant py-gutter-xs" data-design-text-token="label-sm">Ven</span>
+          <span class="font-label text-label-sm uppercase tracking-wider text-dark-on-surface-variant py-gutter-xs" data-design-text-token="label-sm">Sab</span>
+          <span class="font-label text-label-sm uppercase tracking-wider text-dark-on-surface-variant py-gutter-xs" data-design-text-token="label-sm">Dom</span>
+        </div>
+
+        <!-- Calendar Days Grid (December 2026 starts on Tuesday) -->
+        <div id="calendar-grid" class="grid grid-cols-7 gap-gutter-xs">
+          <!-- Empty Monday slot -->
+          <div aria-hidden="true" class="h-12"></div>
+
+          <!-- Dec 1 - 4 -->
+          <button type="button" data-day="1" class="cal-day h-12 rounded-md flex flex-col items-center justify-center gap-0.5 hover:bg-dark-surface-container transition-colors duration-state-change ease-state-change">
+            <span class="w-8 h-8 rounded-full flex items-center justify-center font-label text-label-lg text-dark-on-surface tabular-nums" data-design-text-token="label-lg">1</span>
+          </button>
+          <button type="button" data-day="2" class="cal-day h-12 rounded-md flex flex-col items-center justify-center gap-0.5 hover:bg-dark-surface-container transition-colors duration-state-change ease-state-change">
+            <span class="w-8 h-8 rounded-full flex items-center justify-center font-label text-label-lg text-dark-on-surface tabular-nums" data-design-text-token="label-lg">2</span>
+          </button>
+          <button type="button" data-day="3" class="cal-day h-12 rounded-md flex flex-col items-center justify-center gap-0.5 hover:bg-dark-surface-container transition-colors duration-state-change ease-state-change">
+            <span class="w-8 h-8 rounded-full flex items-center justify-center font-label text-label-lg text-dark-on-surface tabular-nums" data-design-text-token="label-lg">3</span>
+          </button>
+          <button type="button" data-day="4" class="cal-day h-12 rounded-md flex flex-col items-center justify-center gap-0.5 hover:bg-dark-surface-container transition-colors duration-state-change ease-state-change">
+            <span class="w-8 h-8 rounded-full flex items-center justify-center font-label text-label-lg text-dark-on-surface tabular-nums" data-design-text-token="label-lg">4</span>
+          </button>
+
+          <!-- Dec 5 (has event dot) -->
+          <button type="button" data-day="5" data-has-event="true" class="cal-day h-12 rounded-md flex flex-col items-center justify-center gap-0.5 hover:bg-dark-surface-container transition-colors duration-state-change ease-state-change">
+            <span class="w-8 h-8 rounded-full flex items-center justify-center font-label text-label-lg text-dark-on-surface tabular-nums" data-design-text-token="label-lg">5</span>
+            <span class="w-1.5 h-1.5 rounded-full bg-dark-primary" aria-hidden="true"></span>
+          </button>
+
+          <!-- Dec 6 - 11 -->
+          <button type="button" data-day="6" class="cal-day h-12 rounded-md flex flex-col items-center justify-center gap-0.5 hover:bg-dark-surface-container transition-colors duration-state-change ease-state-change">
+            <span class="w-8 h-8 rounded-full flex items-center justify-center font-label text-label-lg text-dark-on-surface tabular-nums" data-design-text-token="label-lg">6</span>
+          </button>
+          <button type="button" data-day="7" class="cal-day h-12 rounded-md flex flex-col items-center justify-center gap-0.5 hover:bg-dark-surface-container transition-colors duration-state-change ease-state-change">
+            <span class="w-8 h-8 rounded-full flex items-center justify-center font-label text-label-lg text-dark-on-surface tabular-nums" data-design-text-token="label-lg">7</span>
+          </button>
+          <button type="button" data-day="8" class="cal-day h-12 rounded-md flex flex-col items-center justify-center gap-0.5 hover:bg-dark-surface-container transition-colors duration-state-change ease-state-change">
+            <span class="w-8 h-8 rounded-full flex items-center justify-center font-label text-label-lg text-dark-on-surface tabular-nums" data-design-text-token="label-lg">8</span>
+          </button>
+          <button type="button" data-day="9" class="cal-day h-12 rounded-md flex flex-col items-center justify-center gap-0.5 hover:bg-dark-surface-container transition-colors duration-state-change ease-state-change">
+            <span class="w-8 h-8 rounded-full flex items-center justify-center font-label text-label-lg text-dark-on-surface tabular-nums" data-design-text-token="label-lg">9</span>
+          </button>
+          <button type="button" data-day="10" class="cal-day h-12 rounded-md flex flex-col items-center justify-center gap-0.5 hover:bg-dark-surface-container transition-colors duration-state-change ease-state-change">
+            <span class="w-8 h-8 rounded-full flex items-center justify-center font-label text-label-lg text-dark-on-surface tabular-nums" data-design-text-token="label-lg">10</span>
+          </button>
+          <button type="button" data-day="11" data-has-event="true" class="cal-day h-12 rounded-md flex flex-col items-center justify-center gap-0.5 hover:bg-dark-surface-container transition-colors duration-state-change ease-state-change">
+            <span class="w-8 h-8 rounded-full flex items-center justify-center font-label text-label-lg text-dark-on-surface tabular-nums" data-design-text-token="label-lg">11</span>
+            <span class="w-1.5 h-1.5 rounded-full bg-dark-primary" aria-hidden="true"></span>
+          </button>
+
+          <!-- Dec 12 (Today — emerald outline ring) -->
+          <button type="button" data-day="12" data-today="true" class="cal-day h-12 rounded-md flex flex-col items-center justify-center gap-0.5 hover:bg-dark-surface-container transition-colors duration-state-change ease-state-change">
+            <span class="w-8 h-8 rounded-full border border-dark-primary text-dark-primary flex items-center justify-center font-label text-label-lg tabular-nums" data-design-text-token="label-lg">12</span>
+          </button>
+
+          <!-- Dec 13 - 16 -->
+          <button type="button" data-day="13" class="cal-day h-12 rounded-md flex flex-col items-center justify-center gap-0.5 hover:bg-dark-surface-container transition-colors duration-state-change ease-state-change">
+            <span class="w-8 h-8 rounded-full flex items-center justify-center font-label text-label-lg text-dark-on-surface tabular-nums" data-design-text-token="label-lg">13</span>
+          </button>
+          <button type="button" data-day="14" class="cal-day h-12 rounded-md flex flex-col items-center justify-center gap-0.5 hover:bg-dark-surface-container transition-colors duration-state-change ease-state-change">
+            <span class="w-8 h-8 rounded-full flex items-center justify-center font-label text-label-lg text-dark-on-surface tabular-nums" data-design-text-token="label-lg">14</span>
+          </button>
+          <button type="button" data-day="15" class="cal-day h-12 rounded-md flex flex-col items-center justify-center gap-0.5 hover:bg-dark-surface-container transition-colors duration-state-change ease-state-change">
+            <span class="w-8 h-8 rounded-full flex items-center justify-center font-label text-label-lg text-dark-on-surface tabular-nums" data-design-text-token="label-lg">15</span>
+          </button>
+          <button type="button" data-day="16" class="cal-day h-12 rounded-md flex flex-col items-center justify-center gap-0.5 hover:bg-dark-surface-container transition-colors duration-state-change ease-state-change">
+            <span class="w-8 h-8 rounded-full flex items-center justify-center font-label text-label-lg text-dark-on-surface tabular-nums" data-design-text-token="label-lg">16</span>
+          </button>
+
+          <!-- Dec 17 (Selected — clean filled emerald circle + event dot, no outer square border) -->
+          <button type="button" data-day="17" data-has-event="true" aria-pressed="true" class="cal-day h-12 rounded-md flex flex-col items-center justify-center gap-0.5 hover:bg-dark-surface-container transition-colors duration-state-change ease-state-change">
+            <span class="w-8 h-8 rounded-full bg-dark-primary text-dark-on-primary flex items-center justify-center font-label text-label-lg tabular-nums" data-design-text-token="label-lg">17</span>
+            <span class="w-1.5 h-1.5 rounded-full bg-dark-primary" aria-hidden="true"></span>
+          </button>
+
+          <!-- Dec 18 - 21 -->
+          <button type="button" data-day="18" class="cal-day h-12 rounded-md flex flex-col items-center justify-center gap-0.5 hover:bg-dark-surface-container transition-colors duration-state-change ease-state-change">
+            <span class="w-8 h-8 rounded-full flex items-center justify-center font-label text-label-lg text-dark-on-surface tabular-nums" data-design-text-token="label-lg">18</span>
+          </button>
+          <button type="button" data-day="19" class="cal-day h-12 rounded-md flex flex-col items-center justify-center gap-0.5 hover:bg-dark-surface-container transition-colors duration-state-change ease-state-change">
+            <span class="w-8 h-8 rounded-full flex items-center justify-center font-label text-label-lg text-dark-on-surface tabular-nums" data-design-text-token="label-lg">19</span>
+          </button>
+          <button type="button" data-day="20" class="cal-day h-12 rounded-md flex flex-col items-center justify-center gap-0.5 hover:bg-dark-surface-container transition-colors duration-state-change ease-state-change">
+            <span class="w-8 h-8 rounded-full flex items-center justify-center font-label text-label-lg text-dark-on-surface tabular-nums" data-design-text-token="label-lg">20</span>
+          </button>
+          <button type="button" data-day="21" class="cal-day h-12 rounded-md flex flex-col items-center justify-center gap-0.5 hover:bg-dark-surface-container transition-colors duration-state-change ease-state-change">
+            <span class="w-8 h-8 rounded-full flex items-center justify-center font-label text-label-lg text-dark-on-surface tabular-nums" data-design-text-token="label-lg">21</span>
+          </button>
+
+          <!-- Dec 22 (has event dot) -->
+          <button type="button" data-day="22" data-has-event="true" class="cal-day h-12 rounded-md flex flex-col items-center justify-center gap-0.5 hover:bg-dark-surface-container transition-colors duration-state-change ease-state-change">
+            <span class="w-8 h-8 rounded-full flex items-center justify-center font-label text-label-lg text-dark-on-surface tabular-nums" data-design-text-token="label-lg">22</span>
+            <span class="w-1.5 h-1.5 rounded-full bg-dark-primary" aria-hidden="true"></span>
+          </button>
+
+          <!-- Dec 23 - 31 -->
+          <button type="button" data-day="23" class="cal-day h-12 rounded-md flex flex-col items-center justify-center gap-0.5 hover:bg-dark-surface-container transition-colors duration-state-change ease-state-change">
+            <span class="w-8 h-8 rounded-full flex items-center justify-center font-label text-label-lg text-dark-on-surface tabular-nums" data-design-text-token="label-lg">23</span>
+          </button>
+          <button type="button" data-day="24" class="cal-day h-12 rounded-md flex flex-col items-center justify-center gap-0.5 hover:bg-dark-surface-container transition-colors duration-state-change ease-state-change">
+            <span class="w-8 h-8 rounded-full flex items-center justify-center font-label text-label-lg text-dark-on-surface tabular-nums" data-design-text-token="label-lg">24</span>
+          </button>
+          <button type="button" data-day="25" class="cal-day h-12 rounded-md flex flex-col items-center justify-center gap-0.5 hover:bg-dark-surface-container transition-colors duration-state-change ease-state-change">
+            <span class="w-8 h-8 rounded-full flex items-center justify-center font-label text-label-lg text-dark-on-surface tabular-nums" data-design-text-token="label-lg">25</span>
+          </button>
+          <button type="button" data-day="26" class="cal-day h-12 rounded-md flex flex-col items-center justify-center gap-0.5 hover:bg-dark-surface-container transition-colors duration-state-change ease-state-change">
+            <span class="w-8 h-8 rounded-full flex items-center justify-center font-label text-label-lg text-dark-on-surface tabular-nums" data-design-text-token="label-lg">26</span>
+          </button>
+          <button type="button" data-day="27" class="cal-day h-12 rounded-md flex flex-col items-center justify-center gap-0.5 hover:bg-dark-surface-container transition-colors duration-state-change ease-state-change">
+            <span class="w-8 h-8 rounded-full flex items-center justify-center font-label text-label-lg text-dark-on-surface tabular-nums" data-design-text-token="label-lg">27</span>
+          </button>
+          <button type="button" data-day="28" class="cal-day h-12 rounded-md flex flex-col items-center justify-center gap-0.5 hover:bg-dark-surface-container transition-colors duration-state-change ease-state-change">
+            <span class="w-8 h-8 rounded-full flex items-center justify-center font-label text-label-lg text-dark-on-surface tabular-nums" data-design-text-token="label-lg">28</span>
+          </button>
+          <button type="button" data-day="29" class="cal-day h-12 rounded-md flex flex-col items-center justify-center gap-0.5 hover:bg-dark-surface-container transition-colors duration-state-change ease-state-change">
+            <span class="w-8 h-8 rounded-full flex items-center justify-center font-label text-label-lg text-dark-on-surface tabular-nums" data-design-text-token="label-lg">29</span>
+          </button>
+          <button type="button" data-day="30" class="cal-day h-12 rounded-md flex flex-col items-center justify-center gap-0.5 hover:bg-dark-surface-container transition-colors duration-state-change ease-state-change">
+            <span class="w-8 h-8 rounded-full flex items-center justify-center font-label text-label-lg text-dark-on-surface tabular-nums" data-design-text-token="label-lg">30</span>
+          </button>
+          <button type="button" data-day="31" class="cal-day h-12 rounded-md flex flex-col items-center justify-center gap-0.5 hover:bg-dark-surface-container transition-colors duration-state-change ease-state-change">
+            <span class="w-8 h-8 rounded-full flex items-center justify-center font-label text-label-lg text-dark-on-surface tabular-nums" data-design-text-token="label-lg">31</span>
+          </button>
+        </div>
+
+        <!-- Subtle Legend -->
+        <div class="pt-gutter-sm border-t border-dark-outline-variant flex flex-wrap items-center gap-gutter-lg text-dark-on-surface-variant">
+          <div class="flex items-center gap-gutter-xs">
+            <span class="w-2 h-2 rounded-full bg-dark-primary" aria-hidden="true"></span>
+            <span class="font-label text-label-sm" data-design-text-token="label-sm">Giorno con eventi</span>
+          </div>
+          <div class="flex items-center gap-gutter-xs">
+            <span class="w-3.5 h-3.5 rounded-full border border-dark-primary inline-block" aria-hidden="true"></span>
+            <span class="font-label text-label-sm" data-design-text-token="label-sm">Oggi (12 dic)</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Selected Day Events List -->
+      <section aria-labelledby="events-day-heading" class="flex flex-col gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm">
+          <h2 id="events-day-heading" class="font-headline text-headline-md text-dark-on-surface tabular-nums" data-design-text-token="headline-md">Eventi del 17/12/2026</h2>
+          <span id="events-count-badge" data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" class="inline-flex items-center justify-center min-w-[24px] h-6 px-gutter-sm rounded-full bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant font-mono text-label-sm tabular-nums">
+            <span data-design-text-token="label-sm">1</span>
+          </span>
+        </div>
+
+        <article id="event-card-17" data-component-id="card-action" data-component-type="card" data-component-variant="action" class="w-full rounded-lg bg-dark-surface-container-low border border-dark-outline-variant p-gutter-lg flex flex-wrap items-center justify-between gap-gutter-lg">
+          <div class="flex flex-col gap-gutter-sm">
+            <div class="flex flex-wrap items-center gap-gutter-sm">
+              <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-full bg-primary-20 text-dark-primary border border-primary-40 font-label text-label-sm" data-design-text-token="label-sm">
+                <span class="w-1.5 h-1.5 rounded-full bg-dark-primary" aria-hidden="true"></span>
+                Blu
+              </span>
+              <span class="inline-flex items-center gap-gutter-xs font-mono text-mono-md text-dark-on-surface-variant tabular-nums" data-design-text-token="mono-md">
+                <span class="material-symbols-outlined text-title-lg" aria-hidden="true">schedule</span>
+                21:00
+              </span>
+              <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-full bg-dark-surface-container border border-dark-outline-variant font-label text-label-sm text-dark-on-surface-variant tabular-nums" data-design-text-token="label-sm">
+                <span class="material-symbols-outlined text-label-sm" aria-hidden="true">description</span>
+                0 appunti
+              </span>
+            </div>
+
+            <div class="flex flex-col gap-gutter-xs">
+              <h3 class="font-headline text-title-lg text-dark-on-surface" data-design-text-token="title-lg">SdC</h3>
+              <p class="font-body text-body-md text-dark-on-surface-variant" data-design-text-token="body-md">Riunione serale di coordinamento del gruppo.</p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-gutter-sm shrink-0">
+            <!-- COMPONENT: button-with-icon -->
+            <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-md bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant font-label text-label-lg hover:bg-dark-surface-container-highest focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dark-primary transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-title-lg text-dark-primary" aria-hidden="true">edit</span>
+              <span data-design-text-token="label-lg">Modifica</span>
+            </button>
+
+            <button type="button" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-md bg-dark-error-container text-dark-on-error-container font-label text-label-lg hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dark-error transition-opacity duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">delete</span>
+              <span data-design-text-token="label-lg">Elimina</span>
+            </button>
+          </div>
+        </article>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      var days = document.querySelectorAll('.cal-day');
+      var heading = document.getElementById('events-day-heading');
+
+      function selectDay(targetBtn) {
+        days.forEach(function (btn) {
+          var circle = btn.querySelector('span');
+          if (!circle) return;
+          var isToday = btn.getAttribute('data-today') === 'true';
+          btn.setAttribute('aria-pressed', 'false');
+          circle.classList.remove('bg-dark-primary', 'text-dark-on-primary');
+          if (isToday) {
+            circle.classList.add('border', 'border-dark-primary', 'text-dark-primary');
+            circle.classList.remove('text-dark-on-surface');
+          } else {
+            circle.classList.add('text-dark-on-surface');
+          }
+        });
+
+        var activeCircle = targetBtn.querySelector('span');
+        if (activeCircle) {
+          targetBtn.setAttribute('aria-pressed', 'true');
+          activeCircle.classList.remove('text-dark-on-surface', 'text-dark-primary', 'border', 'border-dark-primary');
+          activeCircle.classList.add('bg-dark-primary', 'text-dark-on-primary');
+        }
+
+        var dayNum = targetBtn.getAttribute('data-day');
+        if (heading && dayNum) {
+          var padded = dayNum.length === 1 ? '0' + dayNum : dayNum;
+          heading.textContent = 'Eventi del ' + padded + '/12/2026';
+        }
+      }
+
+      days.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          selectDay(btn);
+        });
+      });
+
+      var jumpToday = document.getElementById('jump-today-btn');
+      if (jumpToday) {
+        jumpToday.addEventListener('click', function () {
+          var todayBtn = document.querySelector('.cal-day[data-today="true"]');
+          if (todayBtn) selectDay(todayBtn);
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>

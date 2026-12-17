@@ -1,0 +1,410 @@
+<!DOCTYPE html><html lang="it" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Profilo — Tessera Socio | Riprendiamoci</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary-10': '#002116',
+        'primary-20': '#003827',
+        'primary-30': '#00513B',
+        'primary-40': '#006C4F',
+        'primary-50': '#008864',
+        'primary-60': '#1DA47B',
+        'primary-80': '#64DBAF',
+        'light-primary': '#00694D',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#008562',
+        'light-on-primary-container': '#F5FFF8',
+        'light-secondary': '#3D6655',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#BFEDD6',
+        'light-on-secondary-container': '#436D5B',
+        'light-tertiary': '#9A3E38',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#BA564E',
+        'light-on-tertiary-container': '#FFFBFF',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F5FBF5',
+        'light-on-background': '#171D1A',
+        'light-surface': '#F5FBF5',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#EFF5F0',
+        'light-surface-container': '#E9EFEA',
+        'light-surface-container-high': '#E4EAE4',
+        'light-surface-container-highest': '#DEE4DF',
+        'light-on-surface': '#171D1A',
+        'light-surface-variant': '#D8E6DD',
+        'light-on-surface-variant': '#3D4A43',
+        'light-outline': '#6D7A73',
+        'light-outline-variant': '#BCCAC1',
+        'dark-primary': '#64DBAF',
+        'dark-on-primary': '#003827',
+        'dark-primary-container': '#1DA47B',
+        'dark-on-primary-container': '#00291C',
+        'dark-secondary': '#A4D0BB',
+        'dark-on-secondary': '#0B3728',
+        'dark-secondary-container': '#275140',
+        'dark-on-secondary-container': '#96C2AD',
+        'dark-tertiary': '#FFB4AC',
+        'dark-on-tertiary': '#601311',
+        'dark-tertiary-container': '#DD7168',
+        'dark-on-tertiary-container': '#4E0506',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#0F1512',
+        'dark-on-background': '#DEE4DF',
+        'dark-surface': '#0F1512',
+        'dark-surface-container-lowest': '#0A0F0D',
+        'dark-surface-container-low': '#171D1A',
+        'dark-surface-container': '#1B211E',
+        'dark-surface-container-high': '#252B28',
+        'dark-surface-container-highest': '#303633',
+        'dark-on-surface': '#DEE4DF',
+        'dark-surface-variant': '#3D4A43',
+        'dark-on-surface-variant': '#BCCAC1',
+        'dark-outline': '#87948C',
+        'dark-outline-variant': '#3D4A43',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Text"', 'sans-serif'],
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Red Hat Text"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.4px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0.5px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Mono:wght@400;500;600&amp;family=Red+Hat+Text:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-dark-background text-dark-on-background font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col bg-dark-background" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- App Shell: Top Navigation -->
+    <header class="sticky top-0 z-30 border-b border-dark-outline-variant bg-dark-surface-container-lowest">
+      <div class="max-w-5xl mx-auto px-gutter-md sm:px-gutter-lg h-16 flex items-center justify-between gap-gutter-md">
+        <!-- Brand Mark + Primary Nav -->
+        <div class="flex items-center gap-gutter-lg">
+          <a href="#home" class="flex items-center gap-gutter-sm group">
+            <span class="w-9 h-9 rounded-md bg-primary-20 border border-primary-40 flex items-center justify-center text-dark-primary">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3a9 9 0 1 0 9 9"></path>
+                <path d="M12 7v5l3 3"></path>
+                <circle cx="19" cy="5" r="2" fill="currentColor" stroke="none"></circle>
+              </svg>
+            </span>
+            <span class="font-headline text-title-lg text-dark-on-surface" data-design-text-token="title-lg">Riprendiamoci</span>
+          </a>
+
+          <nav aria-label="Navigazione principale" class="hidden md:flex items-center gap-gutter-xs">
+            <a href="#post" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-md text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">home</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Post</span>
+            </a>
+            <a href="#sondaggi" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-md text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">bar_chart</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Sondaggi</span>
+            </a>
+            <a href="#appunti" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-md text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">description</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Appunti</span>
+            </a>
+            <a href="#calendario" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-md text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">calendar_month</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Calendario</span>
+            </a>
+          </nav>
+        </div>
+
+        <!-- User Account & Theme Toggle -->
+        <div class="flex items-center gap-gutter-sm shrink-0">
+          <a href="#profilo" aria-current="page" class="inline-flex items-center gap-gutter-sm pl-gutter-xs pr-gutter-sm py-gutter-xs rounded-full bg-dark-surface-container border border-primary-40 min-w-0 transition-colors duration-state-change ease-state-change">
+            <div data-component-id="avatar-initials-sm" data-component-type="avatar" data-component-variant="initials" role="img" aria-label="Avatar compatto di Berez" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-primary-20 text-dark-primary border border-dark-primary font-headline text-label-lg shrink-0">
+              <span data-design-text-token="label-lg">B</span>
+            </div>
+            <span class="font-label text-label-lg text-dark-on-surface" data-design-text-token="label-lg">Berez</span>
+            <span class="hidden sm:inline-flex items-center px-gutter-sm py-0.5 rounded-full bg-primary-20 text-dark-primary font-label text-label-sm" data-design-text-token="label-sm">admin</span>
+            <span class="material-symbols-outlined text-title-lg text-dark-on-surface-variant" aria-hidden="true">expand_more</span>
+          </a>
+
+          <button type="button" aria-label="Cambia tema" class="inline-flex items-center justify-center w-9 h-9 rounded-md bg-dark-surface-container text-dark-on-surface-variant border border-dark-outline-variant hover:text-dark-on-surface hover:bg-dark-surface-container-high transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">light_mode</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 w-full max-w-4xl mx-auto px-gutter-md sm:px-gutter-lg py-gutter-xl flex flex-col gap-section">
+
+      <!-- Page Header + External Action -->
+      <section aria-labelledby="tessera-heading" class="flex flex-col gap-gutter-lg">
+        <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <h1 id="tessera-heading" class="font-headline text-headline-lg text-dark-on-surface text-balance" data-design-text-token="headline-lg">Profilo socio</h1>
+            <p class="font-body text-body-md text-dark-on-surface-variant" data-design-text-token="body-md">La tua tessera digitale per eventi e verifiche del gruppo.</p>
+          </div>
+
+          <!-- COMPONENT: button-with-icon (placed outside the card to keep the loyalty card clean) -->
+          <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-md bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant font-label text-label-lg hover:bg-dark-surface-container-highest focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dark-primary transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg text-dark-primary" aria-hidden="true">edit</span>
+            <span data-design-text-token="label-lg">Modifica profilo</span>
+          </button>
+        </div>
+
+        <!-- Hero Loyalty / Membership Card ("Tessera") -->
+        <article aria-label="Tessera socio di Andrea Beretta" class="relative overflow-hidden rounded-xl bg-gradient-to-br from-primary-20 via-dark-surface-container to-dark-surface-container-low border border-primary-40 shadow-2xl">
+          <!-- Top emerald metallic accent bar -->
+          <div class="h-1.5 w-full bg-gradient-to-r from-dark-primary via-primary-60 to-primary-40" aria-hidden="true"></div>
+
+          <!-- Card Header: Brand + Member ID + Role -->
+          <div class="px-gutter-lg sm:px-gutter-xl pt-gutter-lg pb-gutter-md border-b border-dark-outline-variant flex flex-wrap items-center justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-md">
+              <span class="w-10 h-10 rounded-md bg-primary-10 border border-primary-40 flex items-center justify-center text-dark-primary">
+                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 3a9 9 0 1 0 9 9"></path>
+                  <path d="M12 7v5l3 3"></path>
+                  <circle cx="19" cy="5" r="2" fill="currentColor" stroke="none"></circle>
+                </svg>
+              </span>
+              <div class="flex flex-col">
+                <span class="font-headline text-title-lg text-dark-on-surface" data-design-text-token="title-lg">Riprendiamoci</span>
+                <span class="font-label text-label-sm uppercase tracking-wider text-dark-primary" data-design-text-token="label-sm">Tessera Socio</span>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-gutter-sm">
+              <span class="font-mono text-mono-md text-dark-on-surface-variant tabular-nums px-gutter-sm py-gutter-xs rounded-sm bg-dark-surface-container-lowest border border-dark-outline-variant" data-design-text-token="mono-md">N. 0042</span>
+              <!-- COMPONENT: badge-status -->
+              <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-primary-20 text-dark-primary border border-primary-40 font-label text-label-sm uppercase tracking-wider">
+                <span class="w-1.5 h-1.5 rounded-full bg-dark-primary" aria-hidden="true"></span>
+                <span data-design-text-token="label-sm">Admin</span>
+              </span>
+            </div>
+          </div>
+
+          <!-- Card Body: Identity + Integrated QR Pass -->
+          <div class="px-gutter-lg sm:px-gutter-xl py-gutter-lg grid grid-cols-1 md:grid-cols-3 gap-gutter-xl items-center">
+            <!-- Member Identity (2 columns) -->
+            <div class="md:col-span-2 flex flex-col gap-gutter-lg">
+              <div class="flex flex-wrap items-center gap-gutter-lg">
+                <!-- COMPONENT: avatar-initials -->
+                <div data-component-id="avatar-initials" data-component-type="avatar" data-component-variant="initials" role="img" aria-label="Avatar di Andrea Beretta" class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary-10 text-dark-primary border-2 border-dark-primary font-headline text-headline-md shrink-0">
+                  <span data-design-text-token="headline-md">B</span>
+                </div>
+
+                <div class="grid grid-cols-2 gap-x-gutter-xl gap-y-gutter-sm">
+                  <div class="flex flex-col">
+                    <span class="font-label text-label-sm uppercase tracking-wider text-dark-on-surface-variant" data-design-text-token="label-sm">Nome</span>
+                    <span class="font-headline text-headline-md text-dark-on-surface" data-design-text-token="headline-md">Andrea</span>
+                  </div>
+                  <div class="flex flex-col">
+                    <span class="font-label text-label-sm uppercase tracking-wider text-dark-on-surface-variant" data-design-text-token="label-sm">Cognome</span>
+                    <span class="font-headline text-headline-md text-dark-on-surface" data-design-text-token="headline-md">Beretta</span>
+                  </div>
+                  <div class="col-span-2">
+                    <span class="font-mono text-mono-md text-dark-primary" data-design-text-token="mono-md">@berez</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="pt-gutter-sm border-t border-dark-outline-variant">
+                <p class="font-body text-body-lg text-dark-on-surface text-pretty" data-design-text-token="body-lg">Potevo fare di meglio</p>
+              </div>
+            </div>
+
+            <!-- Integrated QR Pass (1 column) -->
+            <div class="flex flex-col items-center md:items-end justify-center gap-gutter-sm md:border-l md:border-dark-outline-variant md:pl-gutter-lg">
+              <div class="p-gutter-sm rounded-lg bg-light-surface-container-lowest border border-dark-outline-variant shadow-md">
+                <!-- Crisp inline vector QR code -->
+                <svg class="w-28 h-28 text-dark-surface-container-lowest" viewBox="0 0 25 25" fill="currentColor" role="img" aria-label="Codice QR tessera socio">
+                  <!-- Top-left finder -->
+                  <rect x="1" y="1" width="7" height="7" rx="1"></rect>
+                  <rect x="2" y="2" width="5" height="5" fill="#FFFFFF"></rect>
+                  <rect x="3" y="3" width="3" height="3"></rect>
+                  <!-- Top-right finder -->
+                  <rect x="17" y="1" width="7" height="7" rx="1"></rect>
+                  <rect x="18" y="2" width="5" height="5" fill="#FFFFFF"></rect>
+                  <rect x="19" y="3" width="3" height="3"></rect>
+                  <!-- Bottom-left finder -->
+                  <rect x="1" y="17" width="7" height="7" rx="1"></rect>
+                  <rect x="2" y="18" width="5" height="5" fill="#FFFFFF"></rect>
+                  <rect x="3" y="19" width="3" height="3"></rect>
+                  <!-- Data modules -->
+                  <rect x="9" y="1" width="2" height="2"></rect>
+                  <rect x="12" y="1" width="1" height="2"></rect>
+                  <rect x="14" y="2" width="2" height="2"></rect>
+                  <rect x="9" y="4" width="1" height="2"></rect>
+                  <rect x="11" y="4" width="2" height="1"></rect>
+                  <rect x="14" y="5" width="2" height="2"></rect>
+                  <rect x="9" y="7" width="3" height="1"></rect>
+                  <rect x="13" y="7" width="2" height="2"></rect>
+                  <rect x="1" y="9" width="2" height="2"></rect>
+                  <rect x="4" y="9" width="3" height="1"></rect>
+                  <rect x="8" y="9" width="2" height="3"></rect>
+                  <rect x="11" y="10" width="2" height="2"></rect>
+                  <rect x="14" y="10" width="3" height="1"></rect>
+                  <rect x="18" y="9" width="2" height="2"></rect>
+                  <rect x="21" y="9" width="3" height="2"></rect>
+                  <rect x="2" y="12" width="2" height="2"></rect>
+                  <rect x="5" y="11" width="2" height="3"></rect>
+                  <rect x="9" y="13" width="1" height="2"></rect>
+                  <rect x="12" y="13" width="3" height="2"></rect>
+                  <rect x="16" y="12" width="2" height="3"></rect>
+                  <rect x="19" y="12" width="2" height="1"></rect>
+                  <rect x="22" y="12" width="2" height="2"></rect>
+                  <rect x="1" y="15" width="3" height="1"></rect>
+                  <rect x="5" y="15" width="2" height="1"></rect>
+                  <rect x="9" y="16" width="2" height="2"></rect>
+                  <rect x="12" y="16" width="1" height="3"></rect>
+                  <rect x="14" y="16" width="3" height="2"></rect>
+                  <rect x="18" y="15" width="2" height="2"></rect>
+                  <rect x="21" y="15" width="3" height="2"></rect>
+                  <rect x="9" y="19" width="2" height="2"></rect>
+                  <rect x="12" y="20" width="2" height="3"></rect>
+                  <rect x="15" y="19" width="3" height="2"></rect>
+                  <rect x="19" y="18" width="2" height="2"></rect>
+                  <rect x="22" y="18" width="2" height="3"></rect>
+                  <rect x="9" y="22" width="2" height="2"></rect>
+                  <rect x="15" y="22" width="2" height="2"></rect>
+                  <rect x="18" y="21" width="3" height="2"></rect>
+                  <rect x="22" y="22" width="2" height="2"></rect>
+                </svg>
+              </div>
+              <span class="font-label text-label-sm text-dark-on-surface-variant" data-design-text-token="label-sm">Scansiona per verificare</span>
+            </div>
+          </div>
+
+          <!-- Card Footer: Membership Metadata -->
+          <div class="px-gutter-lg sm:px-gutter-xl py-gutter-md bg-dark-surface-container-lowest/60 border-t border-dark-outline-variant flex flex-wrap items-center justify-between gap-gutter-md">
+            <div class="flex flex-wrap items-center gap-gutter-lg">
+              <div class="flex items-center gap-gutter-xs text-dark-on-surface-variant">
+                <span class="material-symbols-outlined text-title-lg" aria-hidden="true">calendar_today</span>
+                <span class="font-body text-body-md" data-design-text-token="body-md">Membro dal <strong class="font-label text-label-lg text-dark-on-surface">6 dicembre 2026</strong></span>
+              </div>
+              <div class="flex items-center gap-gutter-xs text-dark-on-surface-variant">
+                <span class="material-symbols-outlined text-title-lg" aria-hidden="true">article</span>
+                <span class="font-body text-body-md tabular-nums" data-design-text-token="body-md">Post <strong class="font-label text-label-lg text-dark-on-surface">1</strong></span>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-gutter-xs text-dark-primary">
+              <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">verified</span>
+              <span class="font-label text-label-sm uppercase tracking-wider" data-design-text-token="label-sm">Tessera valida · 2026</span>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <!-- User Posts Section -->
+      <section aria-labelledby="posts-heading" class="flex flex-col gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm">
+          <h2 id="posts-heading" class="font-headline text-headline-md text-dark-on-surface" data-design-text-token="headline-md">Post</h2>
+          <!-- COMPONENT: badge-numeric -->
+          <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" class="inline-flex items-center justify-center min-w-[24px] h-6 px-gutter-sm rounded-full bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant font-mono text-label-sm tabular-nums">
+            <span data-design-text-token="label-sm">1</span>
+          </span>
+        </div>
+
+        <!-- COMPONENT: card-elevated -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="w-full rounded-lg bg-dark-surface-container-low border border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+          <!-- SLOT: header -->
+          <header class="flex items-center justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-md">
+              <div data-component-id="avatar-initials-sm" data-component-type="avatar" data-component-variant="initials" role="img" aria-label="Avatar compatto di Berez" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-primary-20 text-dark-primary border border-dark-primary font-headline text-label-lg shrink-0">
+                <span data-design-text-token="label-lg">B</span>
+              </div>
+              <div class="flex flex-col">
+                <h3 class="font-title text-title-lg text-dark-on-surface" data-design-text-token="title-lg">Berez</h3>
+                <p class="font-label text-label-sm text-dark-on-surface-variant tabular-nums" data-design-text-token="label-sm">@berez · 17 ore fa</p>
+              </div>
+            </div>
+
+            <!-- COMPONENT: button-icon -->
+            <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Opzioni post" class="inline-flex items-center justify-center w-9 h-9 rounded-md bg-dark-surface-container text-dark-on-surface-variant border border-dark-outline-variant hover:text-dark-on-surface hover:bg-dark-surface-container-high transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">more_horiz</span>
+            </button>
+          </header>
+
+          <!-- SLOT: body -->
+          <div>
+            <p class="font-body text-body-lg text-dark-on-surface text-pretty" data-design-text-token="body-lg">Testo i post. Forse arriva pure una notifica. Tanta roba</p>
+          </div>
+        </article>
+      </section>
+
+    </main>
+  </div>
+
+
+</body></html>

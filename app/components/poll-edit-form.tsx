@@ -5,6 +5,7 @@ import { updatePoll } from "../actions/polls.ts";
 import { getEventColor, type EventColor } from "../../lib/calendar/colors.ts";
 import type { FeedPoll } from "../../lib/polls/types.ts";
 import { datetimeLocalToIso, isoToDatetimeLocal } from "../../lib/polls/datetime.ts";
+import { AutoResizeTextarea } from "./auto-resize-textarea.tsx";
 import { CalendarColorPicker } from "./calendar-color-picker.tsx";
 
 type Props = {
@@ -65,11 +66,11 @@ export function PollEditForm({ poll, onSaved, onCancel }: Props) {
   return (
     <form className="space-y-4" onSubmit={submit}>
       <div>
-        <label className="text-sm font-medium text-ink" htmlFor="poll-edit-question">
+        <label className="font-label text-label-lg text-on-surface" htmlFor="poll-edit-question">
           {isEvent ? "Nome evento" : "Domanda"}
         </label>
-        <textarea
-          className="field min-h-16 resize-y"
+        <AutoResizeTextarea
+          className="field min-h-16"
           id="poll-edit-question"
           maxLength={QUESTION_MAX_LENGTH}
           value={question}
@@ -78,17 +79,17 @@ export function PollEditForm({ poll, onSaved, onCancel }: Props) {
           aria-invalid={Boolean(fieldErrors.question)}
           aria-describedby={fieldErrors.question ? "poll-edit-question-error" : "poll-edit-question-help"}
         />
-        <p className="mt-1 text-right text-xs text-ink-muted" id="poll-edit-question-help">
+        <p className="mt-1 text-right font-body text-label-sm text-on-surface-variant" id="poll-edit-question-help">
           {Array.from(question).length}/{QUESTION_MAX_LENGTH}
         </p>
         {fieldErrors.question && (
-          <p className="text-sm text-red-700 dark:text-red-400" id="poll-edit-question-error">{fieldErrors.question}</p>
+          <p className="font-body text-body-md text-on-error" id="poll-edit-question-error">{fieldErrors.question}</p>
         )}
       </div>
       <div>
-        <label className="text-sm font-medium text-ink" htmlFor="poll-edit-description">Descrizione (facoltativa)</label>
-        <textarea
-          className="field min-h-16 resize-y"
+        <label className="font-label text-label-lg text-on-surface" htmlFor="poll-edit-description">Descrizione (facoltativa)</label>
+        <AutoResizeTextarea
+          className="field min-h-16"
           id="poll-edit-description"
           maxLength={DESCRIPTION_MAX_LENGTH}
           value={description}
@@ -98,7 +99,7 @@ export function PollEditForm({ poll, onSaved, onCancel }: Props) {
           aria-describedby={fieldErrors.description ? "poll-edit-description-error" : undefined}
         />
         {fieldErrors.description && (
-          <p className="text-sm text-red-700 dark:text-red-400" id="poll-edit-description-error">{fieldErrors.description}</p>
+          <p className="font-body text-body-md text-on-error" id="poll-edit-description-error">{fieldErrors.description}</p>
         )}
       </div>
       {isEvent && !isResolvedEvent && (
@@ -111,7 +112,7 @@ export function PollEditForm({ poll, onSaved, onCancel }: Props) {
         </div>
       )}
       <div>
-        <label className="text-sm font-medium text-ink" htmlFor="poll-edit-closes-at">
+        <label className="font-label text-label-lg text-on-surface" htmlFor="poll-edit-closes-at">
           {isEvent ? "Scadenza (obbligatoria)" : "Scadenza (facoltativa)"}
         </label>
         <input
@@ -128,17 +129,17 @@ export function PollEditForm({ poll, onSaved, onCancel }: Props) {
           aria-invalid={Boolean(fieldErrors.closesAt)}
           aria-describedby={fieldErrors.closesAt ? "poll-edit-closes-error" : "poll-edit-closes-help"}
         />
-        <p className="mt-1 text-xs text-ink-muted" id="poll-edit-closes-help">
+        <p className="mt-1 font-body text-label-sm text-on-surface-variant" id="poll-edit-closes-help">
           {isResolvedEvent
             ? "Sondaggio evento gia risolto in calendario: la scadenza non e piu modificabile."
             : "Data e ora nel tuo fuso locale. Salvando senza modifiche la scadenza resta com'era."}
         </p>
         {fieldErrors.closesAt && (
-          <p className="text-sm text-red-700 dark:text-red-400" id="poll-edit-closes-error">{fieldErrors.closesAt}</p>
+          <p className="font-body text-body-md text-on-error" id="poll-edit-closes-error">{fieldErrors.closesAt}</p>
         )}
         {!isEvent && (
           <button
-            className="link mt-2 text-sm"
+            className="link mt-2 font-body text-body-md"
             type="button"
             onClick={() => {
               setClosesAtValue("");
@@ -151,7 +152,7 @@ export function PollEditForm({ poll, onSaved, onCancel }: Props) {
         )}
       </div>
       {errorMessage && (
-        <p role="alert" aria-live="polite" className="text-sm font-medium text-red-700 dark:text-red-400">
+        <p role="alert" aria-live="polite" className="font-body text-body-md font-medium text-on-error">
           {errorMessage}
         </p>
       )}
@@ -159,7 +160,7 @@ export function PollEditForm({ poll, onSaved, onCancel }: Props) {
         <button className="button" type="submit" disabled={busy}>
           {busy ? "Attendi..." : "Salva modifiche"}
         </button>
-        <button className="button-secondary" type="button" onClick={onCancel} disabled={busy}>
+        <button className="button-tonal" type="button" onClick={onCancel} disabled={busy}>
           Annulla
         </button>
       </div>

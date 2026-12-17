@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation.js";
 import { useState, type FormEvent } from "react";
 import {
   Calendar,
-  FileText,
   GitMerge,
   Plus,
   Search,
@@ -20,6 +19,7 @@ import type {
   NoteListItem,
 } from "../../../lib/notes/types.ts";
 import { Avatar } from "../avatar.tsx";
+import { PageHeader } from "../page-header.tsx";
 
 type Props = {
   items: NoteListItem[];
@@ -91,28 +91,22 @@ export function NotesList({
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <span
-            aria-hidden="true"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-accent"
-          >
-            <FileText className="h-4 w-4" />
-          </span>
-          <h1 className="text-2xl font-bold tracking-tight text-ink">Appunti</h1>
-        </div>
-
-        <Link href="/notes/new" className="button w-full sm:w-auto">
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          <span>Nuovo appunto</span>
-        </Link>
-      </div>
+      <PageHeader
+        title="Appunti"
+        subtitle="Verbali, bozze e documenti condivisi dal gruppo."
+        action={(
+          <Link href="/notes/new" className="button w-full sm:w-auto">
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            <span>Nuovo appunto</span>
+          </Link>
+        )}
+      />
 
       <form className="card space-y-3" onSubmit={handleSearchSubmit}>
         <div className="flex flex-col gap-2 sm:flex-row">
           <div className="relative flex-1">
             <Search
-              className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-ink-muted"
+              className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-on-surface-variant"
               aria-hidden="true"
             />
             <input
@@ -124,14 +118,14 @@ export function NotesList({
               className="field mt-0 pl-10"
             />
           </div>
-          <button type="submit" className="button-accent w-full sm:w-auto">
+          <button type="submit" className="button w-full sm:w-auto">
             Cerca
           </button>
           {hasFilters && (
             <button
               type="button"
               onClick={handleReset}
-              className="button-secondary w-full sm:w-auto"
+              className="button-tonal w-full sm:w-auto"
             >
               <X className="h-4 w-4" aria-hidden="true" />
               <span>Azzera</span>
@@ -148,7 +142,7 @@ export function NotesList({
               setEventId(next);
               router.push(buildUrl({ eventId: next }));
             }}
-            className="field mt-0 text-sm"
+            className="field mt-0"
           >
             <option value="">Tutti gli eventi</option>
             {filterOptions.events.map((ev) => (
@@ -166,7 +160,7 @@ export function NotesList({
               setAuthorId(next);
               router.push(buildUrl({ authorId: next }));
             }}
-            className="field mt-0 text-sm"
+            className="field mt-0"
           >
             <option value="">Tutti gli autori</option>
             {filterOptions.authors.map((au) => (
@@ -184,7 +178,7 @@ export function NotesList({
               setTag(next);
               router.push(buildUrl({ tag: next }));
             }}
-            className="field mt-0 text-sm"
+            className="field mt-0"
           >
             <option value="">Tutti i tag</option>
             {filterOptions.tags.map((t) => (
@@ -197,19 +191,19 @@ export function NotesList({
       </form>
 
       {initialError ? (
-        <section className="card border-red-200 dark:border-red-900/60">
-          <p role="alert" className="text-sm font-medium text-red-700 dark:text-red-400">
+        <section className="card border-error-container">
+          <p role="alert" className="font-body text-body-md font-medium text-on-error">
             {initialError}
           </p>
         </section>
       ) : items.length === 0 ? (
         <section className="card space-y-2 py-8 text-center">
-          <p className="text-sm font-medium text-ink">
+          <p className="font-label text-label-lg text-on-surface">
             {hasFilters
               ? "Nessun appunto corrisponde ai filtri selezionati."
               : "Non ci sono ancora appunti pubblicati."}
           </p>
-          <p className="text-xs text-ink-muted">
+          <p className="font-body text-label-sm text-on-surface-variant">
             {hasFilters
               ? "Prova a modificare i criteri di ricerca."
               : "Inizia condividendo il primo verbale o riepilogo."}
@@ -226,16 +220,16 @@ export function NotesList({
                 <li key={note.id} className="card space-y-3">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0 flex-1 space-y-1.5">
-                      <h2 className="break-words text-lg font-bold text-ink">
+                      <h2 className="break-words font-headline text-headline-md text-on-surface">
                         <Link href={`/notes/${note.id}`} className="hover:underline">
                           {note.title}
                         </Link>
                       </h2>
 
-                      <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
+                      <div className="flex flex-wrap items-center gap-2 font-body text-label-sm text-on-surface-variant">
                         <Link
                           href={`/u/${note.author.username}`}
-                          className="inline-flex items-center gap-1.5 font-medium text-ink hover:underline"
+                          className="inline-flex items-center gap-1.5 font-medium text-on-surface hover:underline"
                         >
                           <Avatar
                             src={note.author.avatarUrl}
@@ -265,7 +259,7 @@ export function NotesList({
                   </div>
 
                   {note.excerpt && (
-                    <p className="line-clamp-3 break-words text-sm leading-relaxed text-ink-muted">
+                    <p className="line-clamp-3 break-words font-body text-body-md leading-relaxed text-on-surface-variant">
                       {note.excerpt}
                     </p>
                   )}
@@ -274,7 +268,7 @@ export function NotesList({
                     {note.event && eventStyle && (
                       <Link
                         href={`/calendar/${note.event.id}`}
-                        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold transition-opacity hover:opacity-85 ${eventStyle.badge}`}
+                        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-label text-label-sm transition-opacity hover:opacity-85 ${eventStyle.badge}`}
                       >
                         <Calendar className="h-3 w-3" aria-hidden="true" />
                         <span className="max-w-52 truncate">
@@ -287,7 +281,7 @@ export function NotesList({
                       <Link
                         key={t}
                         href={buildUrl({ tag: t, cursor: null })}
-                        className="badge hover:bg-accent/10 hover:text-accent"
+                        className="badge-chip hover:text-primary"
                       >
                         <Tag className="h-3 w-3" aria-hidden="true" />
                         <span>#{t}</span>
@@ -303,7 +297,7 @@ export function NotesList({
             <div className="flex justify-center pt-2">
               <Link
                 href={buildUrl({ cursor: nextCursor })}
-                className="button-secondary w-full sm:w-auto"
+                className="button-tonal w-full sm:w-auto"
               >
                 Carica appunti più vecchi
               </Link>
