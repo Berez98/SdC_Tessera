@@ -26,7 +26,7 @@ Ogni richiesta di modifica di un profilo da parte dell'admin MUST verificare sul
 - **THEN** viene reindirizzato senza ricevere dati del profilo
 
 ### Requirement: Validazione della modifica amministrativa
-Il sistema MUST validare display name (1-100 caratteri dopo trim), bio (al massimo 300 caratteri), tema (sei valori ammessi), ruolo (`admin` o `user`), username (lowercase alfanumerico o underscore, 3-24 caratteri, unicità con messaggio leggibile) e avatar (percorso che inizia con la cartella dell'utente target), nome e cognome (fino a 60 caratteri) e contenuto QR (fino a 200 caratteri, su una riga). Un username invariato MUST essere accettato anche se fuori dall'intervallo 3-24.
+Il sistema MUST validare display name (1-100 caratteri dopo trim), bio (al massimo 300 caratteri), tema (sei valori ammessi), ruolo (`admin` o `user`), username (lowercase alfanumerico o underscore, 3-24 caratteri, unicità), avatar nella cartella dell'utente target, nome e cognome (fino a 60 caratteri) e contenuto QR (fino a 200 caratteri, anche su più righe `\n`, normalizzando `\r\n`/`\r` e rifiutando altri caratteri di controllo). Un username invariato fuori da 3-24 MUST restare accettato.
 
 #### Scenario: Dati non validi
 - **WHEN** un admin invia display name vuoto, bio oltre 300 caratteri, tema o ruolo non ammessi, oppure un avatar che non inizia con la cartella dell'utente target
@@ -36,8 +36,12 @@ Il sistema MUST validare display name (1-100 caratteri dopo trim), bio (al massi
 - **WHEN** un admin salva lasciando vuoti uno o più tra nome, cognome e contenuto QR
 - **THEN** il salvataggio viene accettato e i campi vuoti restano nulli
 
+#### Scenario: Contenuto QR multilinea valido
+- **WHEN** un admin invia un contenuto QR con più righe (fino a 200 caratteri dopo normalizzazione di `\r\n`/`\r` in `\n` e trim)
+- **THEN** la validazione accetta il contenuto preservando i ritorni a capo `\n` interni
+
 #### Scenario: Nome, cognome o contenuto QR non validi
-- **WHEN** un admin invia un nome o un cognome oltre 60 caratteri, oppure un contenuto QR oltre 200 caratteri o con caratteri di controllo
+- **WHEN** un admin invia un nome o un cognome oltre 60 caratteri, oppure un contenuto QR oltre 200 caratteri o con caratteri di controllo diversi da `\n` (es. tabulazione `\t` o `DEL`)
 - **THEN** riceve un errore sul campo e nessuna scrittura avviene
 
 #### Scenario: Username non conforme
@@ -72,23 +76,23 @@ Quando un admin tenta di cambiare il proprio ruolo da `admin` a `user`, il siste
 - **THEN** la modifica viene accettata e l'admin che opera mantiene il proprio ruolo
 
 ### Requirement: Pagina di modifica amministrativa `/admin/users/[id]/edit`
-La pagina, riservata agli admin, SHALL mostrare un form completo per `display_name`, `username`, `first_name`, `last_name`, `bio`, `theme_color`, `role`, avatar e contenuto QR della tessera dell'utente selezionato, con selettore del tema e anteprima dell'avatar. Un id inesistente MUST produrre la pagina 404. L'invio riuscito MUST mostrare una conferma; un errore MUST essere mostrato sul campo senza perdere l'input.
+La pagina admin SHALL mostrare il form per `display_name`, `username`, `first_name`, `last_name`, `bio`, `theme_color`, `role`, avatar e contenuto QR, con selettore tema e anteprima avatar. `Bio` e `Contenuto QR` MUST espandersi verticalmente al testo supportando più righe (`Invio` consente di andare a capo nel QR). Un id inesistente MUST dare 404; invio riuscito conferma, errore sul campo senza perdere l'input.
 
 #### Scenario: Accesso a un utente esistente
 - **WHEN** un admin apre `/admin/users/<id>/edit` di un profilo esistente
-- **THEN** vede il form precompilato con i dati attuali dell'utente, compresi nome, cognome e contenuto QR
+- **THEN** vede il form precompilato con i dati attuali dell'utente, compresi nome, cognome e contenuto QR, con Bio e Contenuto QR adattati verticalmente al testo presente
 
 #### Scenario: Utente inesistente
 - **WHEN** un admin apre `/admin/users/<id>/edit` con un id che non corrisponde a nessun profilo
 - **THEN** riceve la pagina 404
 
 #### Scenario: Impostazione del contenuto QR
-- **WHEN** un admin compila il campo del contenuto QR e salva
-- **THEN** vede la conferma e la tessera dell'utente mostra un QR code con quel contenuto
+- **WHEN** un admin compila il campo del contenuto QR con un testo lungo o su più righe usando `Invio` (fino a 200 caratteri) e salva
+- **THEN** il campo si espande verticalmente per mostrarlo per intero senza tagli orizzontali, vede la conferma e la tessera dell'utente mostra un QR code che codifica esattamente il testo multilinea inserito
 
 #### Scenario: Rimozione del contenuto QR
 - **WHEN** un admin svuota il campo del contenuto QR e salva
-- **THEN** vede la conferma e la tessera dell'utente non mostra più alcun QR code
+- **THEN** il campo torna all'altezza minima, vede la conferma e la tessera dell'utente non mostra più alcun QR code
 
 #### Scenario: Modifica di nome e cognome
 - **WHEN** un admin compila o svuota Nome e Cognome e salva

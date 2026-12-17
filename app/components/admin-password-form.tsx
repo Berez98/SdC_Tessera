@@ -50,15 +50,15 @@ export function AdminPasswordForm({ userId }: Props) {
   return (
     <section aria-labelledby="admin-password-heading" className="card space-y-4">
       <div className="space-y-1">
-        <h2 id="admin-password-heading" className="text-lg font-semibold text-ink">Password</h2>
-        <p className="text-sm text-ink-muted">
+        <h2 id="admin-password-heading" className="font-headline text-headline-md text-on-surface">Password</h2>
+        <p className="font-body text-body-md text-on-surface-variant">
           Imposta una nuova password per l&apos;utente e comunicala con un canale
           sicuro: non viene inviata alcuna email.
         </p>
       </div>
       <form className="space-y-4" onSubmit={submit}>
         <div>
-          <label className="text-sm font-medium text-ink" htmlFor="admin-password-new">Nuova password</label>
+          <label className="font-label text-label-lg text-on-surface" htmlFor="admin-password-new">Nuova password</label>
           <input
             className="field"
             id="admin-password-new"
@@ -75,13 +75,13 @@ export function AdminPasswordForm({ userId }: Props) {
             aria-describedby={errorFor("newPassword") ? "error-admin-password-new" : undefined}
           />
           {errorFor("newPassword") && (
-            <p className="mt-1 text-sm text-red-700 dark:text-red-400" role="alert" id="error-admin-password-new">
+            <p className="mt-1 font-body text-body-md text-on-error" role="alert" id="error-admin-password-new">
               {errorFor("newPassword")}
             </p>
           )}
         </div>
         <div>
-          <label className="text-sm font-medium text-ink" htmlFor="admin-password-confirm">Conferma nuova password</label>
+          <label className="font-label text-label-lg text-on-surface" htmlFor="admin-password-confirm">Conferma nuova password</label>
           <input
             className="field"
             id="admin-password-confirm"
@@ -97,7 +97,7 @@ export function AdminPasswordForm({ userId }: Props) {
             aria-describedby={errorFor("confirmPassword") ? "error-admin-password-confirm" : undefined}
           />
           {errorFor("confirmPassword") && (
-            <p className="mt-1 text-sm text-red-700 dark:text-red-400" role="alert" id="error-admin-password-confirm">
+            <p className="mt-1 font-body text-body-md text-on-error" role="alert" id="error-admin-password-confirm">
               {errorFor("confirmPassword")}
             </p>
           )}
@@ -107,8 +107,8 @@ export function AdminPasswordForm({ userId }: Props) {
             aria-live="polite"
             role={messageIsError ? "alert" : "status"}
             className={messageIsError
-              ? "text-sm font-medium text-red-700 dark:text-red-400"
-              : "text-sm font-medium text-emerald-700 dark:text-emerald-400"}
+              ? "font-body text-body-md font-medium text-on-error"
+              : "text-sm font-medium text-on-success-container"}
           >
             {message}
           </p>

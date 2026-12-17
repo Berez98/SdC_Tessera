@@ -232,20 +232,20 @@ export function NotificationSettings({
       className="card space-y-4"
     >
       <div className="space-y-1">
-        <h2 id="notification-settings-heading" className="text-lg font-semibold text-ink">
+        <h2 id="notification-settings-heading" className="font-headline text-headline-md text-on-surface">
           Notifiche
         </h2>
-        <p className="text-sm text-ink-muted">
+        <p className="font-body text-body-md text-on-surface-variant">
           Stato dispositivo:{" "}
-          <span className="font-semibold text-ink">
+          <span className="font-semibold text-on-surface">
             {deviceStatus ? DEVICE_PUSH_STATUS_LABELS[deviceStatus] : "Verifica del dispositivo..."}
           </span>
         </p>
-        <p className="text-xs text-ink-muted sm:text-sm">{deviceCountLabel}</p>
+        <p className="font-body text-label-sm text-on-surface-variant sm:text-sm">{deviceCountLabel}</p>
       </div>
 
       {explanation ? (
-        <p className="rounded-xl border border-border-subtle bg-surface-muted px-3.5 py-2.5 text-sm text-ink-muted">
+        <p className="rounded-md border border-outline-variant bg-surface-container px-3.5 py-2.5 font-body text-body-md text-on-surface-variant">
           {explanation}
         </p>
       ) : null}
@@ -273,47 +273,47 @@ export function NotificationSettings({
           type="button"
           onClick={handleSendTest}
           disabled={deviceStatus !== "active" || busy || prefsBusy}
-          className="button-secondary w-full sm:w-auto"
+          className="button-tonal w-full sm:w-auto"
         >
           <Send className="h-4 w-4" aria-hidden="true" />
           <span>Invia notifica di prova</span>
         </button>
       </div>
 
-      <fieldset className="space-y-2 border-t border-border-subtle pt-4">
-        <legend className="text-sm font-semibold text-ink">
+      <fieldset className="space-y-2 border-t border-outline-variant pt-4">
+        <legend className="font-body text-body-md font-semibold text-on-surface">
           Preferenze di avviso
         </legend>
-        <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-ink">
+        <label className="flex min-h-11 cursor-pointer items-center gap-3 font-body text-body-md text-on-surface">
           <input
             type="checkbox"
             checked={postsEnabled}
             disabled={prefsBusy || busy}
             onChange={(event) =>
               void handlePreferenceChange(event.target.checked, pollsEnabled, notesEnabled)}
-            className="h-5 w-5 rounded border-slate-300 accent-accent dark:border-zinc-700"
+            className="h-5 w-5 rounded border-outline accent-primary"
           />
           <span>Avvisami per nuovi post</span>
         </label>
-        <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-ink">
+        <label className="flex min-h-11 cursor-pointer items-center gap-3 font-body text-body-md text-on-surface">
           <input
             type="checkbox"
             checked={pollsEnabled}
             disabled={prefsBusy || busy}
             onChange={(event) =>
               void handlePreferenceChange(postsEnabled, event.target.checked, notesEnabled)}
-            className="h-5 w-5 rounded border-slate-300 accent-accent dark:border-zinc-700"
+            className="h-5 w-5 rounded border-outline accent-primary"
           />
           <span>Avvisami per nuovi sondaggi</span>
         </label>
-        <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-ink">
+        <label className="flex min-h-11 cursor-pointer items-center gap-3 font-body text-body-md text-on-surface">
           <input
             type="checkbox"
             checked={notesEnabled}
             disabled={prefsBusy || busy}
             onChange={(event) =>
               void handlePreferenceChange(postsEnabled, pollsEnabled, event.target.checked)}
-            className="h-5 w-5 rounded border-slate-300 accent-accent dark:border-zinc-700"
+            className="h-5 w-5 rounded border-outline accent-primary"
           />
           <span>Avvisami per nuovi appunti</span>
         </label>
@@ -324,8 +324,8 @@ export function NotificationSettings({
           <p
             role={messageIsError ? "alert" : "status"}
             className={messageIsError
-              ? "font-medium text-red-700 dark:text-red-400"
-              : "font-medium text-emerald-700 dark:text-emerald-400"}
+              ? "font-medium text-on-error"
+              : "font-medium text-on-success-container"}
           >
             {message}
           </p>

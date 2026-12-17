@@ -15,13 +15,13 @@ export default async function AdminCleanupPage() {
   return (
     <>
       <div className="space-y-2">
-        <Link className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-muted hover:text-ink" href="/">
+        <Link className="inline-flex min-h-11 items-center gap-1.5 font-body text-body-md font-medium text-on-surface-variant transition-colors hover:text-on-surface" href="/">
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           <span>Torna alla community</span>
         </Link>
-        <h1 className="text-2xl font-bold tracking-tight text-ink">Pulizia post</h1>
+        <h1 className="page-title">Pulizia post</h1>
       </div>
-      <p className="text-sm leading-relaxed text-ink-muted">
+      <p className="font-body text-body-md leading-relaxed text-on-surface-variant">
         L&apos;anteprima non modifica i dati. La conferma vale solo per i post e i file
         mostrati e scade dopo dieci minuti.
       </p>

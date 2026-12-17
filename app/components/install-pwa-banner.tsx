@@ -102,62 +102,60 @@ export function InstallPwaBanner() {
   return (
     <aside
       aria-label="Installa l'app"
-      className="flex flex-col gap-3 rounded-2xl border border-blue-200/80 bg-blue-50/70 p-4 text-sm text-ink shadow-xs dark:border-blue-900/60 dark:bg-blue-950/30"
+      className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-primary-soft-border bg-primary-soft p-gutter-md"
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex min-w-0 flex-1 items-start gap-3">
-          <img
-            src="/icons/icon-192.png"
-            alt=""
-            aria-hidden="true"
-            width={40}
-            height={40}
-            className="h-10 w-10 shrink-0 rounded-xl border border-border-subtle bg-white object-contain shadow-xs"
-          />
-          <div className="min-w-0 flex-1 space-y-1">
-            <p className="font-semibold text-ink">Installa Riprendiamoci</p>
-            {ios ? (
-              <ol className="list-decimal space-y-1 pl-4 text-ink-muted">
-                <li>
-                  Tocca l&apos;icona Condividi{" "}
-                  <Share className="inline h-4 w-4 align-text-bottom text-accent" aria-hidden="true" /> in basso.
-                </li>
-                <li>Scegli &ldquo;Aggiungi alla schermata Home&rdquo; per attivare le notifiche.</li>
-              </ol>
-            ) : installPrompt ? (
-              <p className="text-ink-muted">
-                Installa l&apos;app sulla schermata Home per aprirla a schermo intero e ricevere avvisi.
-              </p>
-            ) : (
-              <p className="text-ink-muted">
-                Dal menu del browser scegli Installa app o Aggiungi a schermata Home.
-              </p>
-            )}
-          </div>
+      <div className="flex min-w-0 flex-1 items-center gap-3">
+        <img
+          src="/icons/icon-192.png"
+          alt=""
+          aria-hidden="true"
+          width={40}
+          height={40}
+          className="h-10 w-10 shrink-0 rounded-md border border-outline-variant bg-white object-contain"
+        />
+        <div className="min-w-0 flex-1 space-y-0.5">
+          <p className="font-title text-title-lg text-on-surface">Installa Riprendiamoci</p>
+          {ios ? (
+            <ol className="list-decimal space-y-0.5 pl-4 font-body text-label-sm text-on-surface-variant">
+              <li>
+                Tocca l&apos;icona Condividi{" "}
+                <Share className="inline h-3.5 w-3.5 align-text-bottom text-primary" aria-hidden="true" /> in basso.
+              </li>
+              <li>Scegli &ldquo;Aggiungi alla schermata Home&rdquo; per attivare le notifiche.</li>
+            </ol>
+          ) : installPrompt ? (
+            <p className="font-body text-label-sm text-on-surface-variant">
+              Apri a schermo intero e ricevi gli avvisi del gruppo.
+            </p>
+          ) : (
+            <p className="font-body text-label-sm text-on-surface-variant">
+              Dal menu del browser scegli Installa app o Aggiungi a schermata Home.
+            </p>
+          )}
         </div>
-        <button
-          type="button"
-          onClick={dismiss}
-          aria-label="Chiudi banner di installazione"
-          className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl border border-border-subtle bg-surface px-2.5 text-xs font-medium text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink"
-        >
-          <X className="h-4 w-4 sm:mr-1" aria-hidden="true" />
-          <span className="hidden sm:inline">Chiudi</span>
-        </button>
       </div>
-      {!ios && installPrompt ? (
-        <div>
+      <div className="flex shrink-0 items-center gap-2">
+        {!ios && installPrompt ? (
           <button
             type="button"
             onClick={install}
             disabled={installing}
-            className="button-accent w-full sm:w-auto"
+            className="button"
           >
             <Download className="h-4 w-4" aria-hidden="true" />
             <span>{installing ? "Installazione..." : "Installa app"}</span>
           </button>
-        </div>
-      ) : null}
+        ) : null}
+        <button
+          type="button"
+          onClick={dismiss}
+          aria-label="Chiudi banner di installazione"
+          title="Chiudi banner di installazione"
+          className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-on-surface-variant transition-colors hover:bg-surface-container hover:text-on-surface md:min-h-9 md:min-w-9"
+        >
+          <X className="h-4 w-4" aria-hidden="true" />
+        </button>
+      </div>
     </aside>
   );
 }

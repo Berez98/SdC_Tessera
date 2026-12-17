@@ -96,7 +96,7 @@ try {
   await page.getByRole("button", { name: "Aggiungi opzione" }).click();
   await page.getByLabel("Opzione 3", { exact: true }).fill("A casa");
   await page.getByRole("button", { name: "Rimuovi opzione 3" }).click();
-  await page.getByRole("button", { name: "Pubblica sondaggio" }).click();
+  await page.getByRole("button", { name: "Crea sondaggio" }).click();
   await page.getByText("Sondaggio pubblicato.").waitFor();
 
   const card = page.locator("article").filter({ hasText: "Dove facciamo la cena di Natale?" });
@@ -146,15 +146,15 @@ try {
   await page.unroute("**/polls");
   await expect(card.getByRole("button", { name: "Trattoria" })).toBeEnabled();
   await expect(card.getByRole("button", { name: "Pizzeria" })).toBeEnabled();
-  await card.getByText("1 voto (100%)").waitFor();
+  await card.getByText("100%").waitFor();
   await card.getByText("Vedi votanti (1)").click();
   await card.getByRole("link", { name: "Polls UI voter" }).waitFor();
 
   await card.getByRole("button", { name: "Pizzeria" }).click();
-  await card.getByText("1 voto (100%)").waitFor();
+  await card.getByText("100%").waitFor();
   await card.getByRole("button", { name: "Pizzeria" }).click();
   await card.getByText("Voto ritirato.").waitFor();
-  await card.getByText("0 voti (0%)").first().waitFor();
+  await card.getByText("0%").first().waitFor();
 
   // An expired poll refuses votes and switches to the closed state
   const authorToken = await tokenFor(author);
@@ -242,7 +242,7 @@ try {
   await multiCard.getByText("Voto registrato.").waitFor();
   await page.unroute("**/polls");
   await expect(multiCard.getByRole("button", { name: "Carte" })).toBeEnabled();
-  await multiCard.getByText("1 voto (50%)").first().waitFor();
+  await multiCard.getByText("50%").first().waitFor();
 
   await noOverflow(page);
 

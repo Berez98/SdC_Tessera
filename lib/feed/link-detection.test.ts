@@ -50,3 +50,26 @@ test("parseClientHttpUrl and isLikelyPublicHostname handle edge inputs safely", 
   assert.equal(isLikelyPublicHostname("myserver.local"), false);
   assert.equal(isLikelyPublicHostname("example.org"), true);
 });
+
+test("extractFirstHttpUrl accepts same-origin links even on local hosts", () => {
+  const origin = "http://localhost:3000";
+  assert.equal(
+    extractFirstHttpUrl("Riepilogo: http://localhost:3000/notes/00000000-0000-4000-8000-0000000000a1", origin),
+    "http://localhost:3000/notes/00000000-0000-4000-8000-0000000000a1",
+  );
+  assert.equal(
+    extractFirstHttpUrl("Evento: http://127.0.0.1:3000/calendar/00000000-0000-4000-8000-0000000000b2.", origin),
+    null,
+    "stesso host ma origine diversa: non e un link interno",
+  );
+  assert.equal(
+    extractFirstHttpUrl("Esterno http://example.com/a e interno http://localhost:3000/x", origin),
+    "http://example.com/a",
+    "il primo collegamento valido resta quello pubblico",
+  );
+  assert.equal(
+    extractFirstHttpUrl("http://192.168.1.10/admin", "http://192.168.1.10:80"),
+    "http://192.168.1.10/admin",
+    "la stessa origine e accettata anche su host privato",
+  );
+});

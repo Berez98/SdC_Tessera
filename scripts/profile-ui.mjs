@@ -245,7 +245,7 @@ try {
   stage = "card of the other member";
   await page.goto(new URL(`/u/${other.username}`, base).href);
   await page.waitForLoadState("networkidle");
-  await expect(page.getByText("Tessera", { exact: true })).toBeVisible();
+  await expect(page.getByText("Tessera Socio", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Renata Bianchi Neri", level: 1 })).toBeVisible();
   await expect(page.getByText("Nome", { exact: true })).toBeVisible();
   await expect(page.getByText("Cognome", { exact: true })).toBeVisible();

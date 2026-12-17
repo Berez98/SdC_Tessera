@@ -66,7 +66,7 @@ export function NoteDetailActions({ noteId, title, content, canManage }: Props) 
         <button
           type="button"
           onClick={handleExportMarkdown}
-          className="button-secondary min-h-10 px-3 text-xs sm:text-sm"
+          className="button-tonal min-h-11 px-3 md:min-h-9"
         >
           <Download className="h-4 w-4" aria-hidden="true" />
           <span>Esporta .md</span>
@@ -76,7 +76,7 @@ export function NoteDetailActions({ noteId, title, content, canManage }: Props) 
           <>
             <Link
               href={`/notes/${noteId}/edit`}
-              className="button-secondary min-h-10 px-3 text-xs sm:text-sm"
+              className="button-tonal min-h-11 px-3 md:min-h-9"
             >
               <Pencil className="h-4 w-4" aria-hidden="true" />
               <span>Modifica</span>
@@ -86,7 +86,7 @@ export function NoteDetailActions({ noteId, title, content, canManage }: Props) 
               type="button"
               onClick={() => setConfirmOpen(true)}
               disabled={busy}
-              className="button-danger min-h-10 px-3 text-xs sm:text-sm"
+              className="button-danger min-h-11 px-3 md:min-h-9"
             >
               <Trash2 className="h-4 w-4" aria-hidden="true" />
               <span>Elimina</span>
@@ -96,7 +96,7 @@ export function NoteDetailActions({ noteId, title, content, canManage }: Props) 
       </div>
 
       {errorMessage && (
-        <p role="alert" className="text-sm font-medium text-red-700 dark:text-red-400">
+        <p role="alert" className="font-body text-body-md font-medium text-on-error">
           {errorMessage}
         </p>
       )}

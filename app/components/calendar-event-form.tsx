@@ -77,7 +77,7 @@ export function CalendarEventForm({
   return (
     <form className="space-y-4" onSubmit={submit}>
       <div>
-        <label className="text-sm font-medium text-ink" htmlFor="calendar-event-title">
+        <label className="font-label text-label-lg text-on-surface" htmlFor="calendar-event-title">
           Nome evento
         </label>
         <input
@@ -94,7 +94,7 @@ export function CalendarEventForm({
           placeholder="Es. Riunione di quartiere"
         />
         {fieldErrors.title && (
-          <p className="mt-1 text-sm text-red-700 dark:text-red-400" id="calendar-title-error">
+          <p className="mt-1 font-body text-body-md text-on-error" id="calendar-title-error">
             {fieldErrors.title}
           </p>
         )}
@@ -102,7 +102,7 @@ export function CalendarEventForm({
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
-          <label className="text-sm font-medium text-ink" htmlFor="calendar-event-date">
+          <label className="font-label text-label-lg text-on-surface" htmlFor="calendar-event-date">
             Data
           </label>
           <input
@@ -117,14 +117,14 @@ export function CalendarEventForm({
             aria-describedby={fieldErrors.eventDate ? "calendar-date-error" : undefined}
           />
           {fieldErrors.eventDate && (
-            <p className="mt-1 text-sm text-red-700 dark:text-red-400" id="calendar-date-error">
+            <p className="mt-1 font-body text-body-md text-on-error" id="calendar-date-error">
               {fieldErrors.eventDate}
             </p>
           )}
         </div>
 
         <div>
-          <label className="text-sm font-medium text-ink" htmlFor="calendar-event-time">
+          <label className="font-label text-label-lg text-on-surface" htmlFor="calendar-event-time">
             Orario (facoltativo)
           </label>
           <input
@@ -138,7 +138,7 @@ export function CalendarEventForm({
             aria-describedby={fieldErrors.eventTime ? "calendar-time-error" : undefined}
           />
           {fieldErrors.eventTime && (
-            <p className="mt-1 text-sm text-red-700 dark:text-red-400" id="calendar-time-error">
+            <p className="mt-1 font-body text-body-md text-on-error" id="calendar-time-error">
               {fieldErrors.eventTime}
             </p>
           )}
@@ -146,7 +146,7 @@ export function CalendarEventForm({
       </div>
 
       <div>
-        <label className="text-sm font-medium text-ink" htmlFor="calendar-event-location">
+        <label className="font-label text-label-lg text-on-surface" htmlFor="calendar-event-location">
           Luogo (facoltativo)
         </label>
         <input
@@ -162,14 +162,14 @@ export function CalendarEventForm({
           placeholder="Es. Sala civica, Piazza centrale..."
         />
         {fieldErrors.location && (
-          <p className="mt-1 text-sm text-red-700 dark:text-red-400" id="calendar-location-error">
+          <p className="mt-1 font-body text-body-md text-on-error" id="calendar-location-error">
             {fieldErrors.location}
           </p>
         )}
       </div>
 
       <div>
-        <label className="text-sm font-medium text-ink" htmlFor="calendar-event-description">
+        <label className="font-label text-label-lg text-on-surface" htmlFor="calendar-event-description">
           Descrizione (facoltativa)
         </label>
         <AutoResizeTextarea
@@ -184,7 +184,7 @@ export function CalendarEventForm({
           placeholder="Luogo, programma o note utili..."
         />
         {fieldErrors.description && (
-          <p className="mt-1 text-sm text-red-700 dark:text-red-400" id="calendar-description-error">
+          <p className="mt-1 font-body text-body-md text-on-error" id="calendar-description-error">
             {fieldErrors.description}
           </p>
         )}
@@ -197,14 +197,14 @@ export function CalendarEventForm({
           disabled={busy}
         />
         {fieldErrors.color && (
-          <p className="mt-1 text-sm text-red-700 dark:text-red-400" role="alert">
+          <p className="mt-1 font-body text-body-md text-on-error" role="alert">
             {fieldErrors.color}
           </p>
         )}
       </div>
 
       {errorMessage && (
-        <p role="alert" aria-live="polite" className="text-sm font-medium text-red-700 dark:text-red-400">
+        <p role="alert" aria-live="polite" className="font-body text-body-md font-medium text-on-error">
           {errorMessage}
         </p>
       )}
@@ -214,7 +214,7 @@ export function CalendarEventForm({
           <Save className="h-4 w-4" aria-hidden="true" />
           <span>{busy ? "Salvataggio..." : mode === "edit" ? "Salva modifiche" : "Crea evento"}</span>
         </button>
-        <button className="button-secondary" type="button" onClick={onCancel} disabled={busy}>
+        <button className="button-tonal" type="button" onClick={onCancel} disabled={busy}>
           Annulla
         </button>
       </div>

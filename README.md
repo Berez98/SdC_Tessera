@@ -125,6 +125,14 @@ se il sito non risponde o non puo essere raggiunto in sicurezza. I metadati
 sono testo; le immagini remote non vengono scaricate dal server. Verificare
 parser, limiti e destinazioni con `npm run test:opengraph`.
 
+I collegamenti all'app stessa (stessa origine della pagina) sono trattati come
+link interni: se puntano a un appunto (`/notes/<id>`) o a un evento
+(`/calendar/<id>`) esistente e leggibile, il composer e la card del post
+mostrano il titolo e il contesto dell'oggetto collegato (autore, evento o data)
+e il collegamento naviga dentro l'app, senza richieste OpenGraph verso il
+server; gli altri percorsi della stessa origine e gli oggetti non piu
+disponibili ricevono la card essenziale con l'indirizzo del link.
+
 ### Profili, avatar e temi
 
 Applicare la migration dei profili soltanto a un progetto Supabase di
@@ -528,23 +536,45 @@ callback e non alterano l'esito della creazione. Gli endpoint che rispondono
   montata e utilizzabile e cambia solo l'area contenuti, che mostra subito uno
   scheletro di caricamento annunciato agli assistenti (`app/(app)/loading.tsx`,
   con varianti a card per `/polls` e a griglia per `/calendar`) finche il server
-  non invia la pagina.
+  non invia la pagina. L'aspetto segue il design system in `app/globals.css`
+  (token semantici per Light e Dark mode, tipografia Red Hat Text / Instrument
+  Sans / Red Hat Mono, classi condivise `button`, `card`, `badge`, `field`,
+  `alert`): header sticky con riquadro del logo, navigazione con icone e stato
+  attivo, chip utente con menu; su mobile barra inferiore a cinque voci e
+  controlli di almeno 44x44 CSS pixel con safe area.
 - `/login`: email/password, errori accessibili e pulsante disabilitato durante
   l'accesso. Non esistono registrazione pubblica o link di signup.
 - `/`: nell'header l'avatar (o le iniziali) e il nome sono cliccabili verso il
   proprio `/u/<username>`, con collegamento rapido a **Impostazioni profilo**;
   badge ruolo, logout e i link admin **Gestione utenti**, **Gestione sondaggi**
-  e **Pulizia post** restano invariati. Feed misto di post e sondaggi con
-  switch del composer e barra filtri `Tutti | Post | Sondaggi`, card e azioni
+  e **Pulizia post** restano invariati. La pagina mostra solo i post: composer
+  nuovo post collassato dietro il pulsante `Nuovo post` nell'intestazione pagina
+  e trigger compatto «Scrivi un aggiornamento o incolla un link...» (la bozza
+  resta montata quando il pannello e collassato); card e azioni
   disponibili ai membri autenticati. Un profilo non configurato o un errore
   database produce un messaggio distinto con possibilita di uscire.
+- `/polls`: solo sondaggi, con composer collassato dietro il pulsante `Nuovo
+  sondaggio` nell'intestazione pagina e trigger compatto. Il composer si apre
+  con lo switch segmentato **Sondaggio classico / Sondaggio evento** e pubblica
+  con **Crea sondaggio**. Le card mostrano la riga di stato `Aperto · Scade …`
+  o `Chiuso`, il badge `Classico` o `Evento` con il colore scelto, il numero di
+  votanti in testata e, per la scelta multipla, i voti espressi con i pulsanti
+  **Salva voto / Ritira voto**. Risultati, percentuali e dettaglio «Vedi
+  votanti» restano sempre visibili.
+- `/calendar`: griglia mensile con pallino nel colore dell'evento sotto il
+  numero del giorno, oggi con contorno e giorno selezionato pieno, legenda e
+  pulsante **Oggi** per tornare al mese corrente. L'elenco `Eventi del …`
+  mostra il conteggio della giornata, orario, luogo, chip degli appunti e le
+  azioni di modifica per autore e amministratori.
 - `/u/[username]`: profilo pubblico presentato come tessera del gruppo:
-  striscia con il logo usato in header e login e il nome "Riprendiamoci",
-  fascia, bordo avatar, badge e pulsanti
-  nel colore del tema dell'utente, avatar (o iniziali), Nome e Cognome quando
+  introduzione «Profilo socio» con l'azione contestuale fuori dalla tessera,
+  intestazione con il logo usato in header e login, il nome "Riprendiamoci" e
+  l'etichetta «Tessera Socio», striscia d'accento, bordo avatar e badge Admin
+  nel colore del tema del socio, avatar (o iniziali), Nome e Cognome quando
   entrambi sono valorizzati (altrimenti il nome visualizzato), `@username`,
-  eventuale badge `Admin`, bio, QR code se l'admin ne ha impostato il
-  contenuto, data di iscrizione e numero di post. I post
+  bio, QR code se l'admin ne ha impostato il contenuto (con la didascalia
+  «Scansiona per verificare»), data di iscrizione, numero di post e
+  l'etichetta «Tessera valida · anno corrente». I post
   sono paginati come nel feed e senza composer. Il pulsante e contestuale:
   **Modifica profilo** per il proprietario, **Modifica utente** per un admin
   che guarda un profilo altrui, nessuno per gli altri. Username inesistente
@@ -617,6 +647,7 @@ npm run test:db-tools
 npm run test:config
 npm run test:proxy
 npm run test:pwa
+npm run test:design-tokens
 npm run test:actions
 npm run test:feed
 npm run test:profile

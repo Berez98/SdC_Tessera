@@ -200,21 +200,21 @@ export function MarkdownEditor({
       {pendingDraft && (
         <div
           role="status"
-          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-sm text-amber-950 dark:border-amber-800/70 dark:bg-amber-950/40 dark:text-amber-200"
+          className="flex flex-wrap items-center justify-between gap-2 alert-warning"
         >
           <span>Hai una bozza locale non salvata. Vuoi ripristinarla?</span>
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={handleRestoreDraft}
-              className="button-accent min-h-9 px-3 py-1.5 text-xs"
+              className="button min-h-9 px-3 py-1.5 text-xs"
             >
               Ripristina bozza
             </button>
             <button
               type="button"
               onClick={handleDiscardDraft}
-              className="button-secondary min-h-9 px-3 py-1.5 text-xs"
+              className="button-tonal min-h-9 px-3 py-1.5 text-xs"
             >
               Scarta
             </button>
@@ -222,8 +222,8 @@ export function MarkdownEditor({
         </div>
       )}
 
-      <div className="rounded-2xl border border-border-subtle bg-surface">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle bg-surface-muted/40 p-2">
+      <div className="rounded-md border border-outline-variant bg-surface-container-lowest">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-outline-variant bg-surface-container-high p-2">
           <div className="flex flex-wrap items-center gap-1" role="toolbar" aria-label="Formattazione Markdown">
             {TOOLBAR_ITEMS.map(({ action, label, icon: Icon }) => (
               <button
@@ -233,7 +233,7 @@ export function MarkdownEditor({
                 onClick={() => handleToolbar(action)}
                 title={label}
                 aria-label={label}
-                className="inline-flex min-h-10 items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-surface-muted disabled:opacity-50"
+                className="inline-flex min-h-11 items-center gap-1 rounded-sm px-2.5 py-1.5 font-body text-label-sm font-medium text-on-surface transition-colors hover:bg-surface-container disabled:opacity-50"
               >
                 <Icon className="h-4 w-4" aria-hidden="true" />
                 <span className="hidden sm:inline">{label}</span>
@@ -254,21 +254,21 @@ export function MarkdownEditor({
               type="button"
               disabled={disabled}
               onClick={() => fileInputRef.current?.click()}
-              className="button-secondary min-h-10 px-3 py-1.5 text-xs"
+              className="button-tonal min-h-10 px-3 py-1.5 text-xs"
             >
               <Upload className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Importa .md/.txt</span>
             </button>
 
-            <div className="inline-flex rounded-xl border border-border-subtle bg-surface p-0.5 lg:hidden">
+            <div className="inline-flex rounded-xl border border-outline-variant bg-surface p-0.5 lg:hidden">
               <button
                 type="button"
                 onClick={() => setMobileMode("write")}
                 aria-pressed={mobileMode === "write"}
-                className={`inline-flex min-h-9 items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
+                className={`inline-flex min-h-9 items-center gap-1 rounded-sm px-2.5 py-1 font-body text-label-sm font-semibold transition-colors ${
                   mobileMode === "write"
-                    ? "bg-accent text-accent-fg"
-                    : "text-ink-muted hover:text-ink"
+                    ? "bg-primary text-on-primary"
+                    : "text-on-surface-variant hover:text-on-surface"
                 }`}
               >
                 <PenLine className="h-3.5 w-3.5" aria-hidden="true" />
@@ -278,10 +278,10 @@ export function MarkdownEditor({
                 type="button"
                 onClick={() => setMobileMode("preview")}
                 aria-pressed={mobileMode === "preview"}
-                className={`inline-flex min-h-9 items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
+                className={`inline-flex min-h-9 items-center gap-1 rounded-sm px-2.5 py-1 font-body text-label-sm font-semibold transition-colors ${
                   mobileMode === "preview"
-                    ? "bg-accent text-accent-fg"
-                    : "text-ink-muted hover:text-ink"
+                    ? "bg-primary text-on-primary"
+                    : "text-on-surface-variant hover:text-on-surface"
                 }`}
               >
                 <Eye className="h-3.5 w-3.5" aria-hidden="true" />
@@ -289,15 +289,15 @@ export function MarkdownEditor({
               </button>
             </div>
 
-            <div className="hidden rounded-xl border border-border-subtle bg-surface p-0.5 lg:inline-flex">
+            <div className="hidden rounded-xl border border-outline-variant bg-surface p-0.5 lg:inline-flex">
               <button
                 type="button"
                 onClick={() => setDesktopMode("write")}
                 aria-pressed={desktopMode === "write"}
-                className={`inline-flex min-h-9 items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
+                className={`inline-flex min-h-9 items-center gap-1 rounded-sm px-2.5 py-1 font-body text-label-sm font-semibold transition-colors ${
                   desktopMode === "write"
-                    ? "bg-accent text-accent-fg"
-                    : "text-ink-muted hover:text-ink"
+                    ? "bg-primary text-on-primary"
+                    : "text-on-surface-variant hover:text-on-surface"
                 }`}
               >
                 <PenLine className="h-3.5 w-3.5" aria-hidden="true" />
@@ -307,10 +307,10 @@ export function MarkdownEditor({
                 type="button"
                 onClick={() => setDesktopMode("split")}
                 aria-pressed={desktopMode === "split"}
-                className={`inline-flex min-h-9 items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
+                className={`inline-flex min-h-9 items-center gap-1 rounded-sm px-2.5 py-1 font-body text-label-sm font-semibold transition-colors ${
                   desktopMode === "split"
-                    ? "bg-accent text-accent-fg"
-                    : "text-ink-muted hover:text-ink"
+                    ? "bg-primary text-on-primary"
+                    : "text-on-surface-variant hover:text-on-surface"
                 }`}
               >
                 <Columns2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -320,10 +320,10 @@ export function MarkdownEditor({
                 type="button"
                 onClick={() => setDesktopMode("preview")}
                 aria-pressed={desktopMode === "preview"}
-                className={`inline-flex min-h-9 items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
+                className={`inline-flex min-h-9 items-center gap-1 rounded-sm px-2.5 py-1 font-body text-label-sm font-semibold transition-colors ${
                   desktopMode === "preview"
-                    ? "bg-accent text-accent-fg"
-                    : "text-ink-muted hover:text-ink"
+                    ? "bg-primary text-on-primary"
+                    : "text-on-surface-variant hover:text-on-surface"
                 }`}
               >
                 <Eye className="h-3.5 w-3.5" aria-hidden="true" />
@@ -334,7 +334,7 @@ export function MarkdownEditor({
         </div>
 
         <div
-          className={`grid grid-cols-1 divide-y divide-border-subtle lg:divide-y-0 ${
+          className={`grid grid-cols-1 divide-y divide-outline-variant lg:divide-y-0 ${
             desktopMode === "split" ? "lg:grid-cols-2 lg:divide-x" : ""
           }`}
         >
@@ -350,25 +350,25 @@ export function MarkdownEditor({
               aria-invalid={ariaInvalid}
               aria-describedby={ariaDescribedBy}
               rows={14}
-              className="block min-h-[18rem] w-full resize-y bg-transparent p-3.5 font-mono text-sm leading-relaxed text-ink placeholder:text-ink-muted/70 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+              className="block min-h-[18rem] w-full resize-y bg-transparent p-3.5 font-mono text-base leading-relaxed text-on-surface md:text-mono-md placeholder:text-on-surface-variant focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
             />
           </div>
 
           <div
-            className={`${previewVisibility} min-h-[18rem] max-h-[34rem] overflow-y-auto bg-surface-muted/20 p-4`}
+            className={`${previewVisibility} min-h-[18rem] max-h-[34rem] overflow-y-auto bg-surface-container p-4`}
             aria-label="Anteprima Markdown"
           >
             {value.trim() ? (
               <MarkdownViewer content={value} />
             ) : (
-              <p className="text-sm italic text-ink-muted">
+              <p className="font-body text-body-md italic text-on-surface-variant">
                 L&apos;anteprima degli appunti apparirà qui.
               </p>
             )}
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle px-3.5 py-2 text-xs text-ink-muted">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-outline-variant px-3.5 py-2 font-body text-label-sm text-on-surface-variant">
           <span>Markdown GFM supportato · HTML grezzo disabilitato</span>
           <span>
             {Array.from(value).length.toLocaleString("it-IT")} /{" "}
@@ -378,12 +378,12 @@ export function MarkdownEditor({
       </div>
 
       {importError && (
-        <p role="alert" className="text-sm font-medium text-red-700 dark:text-red-400">
+        <p role="alert" className="font-body text-body-md font-medium text-on-error">
           {importError}
         </p>
       )}
       {importStatus && !importError && (
-        <p role="status" className="text-xs font-medium text-emerald-700 dark:text-emerald-400">
+        <p role="status" className="font-body text-label-sm font-medium text-on-success-container">
           {importStatus}
         </p>
       )}

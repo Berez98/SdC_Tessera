@@ -22,8 +22,8 @@ export default async function NotesPage({ searchParams }: NotesPageProps) {
     return (
       <main className="mx-auto max-w-lg space-y-4 px-4 py-12">
         <div className="card space-y-4">
-          <h1 className="text-2xl font-bold text-ink">Riprendiamoci</h1>
-          <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+          <h1 className="page-title">Riprendiamoci</h1>
+          <p role="alert" className="font-body text-body-md text-on-error">
             {result.message}
           </p>
           <LogoutButton />

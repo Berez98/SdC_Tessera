@@ -114,14 +114,14 @@ export function AdminNotesMergeForm({ sourceNotes, events }: Props) {
 
   return (
     <form className="space-y-5" onSubmit={handleSubmit}>
-      <div className="rounded-xl border border-border-subtle bg-surface-muted/50 p-3.5 text-sm">
-        <p className="font-semibold text-ink">
+      <div className="rounded-md border border-outline-variant bg-surface-container p-3.5 font-body text-body-md">
+        <p className="font-semibold text-on-surface">
           Stai unendo {sourceNotes.length} appunti:
         </p>
-        <ul className="mt-1.5 list-disc space-y-1 pl-5 text-xs text-ink-muted">
+        <ul className="mt-1.5 list-disc space-y-1 pl-5 font-body text-label-sm text-on-surface-variant">
           {sourceNotes.map((note) => (
             <li key={note.id}>
-              <span className="font-medium text-ink">{note.title}</span> —{" "}
+              <span className="font-medium text-on-surface">{note.title}</span> —{" "}
               {note.author.display_name} (@{note.author.username})
             </li>
           ))}
@@ -129,7 +129,7 @@ export function AdminNotesMergeForm({ sourceNotes, events }: Props) {
       </div>
 
       <div>
-        <label className="text-sm font-medium text-ink" htmlFor="merge-note-title">
+        <label className="font-label text-label-lg text-on-surface" htmlFor="merge-note-title">
           Titolo del documento unificato
         </label>
         <input
@@ -144,7 +144,7 @@ export function AdminNotesMergeForm({ sourceNotes, events }: Props) {
           aria-invalid={Boolean(fieldErrors.title)}
         />
         {fieldErrors.title && (
-          <p className="mt-1 text-sm text-red-700 dark:text-red-400">
+          <p className="mt-1 font-body text-body-md text-on-error">
             {fieldErrors.title}
           </p>
         )}
@@ -152,7 +152,7 @@ export function AdminNotesMergeForm({ sourceNotes, events }: Props) {
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
-          <label className="text-sm font-medium text-ink" htmlFor="merge-note-event">
+          <label className="font-label text-label-lg text-on-surface" htmlFor="merge-note-event">
             Evento collegato (facoltativo)
           </label>
           <select
@@ -172,7 +172,7 @@ export function AdminNotesMergeForm({ sourceNotes, events }: Props) {
         </div>
 
         <div>
-          <label className="text-sm font-medium text-ink" htmlFor="merge-note-tags">
+          <label className="font-label text-label-lg text-on-surface" htmlFor="merge-note-tags">
             Tag (max 5 separati da virgola)
           </label>
           <input
@@ -185,7 +185,7 @@ export function AdminNotesMergeForm({ sourceNotes, events }: Props) {
             aria-invalid={Boolean(fieldErrors.tags)}
           />
           {fieldErrors.tags && (
-            <p className="mt-1 text-sm text-red-700 dark:text-red-400">
+            <p className="mt-1 font-body text-body-md text-on-error">
               {fieldErrors.tags}
             </p>
           )}
@@ -193,7 +193,7 @@ export function AdminNotesMergeForm({ sourceNotes, events }: Props) {
       </div>
 
       <div className="space-y-1.5">
-        <label className="text-sm font-medium text-ink" htmlFor="merge-note-content">
+        <label className="font-label text-label-lg text-on-surface" htmlFor="merge-note-content">
           Contenuto unificato (modificabile prima del salvataggio)
         </label>
         <MarkdownEditor
@@ -207,25 +207,25 @@ export function AdminNotesMergeForm({ sourceNotes, events }: Props) {
           ariaInvalid={Boolean(fieldErrors.content)}
         />
         {fieldErrors.content && (
-          <p className="text-sm text-red-700 dark:text-red-400">
+          <p className="font-body text-body-md text-on-error">
             {fieldErrors.content}
           </p>
         )}
       </div>
 
-      <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-amber-300/80 bg-amber-50/70 px-3.5 py-2.5 text-sm font-medium text-amber-950 dark:border-amber-800/70 dark:bg-amber-950/30 dark:text-amber-200">
+      <label className="flex min-h-11 cursor-pointer items-center gap-3 alert-warning">
         <input
           type="checkbox"
           checked={deleteSources}
           onChange={(e) => setDeleteSources(e.target.checked)}
           disabled={busy}
-          className="h-5 w-5 rounded border-slate-300 accent-accent dark:border-zinc-700"
+          className="h-5 w-5 rounded border-outline accent-primary"
         />
         <span>Elimina gli appunti originali dopo il merge</span>
       </label>
 
       {errorMessage && (
-        <p role="alert" aria-live="polite" className="text-sm font-medium text-red-700 dark:text-red-400">
+        <p role="alert" aria-live="polite" className="font-body text-body-md font-medium text-on-error">
           {errorMessage}
         </p>
       )}
@@ -235,7 +235,7 @@ export function AdminNotesMergeForm({ sourceNotes, events }: Props) {
           <GitMerge className="h-4 w-4" aria-hidden="true" />
           <span>{busy ? "Unione in corso..." : "Conferma e crea appunto unito"}</span>
         </button>
-        <Link href="/admin/notes" className="button-secondary w-full sm:w-auto">
+        <Link href="/admin/notes" className="button-tonal w-full sm:w-auto">
           Annulla
         </Link>
       </div>

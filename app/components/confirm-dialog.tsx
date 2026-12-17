@@ -80,23 +80,23 @@ export function ConfirmDialog({
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={descriptionId}
-        className="w-full max-w-sm rounded-2xl border border-border-subtle bg-surface p-5 shadow-xl"
+        className="w-full max-w-sm rounded-lg border border-outline-variant bg-surface-container-lowest p-5 shadow-xl"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-start gap-3">
           {variant === "danger" && (
             <span
               aria-hidden="true"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-100 text-red-700 dark:bg-red-950/70 dark:text-red-300"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-error-container text-on-error-container"
             >
               <AlertTriangle className="h-5 w-5" />
             </span>
           )}
           <div className="min-w-0 flex-1">
-            <h2 id={titleId} className="text-base font-semibold text-ink">
+            <h2 id={titleId} className="font-title text-title-lg text-on-surface">
               {title}
             </h2>
-            <p id={descriptionId} className="mt-1.5 text-sm leading-relaxed text-ink-muted">
+            <p id={descriptionId} className="mt-1.5 font-body text-body-md leading-relaxed text-on-surface-variant">
               {description}
             </p>
           </div>
@@ -105,7 +105,7 @@ export function ConfirmDialog({
           <button
             ref={cancelRef}
             type="button"
-            className="button-secondary w-full sm:w-auto"
+            className="button-tonal w-full sm:w-auto"
             onClick={onCancel}
             disabled={busy}
           >

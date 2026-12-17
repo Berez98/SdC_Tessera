@@ -49,14 +49,14 @@ export function ChangePasswordForm() {
   return (
     <section aria-labelledby="password-settings-heading" className="card space-y-4">
       <div className="space-y-1">
-        <h2 id="password-settings-heading" className="text-lg font-semibold text-ink">Password</h2>
-        <p className="text-sm text-ink-muted">
+        <h2 id="password-settings-heading" className="font-headline text-headline-md text-on-surface">Password</h2>
+        <p className="font-body text-body-md text-on-surface-variant">
           Scegli una password di 8-128 caratteri, diversa da quella attuale.
         </p>
       </div>
       <form className="space-y-4" onSubmit={submit}>
         <div>
-          <label className="text-sm font-medium text-ink" htmlFor="password-current">Password attuale</label>
+          <label className="font-label text-label-lg text-on-surface" htmlFor="password-current">Password attuale</label>
           <input
             className="field"
             id="password-current"
@@ -71,13 +71,13 @@ export function ChangePasswordForm() {
             aria-describedby={errorFor("currentPassword") ? "error-password-current" : undefined}
           />
           {errorFor("currentPassword") && (
-            <p className="mt-1 text-sm text-red-700 dark:text-red-400" role="alert" id="error-password-current">
+            <p className="mt-1 font-body text-body-md text-on-error" role="alert" id="error-password-current">
               {errorFor("currentPassword")}
             </p>
           )}
         </div>
         <div>
-          <label className="text-sm font-medium text-ink" htmlFor="password-new">Nuova password</label>
+          <label className="font-label text-label-lg text-on-surface" htmlFor="password-new">Nuova password</label>
           <input
             className="field"
             id="password-new"
@@ -94,13 +94,13 @@ export function ChangePasswordForm() {
             aria-describedby={errorFor("newPassword") ? "error-password-new" : undefined}
           />
           {errorFor("newPassword") && (
-            <p className="mt-1 text-sm text-red-700 dark:text-red-400" role="alert" id="error-password-new">
+            <p className="mt-1 font-body text-body-md text-on-error" role="alert" id="error-password-new">
               {errorFor("newPassword")}
             </p>
           )}
         </div>
         <div>
-          <label className="text-sm font-medium text-ink" htmlFor="password-confirm">Conferma nuova password</label>
+          <label className="font-label text-label-lg text-on-surface" htmlFor="password-confirm">Conferma nuova password</label>
           <input
             className="field"
             id="password-confirm"
@@ -116,7 +116,7 @@ export function ChangePasswordForm() {
             aria-describedby={errorFor("confirmPassword") ? "error-password-confirm" : undefined}
           />
           {errorFor("confirmPassword") && (
-            <p className="mt-1 text-sm text-red-700 dark:text-red-400" role="alert" id="error-password-confirm">
+            <p className="mt-1 font-body text-body-md text-on-error" role="alert" id="error-password-confirm">
               {errorFor("confirmPassword")}
             </p>
           )}
@@ -126,8 +126,8 @@ export function ChangePasswordForm() {
             aria-live="polite"
             role={messageIsError ? "alert" : "status"}
             className={messageIsError
-              ? "text-sm font-medium text-red-700 dark:text-red-400"
-              : "text-sm font-medium text-emerald-700 dark:text-emerald-400"}
+              ? "font-body text-body-md font-medium text-on-error"
+              : "text-sm font-medium text-on-success-container"}
           >
             {message}
           </p>

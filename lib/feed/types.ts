@@ -9,7 +9,7 @@ export type FeedFilter = "all" | "post" | "poll";
 
 export type FeedAuthor = Pick<
   Tables<"profiles">,
-  "username" | "display_name" | "avatar_path" | "theme_color"
+  "username" | "display_name" | "avatar_path" | "theme_color" | "role"
 > & {
   avatarUrl: string | null;
 };

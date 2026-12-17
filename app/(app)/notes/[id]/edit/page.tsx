@@ -20,8 +20,8 @@ export default async function EditNotePage({ params }: EditNotePageProps) {
     return (
       <main className="mx-auto max-w-lg space-y-4 px-4 py-12">
         <div className="card space-y-4">
-          <h1 className="text-2xl font-bold text-ink">Riprendiamoci</h1>
-          <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+          <h1 className="page-title">Riprendiamoci</h1>
+          <p role="alert" className="font-body text-body-md text-on-error">
             {result.message}
           </p>
           <LogoutButton />
@@ -37,8 +37,8 @@ export default async function EditNotePage({ params }: EditNotePageProps) {
       notFound();
     }
     return (
-      <section className="card border-red-200 dark:border-red-900/60">
-        <p role="alert" className="text-sm font-medium text-red-700 dark:text-red-400">
+      <section className="card border-error-container">
+        <p role="alert" className="font-body text-body-md font-medium text-on-error">
           {loaded.message}
         </p>
       </section>
@@ -60,7 +60,7 @@ export default async function EditNotePage({ params }: EditNotePageProps) {
       <div>
         <Link
           href={`/notes/${note.id}`}
-          className="inline-flex min-h-10 items-center gap-1.5 text-sm font-medium text-ink-muted transition-colors hover:text-ink"
+          className="inline-flex min-h-11 items-center gap-1.5 font-body text-body-md font-medium text-on-surface-variant transition-colors hover:text-on-surface"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           <span>Torna all&apos;appunto</span>
@@ -68,7 +68,7 @@ export default async function EditNotePage({ params }: EditNotePageProps) {
       </div>
 
       <section className="card space-y-4">
-        <h1 className="text-2xl font-bold tracking-tight text-ink">
+        <h1 className="page-title">
           Modifica appunto
         </h1>
         <NoteForm

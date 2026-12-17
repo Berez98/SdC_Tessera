@@ -112,8 +112,8 @@ export function CleanupPanel() {
   return (
     <section className="card space-y-5" aria-labelledby="cleanup-options">
       <div>
-        <h2 className="text-lg font-semibold text-ink" id="cleanup-options">Soglia di conservazione</h2>
-        <label className="mt-3 block text-sm font-medium text-ink" htmlFor="cleanup-days-choice">Post piu vecchi di</label>
+        <h2 className="font-headline text-headline-md text-on-surface" id="cleanup-options">Soglia di conservazione</h2>
+        <label className="mt-3 block font-label text-label-lg text-on-surface" htmlFor="cleanup-days-choice">Post piu vecchi di</label>
         <select
           className="field max-w-sm"
           id="cleanup-days-choice"
@@ -131,7 +131,7 @@ export function CleanupPanel() {
         </select>
         {threshold === "custom" && (
           <div className="mt-3 max-w-sm">
-            <label className="text-sm font-medium text-ink" htmlFor="cleanup-custom-days">Numero di giorni</label>
+            <label className="font-label text-label-lg text-on-surface" htmlFor="cleanup-custom-days">Numero di giorni</label>
             <input
               className="field"
               id="cleanup-custom-days"
@@ -146,7 +146,7 @@ export function CleanupPanel() {
               }}
               aria-describedby="cleanup-days-help"
             />
-            <p className="mt-1 text-xs text-ink-muted sm:text-sm" id="cleanup-days-help">
+            <p className="mt-1 font-body text-label-sm text-on-surface-variant sm:text-sm" id="cleanup-days-help">
               Inserisci un intero positivo.
             </p>
           </div>
@@ -158,7 +158,7 @@ export function CleanupPanel() {
       </button>
 
       {errorMessage && (
-        <p role="alert" aria-live="polite" className="break-words text-sm font-medium text-red-700 dark:text-red-400">
+        <p role="alert" aria-live="polite" className="break-words font-body text-body-md font-medium text-on-error">
           {errorMessage}
         </p>
       )}
@@ -167,38 +167,38 @@ export function CleanupPanel() {
           role={errorMessage ? "alert" : "status"}
           aria-live="polite"
           className={errorMessage
-            ? "text-sm font-medium text-red-700 dark:text-red-400"
-            : "text-sm font-medium text-emerald-700 dark:text-emerald-400"}
+            ? "font-body text-body-md font-medium text-on-error"
+            : "text-sm font-medium text-on-success-container"}
         >
           {feedback}
         </p>
       )}
       {preview && (
         <div
-          className="space-y-4 rounded-xl border border-border-subtle bg-surface-muted/60 p-4"
+          className="space-y-4 rounded-md border border-outline-variant bg-surface-container p-4"
           aria-labelledby="cleanup-preview-heading"
         >
-          <h3 className="font-semibold text-ink" id="cleanup-preview-heading">Anteprima non distruttiva</h3>
+          <h3 className="font-semibold text-on-surface" id="cleanup-preview-heading">Anteprima non distruttiva</h3>
           <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <dt className="text-xs font-medium text-ink-muted">Post da rimuovere</dt>
-              <dd className="text-xl font-bold text-ink">{preview.postCount}</dd>
+              <dt className="font-body text-label-sm font-medium text-on-surface-variant">Post da rimuovere</dt>
+              <dd className="font-headline text-headline-md text-on-surface">{preview.postCount}</dd>
             </div>
             <div>
-              <dt className="text-xs font-medium text-ink-muted">File immagine presenti</dt>
-              <dd className="text-xl font-bold text-ink">{preview.imageCount}</dd>
+              <dt className="font-body text-label-sm font-medium text-on-surface-variant">File immagine presenti</dt>
+              <dd className="font-headline text-headline-md text-on-surface">{preview.imageCount}</dd>
             </div>
             <div>
-              <dt className="text-xs font-medium text-ink-muted">Cutoff UTC</dt>
-              <dd className="text-sm text-ink"><time dateTime={preview.cutoff}>{formatDate(preview.cutoff)}</time></dd>
+              <dt className="font-body text-label-sm font-medium text-on-surface-variant">Cutoff UTC</dt>
+              <dd className="font-body text-body-md text-on-surface"><time dateTime={preview.cutoff}>{formatDate(preview.cutoff)}</time></dd>
             </div>
             <div>
-              <dt className="text-xs font-medium text-ink-muted">Conferma valida fino a</dt>
-              <dd className="text-sm text-ink"><time dateTime={preview.expiresAt}>{formatDate(preview.expiresAt)}</time></dd>
+              <dt className="font-body text-label-sm font-medium text-on-surface-variant">Conferma valida fino a</dt>
+              <dd className="font-body text-body-md text-on-surface"><time dateTime={preview.expiresAt}>{formatDate(preview.expiresAt)}</time></dd>
             </div>
           </dl>
           {preview.postCount === 0 ? (
-            <p className="text-sm text-ink-muted">Nessun post corrisponde alla soglia selezionata.</p>
+            <p className="font-body text-body-md text-on-surface-variant">Nessun post corrisponde alla soglia selezionata.</p>
           ) : (
             <button
               className="button-danger w-full sm:w-auto"
@@ -213,7 +213,7 @@ export function CleanupPanel() {
         </div>
       )}
       {pendingPaths.length > 0 && (
-        <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+        <div className="alert-warning">
           <h3 className="font-semibold">Percorsi da riconciliare</h3>
           <ul className="mt-2 list-inside list-disc break-all text-sm">
             {pendingPaths.map((path) => <li key={path}>{path}</li>)}

@@ -23,8 +23,8 @@ export default async function NoteDetailPage({ params }: NoteDetailPageProps) {
     return (
       <main className="mx-auto max-w-lg space-y-4 px-4 py-12">
         <div className="card space-y-4">
-          <h1 className="text-2xl font-bold text-ink">Riprendiamoci</h1>
-          <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+          <h1 className="page-title">Riprendiamoci</h1>
+          <p role="alert" className="font-body text-body-md text-on-error">
             {result.message}
           </p>
           <LogoutButton />
@@ -40,8 +40,8 @@ export default async function NoteDetailPage({ params }: NoteDetailPageProps) {
       notFound();
     }
     return (
-      <section className="card border-red-200 dark:border-red-900/60">
-        <p role="alert" className="text-sm font-medium text-red-700 dark:text-red-400">
+      <section className="card border-error-container">
+        <p role="alert" className="font-body text-body-md font-medium text-on-error">
           {loaded.message}
         </p>
       </section>
@@ -58,7 +58,7 @@ export default async function NoteDetailPage({ params }: NoteDetailPageProps) {
       <div>
         <Link
           href="/notes"
-          className="inline-flex min-h-10 items-center gap-1.5 text-sm font-medium text-ink-muted transition-colors hover:text-ink"
+          className="inline-flex min-h-11 items-center gap-1.5 font-body text-body-md font-medium text-on-surface-variant transition-colors hover:text-on-surface"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           <span>Torna agli appunti</span>
@@ -66,17 +66,17 @@ export default async function NoteDetailPage({ params }: NoteDetailPageProps) {
       </div>
 
       <article className="card space-y-5">
-        <header className="space-y-3 border-b border-border-subtle pb-4">
+        <header className="space-y-3 border-b border-outline-variant pb-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
-            <h1 className="min-w-0 flex-1 break-words text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+            <h1 className="min-w-0 flex-1 break-words page-title sm:text-3xl">
               {note.title}
             </h1>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted sm:text-sm">
+          <div className="flex flex-wrap items-center gap-2 font-body text-label-sm text-on-surface-variant">
             <Link
               href={`/u/${note.author.username}`}
-              className="inline-flex items-center gap-2 font-semibold text-ink hover:underline"
+              className="inline-flex items-center gap-2 font-semibold text-on-surface hover:underline"
             >
               <Avatar
                 src={note.author.avatarUrl}
@@ -98,8 +98,8 @@ export default async function NoteDetailPage({ params }: NoteDetailPageProps) {
           </div>
 
           {note.merged_from_authors.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-border-subtle bg-surface-muted/60 px-3 py-2 text-xs font-medium text-ink">
-              <GitMerge className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+            <div className="flex flex-wrap items-center gap-1.5 rounded-md border border-outline-variant bg-surface-container px-3 py-2 font-body text-label-sm font-medium text-on-surface">
+              <GitMerge className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
               <span>
                 Unito da: {note.merged_from_authors.join(", ")}
               </span>
@@ -124,7 +124,7 @@ export default async function NoteDetailPage({ params }: NoteDetailPageProps) {
                 <Link
                   key={tag}
                   href={`/notes?tag=${encodeURIComponent(tag)}`}
-                  className="badge hover:bg-accent/10 hover:text-accent"
+                  className="badge-chip hover:text-primary"
                 >
                   <Tag className="h-3 w-3" aria-hidden="true" />
                   <span>#{tag}</span>

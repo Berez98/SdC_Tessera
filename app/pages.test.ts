@@ -156,6 +156,7 @@ let profilePageResult:
 };
 
 const { Avatar } = await import("./components/avatar.tsx");
+const { PageHeader } = await import("./components/page-header.tsx");
 
 mock.module(new URL("./components/viewer-avatar.tsx", import.meta.url).href, { exports: {
   ViewerAvatar: ({ profile }: { profile: Profile }) => createElement(Avatar, {
@@ -365,6 +366,7 @@ const { MobileBottomNav } = await import("./components/mobile-bottom-nav.tsx");
 const { ComposerTabs } = await import("./components/composer-tabs.tsx");
 const { PostComposer } = await import("./components/post-composer.tsx");
 const { PostCard } = await import("./components/post-card.tsx");
+const { InternalLinkCard } = await import("./components/internal-link-card.tsx");
 const { PollComposer } = await import("./components/poll-composer.tsx");
 const { PollCard } = await import("./components/poll-card.tsx");
 const { PollEditForm } = await import("./components/poll-edit-form.tsx");
@@ -413,6 +415,7 @@ function pollFixture(overrides: Record<string, unknown> = {}): FeedPoll {
       display_name: "Mario Rossi",
       avatar_path: null,
       theme_color: "slate",
+      role: "user",
       avatarUrl: null,
     },
     options: [
@@ -549,7 +552,7 @@ test("loading skeletons announce an accessible status for feed and calendar", ()
     expect(html).toContain(`data-skeleton="${variant}"`);
     expect(html).toContain("Caricamento");
     expect(html).toContain("motion-safe:animate-pulse");
-    expect(html).toContain("bg-surface-muted");
+    expect(html).toContain("bg-surface-container");
   }
   expect(root).toBe(polls);
   expect(calendar).toContain("grid-cols-7");
@@ -853,7 +856,7 @@ test("composer renders dedicated post or poll composer without dual post/poll sw
   expect(pollHtml).toContain("Sondaggio classico");
   expect(pollHtml).toContain("Sondaggio evento");
   expect(pollHtml).toContain("Domanda");
-  expect(pollHtml).toContain("Pubblica sondaggio");
+  expect(pollHtml).toContain("Crea sondaggio");
   expect(pollHtml).not.toContain('id="post-content"');
   expect(pollHtml).toContain("hidden");
 });
@@ -885,10 +888,12 @@ test("post composer has no separate URL input and post card avoids duplicate raw
         display_name: "Mario Rossi",
         avatar_path: null,
         theme_color: "slate",
+        role: "user",
         avatarUrl: null,
       },
       imageUrl: null,
       imageError: false,
+      linkTarget: null,
     },
     currentUserId: "someone",
     isAdmin: false,
@@ -916,7 +921,7 @@ test("poll composer collects question, description, options, choice mode and dea
   expect(html).toContain("Scelta multipla");
   expect(html).toContain('for="poll-closes-at"');
   expect(html).toContain("Scadenza (facoltativa)");
-  expect(html).toContain("Pubblica sondaggio");
+  expect(html).toContain("Crea sondaggio");
   expect(html).toContain('type="datetime-local"');
 });
 
@@ -944,9 +949,12 @@ test("poll card renders state badges, results, percentages and voters", () => {
   expect(html).toContain("Proponete una data.");
   expect(html).toContain("Aperto");
   expect(html).toContain("Sabato");
-  expect(html).toContain("3 voti (75%)");
-  expect(html).toContain("1 voto (25%)");
-  expect(html).toContain("2 votanti · 4 voti espressi");
+  expect(html).toContain("75%");
+  expect(html).toContain("3 voti");
+  expect(html).toContain("25%");
+  expect(html).toContain("1 voto");
+  expect(html).toContain("Classico");
+  expect(html).toContain("2 votanti");
   expect(html).toContain("Vedi votanti (3)");
   expect(html).toContain('href="/u/anna"');
   expect(html).toContain("Nessun votante");
@@ -1040,7 +1048,7 @@ test("poll card distinguishes closed polls and multi choice ballots", () => {
     onDeleted: () => {},
     onRefresh: async () => null,
   }));
-  expect(withDeadline).toContain("Aperto · scade");
+  expect(withDeadline).toContain("Aperto · Scade");
 });
 
 test("poll edit form precompiles question, description and deadline", () => {
@@ -1090,7 +1098,7 @@ test("poll card renders event poll states and restricts tie resolution to admins
     onDeleted: () => {},
     onRefresh: async () => null,
   }));
-  expect(memberTieHtml).toContain("Sondaggio evento");
+  expect(memberTieHtml).toContain("Evento");
   expect(memberTieHtml).toContain("in attesa della scelta di un amministratore");
   expect(memberTieHtml).not.toContain("Conferma data nel calendario");
 
@@ -1200,9 +1208,9 @@ test("profile page renders the themed header, the counts and the contextual acti
 });
 
 test("membership card shows group identity, labeled names and the QR code", async () => {
-  const card = (profile: Profile, isOwner = false, viewerIsAdmin = false) =>
+  const card = (profile: Profile) =>
     renderToStaticMarkup(
-      createElement(MembershipCard, { profile, avatarUrl: null, postCount: 3, isOwner, viewerIsAdmin }),
+      createElement(MembershipCard, { profile, avatarUrl: null, postCount: 3 }),
     );
 
   const withNames = card({
@@ -1212,7 +1220,8 @@ test("membership card shows group identity, labeled names and the QR code", asyn
     qr_content: "Tessera\nhttps://riprendiamoci.example/tessera",
   });
   expect(withNames).toContain("Riprendiamoci");
-  expect(withNames).toContain(">Tessera</span>");
+  expect(withNames).toContain(">Tessera Socio</span>");
+  expect(withNames).toContain("Scansiona per verificare");
   expect(withNames).toContain("border-dashed");
   expect(withNames).toContain('src="/icons/logo.png"');
   expect(withNames).toContain(">Nome</span>");
@@ -1228,15 +1237,16 @@ test("membership card shows group identity, labeled names and the QR code", asyn
   expect(withNames).not.toContain("<a ");
   expect(withNames).not.toContain("Modifica profilo");
 
-  const withDisplay = card({ ...targetProfile }, true);
+  const withDisplay = card({ ...targetProfile });
   expect(withDisplay).toContain('id="profile-heading">Target</h1>');
-  expect(withDisplay).toContain(">Tessera</span>");
+  expect(withDisplay).toContain(">Tessera Socio</span>");
   expect(withDisplay).not.toContain("border-dashed");
   expect(withDisplay).not.toContain(">Nome</span>");
   expect(withDisplay).not.toContain(">Cognome</span>");
   expect(withDisplay).not.toContain("QR code della tessera");
   expect(withDisplay).not.toContain("Contenuto:");
-  expect(withDisplay).toContain("Modifica profilo");
+  expect(withDisplay).not.toContain("Modifica profilo");
+  expect(withDisplay).toContain("Tessera valida ·");
 
   const partial = card({ ...targetProfile, first_name: "Anna", last_name: "   " });
   expect(partial).toContain('id="profile-heading">Target</h1>');
@@ -1664,4 +1674,74 @@ test("auto-resize textarea calculates height dynamically and keeps MarkdownEdito
   } as unknown as HTMLTextAreaElement;
   syncTextareaHeight(hiddenEl, 300);
   expect(hiddenEl.style.height).toBe("120px");
+});
+
+test("page header renders title and subtitle with an optional action", async () => {
+  const withAction = renderToStaticMarkup(
+    createElement(
+      PageHeader,
+      {
+        title: "Post",
+        subtitle: "Aggiornamenti, link utili e foto condivise dal gruppo.",
+        action: createElement("a", { href: "#nuovo", className: "button" }, "Nuovo post"),
+      },
+    ),
+  );
+  expect(withAction).toContain(">Post</h1>");
+  expect(withAction).toContain("Aggiornamenti, link utili e foto condivise dal gruppo.");
+  expect(withAction).toContain(">Nuovo post</a>");
+
+  const withoutAction = renderToStaticMarkup(
+    createElement(PageHeader, { title: "Profilo socio", subtitle: "La tessera digitale del socio." }),
+  );
+  expect(withoutAction).toContain(">Profilo socio</h1>");
+  expect(withoutAction).not.toContain("button");
+});
+
+test("post card renders internal link previews with in-app navigation", async () => {
+  const noteId = "00000000-0000-4000-8000-0000000000a1";
+  const html = renderToStaticMarkup(createElement(PostCard, {
+    post: {
+      id: "00000000-0000-4000-8000-0000000000pi",
+      author_id: "test-member",
+      content: `Riepilogo: https://app.test/notes/${noteId}`,
+      link_url: `https://app.test/notes/${noteId}`,
+      link_title: null,
+      link_description: null,
+      link_image_url: null,
+      image_path: null,
+      created_at: "2026-01-01T00:00:00+00:00",
+      updated_at: "2026-01-01T00:00:00+00:00",
+      itemType: "post",
+      author: {
+        username: "mario",
+        display_name: "Mario Rossi",
+        avatar_path: null,
+        theme_color: "slate",
+        role: "user",
+        avatarUrl: null,
+      },
+      imageUrl: null,
+      imageError: false,
+      linkTarget: { kind: "note", title: "Verbale riunione", context: "di Mario Rossi" },
+    },
+    currentUserId: "someone",
+    isAdmin: false,
+    onUpdated: async () => {},
+    onDeleted: () => {},
+    onRefresh: async () => true,
+  }));
+
+  expect(html).toContain("Verbale riunione");
+  expect(html).toContain("Appunti · di Mario Rossi");
+  expect(html).toContain(`href="/notes/${noteId}"`);
+  expect(html).not.toContain('target="_blank"');
+
+  const essential = renderToStaticMarkup(createElement(InternalLinkCard, {
+    href: "/polls",
+    target: { kind: "page", title: "app.test", context: "/polls" },
+  }));
+  expect(essential).toContain(">app.test</span>");
+  expect(essential).toContain('href="/polls"');
+  expect(essential).not.toContain('target="_blank"');
 });

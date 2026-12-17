@@ -32,8 +32,8 @@ export default async function AdminUserEditPage({ params }: PageProps) {
     return (
       <div className="mx-auto w-full max-w-[40rem]">
         <div className="card space-y-4">
-          <h1 className="text-2xl font-bold text-ink">Modifica utente</h1>
-          <p role="alert" className="text-sm text-red-700 dark:text-red-400">Impossibile caricare l&apos;utente. Riprova.</p>
+          <h1 className="page-title">Modifica utente</h1>
+          <p role="alert" className="font-body text-body-md text-on-error">Impossibile caricare l&apos;utente. Riprova.</p>
           <Link className="link inline-block" href="/admin/users">Torna alla gestione utenti</Link>
         </div>
       </div>
@@ -47,12 +47,12 @@ export default async function AdminUserEditPage({ params }: PageProps) {
   return (
     <div className="mx-auto w-full max-w-[40rem] space-y-6">
       <div className="space-y-2">
-        <Link className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-muted hover:text-ink" href="/admin/users">
+        <Link className="inline-flex min-h-11 items-center gap-1.5 font-body text-body-md font-medium text-on-surface-variant transition-colors hover:text-on-surface" href="/admin/users">
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           <span>Torna alla gestione utenti</span>
         </Link>
-        <h1 className="text-2xl font-bold tracking-tight text-ink">Modifica utente</h1>
-        <p className="break-all text-sm text-ink-muted">@{profile.username}</p>
+        <h1 className="page-title">Modifica utente</h1>
+        <p className="break-all font-body text-body-md text-on-surface-variant">@{profile.username}</p>
       </div>
       <div className="card">
         <AdminUserEditForm profile={{ ...profile, role: profile.role }} avatarUrl={avatarUrl} />

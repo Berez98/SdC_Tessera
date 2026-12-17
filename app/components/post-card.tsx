@@ -1,16 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import Link from "next/link.js";
 import { ExternalLink, RefreshCw, X } from "lucide-react";
 import { deletePost, updatePost } from "../actions/posts.ts";
 import type { PostDeletionResult } from "../../lib/feed/action-types.ts";
 import type { FeedPost } from "../../lib/feed/queries.ts";
-import { formatRelativeDate } from "../../lib/relative-date.ts";
 import { ActionMenu, type ActionMenuItem } from "./action-menu.tsx";
 import { AutoResizeTextarea } from "./auto-resize-textarea.tsx";
-import { Avatar } from "./avatar.tsx";
+import { CardAuthor } from "./card-author.tsx";
 import { ConfirmDialog } from "./confirm-dialog.tsx";
+import { InternalLinkCard } from "./internal-link-card.tsx";
 import { LinkPreviewCard, useDynamicLinkPreview } from "./link-preview-card.tsx";
 import { extractFirstHttpUrl } from "../../lib/feed/link-detection.ts";
 
@@ -63,7 +62,6 @@ export function PostCard({
   const busyRef = useRef(false);
   const imageButton = useRef<HTMLButtonElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
-  const time = formatRelativeDate(post.created_at);
   const link = safeHttpUrl(post.link_url);
   const linkImage = safeHttpUrl(post.link_image_url);
   const hideRedundantContent = Boolean(post.content && link && post.content.trim() === link);
@@ -193,45 +191,17 @@ export function PostCard({
 
   return (
     <article className="card min-w-0" aria-labelledby={`post-author-${post.id}`}>
-      <header className="flex min-w-0 items-start gap-3">
-        <Link
-          className="shrink-0 rounded-full"
-          href={`/u/${post.author.username}`}
-          aria-label={`Apri il profilo di ${post.author.display_name}`}
-        >
-          <Avatar
-            src={post.author.avatarUrl}
-            name={post.author.display_name}
-            themeColor={post.author.theme_color}
-          />
-        </Link>
-        <div className="min-w-0 flex-1">
-          <h2 className="break-words text-sm font-semibold text-ink sm:text-base" id={`post-author-${post.id}`}>
-            <Link className="hover:underline" href={`/u/${post.author.username}`}>
-              {post.author.display_name}
-            </Link>
-          </h2>
-          <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-ink-muted sm:text-sm">
-            <Link className="break-all hover:underline" href={`/u/${post.author.username}`}>
-              @{post.author.username}
-            </Link>
-            <span aria-hidden="true">·</span>
-            <time
-              dateTime={post.created_at}
-              title={time.absolute}
-              suppressHydrationWarning
-            >
-              {time.relative}
-            </time>
-          </p>
-        </div>
-        {menuItems.length > 0 && <ActionMenu items={menuItems} disabled={busy} />}
-      </header>
+      <CardAuthor
+        author={post.author}
+        createdAt={post.created_at}
+        headingId={`post-author-${post.id}`}
+        menu={menuItems.length > 0 ? <ActionMenu items={menuItems} disabled={busy} /> : null}
+      />
 
       {editing ? (
-        <form className="mt-4 space-y-3 border-t border-border-subtle pt-4" onSubmit={saveEdit}>
+        <form className="mt-4 space-y-3 border-t border-outline-variant pt-4" onSubmit={saveEdit}>
           <div>
-            <label className="text-sm font-medium text-ink" htmlFor={`edit-content-${post.id}`}>Testo</label>
+            <label className="font-label text-label-lg text-on-surface" htmlFor={`edit-content-${post.id}`}>Testo</label>
             <AutoResizeTextarea
               className="field min-h-24"
               id={`edit-content-${post.id}`}
@@ -255,7 +225,7 @@ export function PostCard({
             <button className="button" type="submit" disabled={busy}>
               {busy ? "Salvataggio..." : "Salva modifiche"}
             </button>
-            <button className="button-secondary" type="button" onClick={() => setEditing(false)} disabled={busy}>
+            <button className="button-tonal" type="button" onClick={() => setEditing(false)} disabled={busy}>
               Annulla
             </button>
           </div>
@@ -263,13 +233,15 @@ export function PostCard({
       ) : (
         <>
           {post.content && !hideRedundantContent && (
-            <p className="mt-4 break-words whitespace-pre-wrap text-[15px] leading-relaxed text-ink sm:text-base">
+            <p className="mt-4 break-words whitespace-pre-wrap font-body text-body-lg leading-relaxed text-on-surface">
               {post.content}
             </p>
           )}
-          {link && (
+          {link && post.linkTarget ? (
+            <InternalLinkCard href={new URL(link).pathname} target={post.linkTarget} />
+          ) : link && (
             <a
-              className="mt-4 block overflow-hidden rounded-xl border border-border-subtle bg-surface-muted/40 transition-colors hover:bg-surface-muted"
+              className="mt-4 block overflow-hidden rounded-md border border-outline-variant bg-surface-container transition-colors hover:bg-surface-container-high"
               href={link}
               target="_blank"
               rel="noopener noreferrer"
@@ -284,16 +256,16 @@ export function PostCard({
                 />
               )}
               <span className="block space-y-1 p-3.5">
-                <span className="flex items-start justify-between gap-2 font-semibold text-ink">
+                <span className="flex items-start justify-between gap-2 font-title text-title-lg text-on-surface">
                   <span className="break-words">{post.link_title || link}</span>
-                  <ExternalLink className="mt-0.5 h-4 w-4 shrink-0 text-ink-muted" aria-hidden="true" />
+                  <ExternalLink className="mt-0.5 h-4 w-4 shrink-0 text-on-surface-variant" aria-hidden="true" />
                 </span>
                 {post.link_description && (
-                  <span className="block break-words text-sm text-ink-muted">
+                  <span className="block break-words font-body text-body-md text-on-surface-variant">
                     {post.link_description}
                   </span>
                 )}
-                <span className="block break-all text-xs font-medium text-blue-700 dark:text-blue-400">
+                <span className="block break-all font-body text-label-sm font-medium text-primary">
                   {link}
                 </span>
               </span>
@@ -302,10 +274,10 @@ export function PostCard({
           {post.image_path && (
             <div className="mt-4">
               {imageError || !post.imageUrl ? (
-                <div className="rounded-xl border border-border-subtle bg-surface-muted p-4 text-sm text-ink-muted">
+                <div className="rounded-md border border-outline-variant bg-surface-container p-4 font-body text-body-md text-on-surface-variant">
                   <p role="status">La foto non e disponibile al momento.</p>
                   <button
-                    className="button-secondary mt-3"
+                    className="button-tonal mt-3"
                     type="button"
                     onClick={refreshImage}
                     disabled={refreshing}
@@ -316,14 +288,14 @@ export function PostCard({
                 </div>
               ) : (
                 <button
-                  className="block max-w-full overflow-hidden rounded-xl border border-border-subtle bg-surface-muted/40 transition-opacity hover:opacity-95 focus-visible:outline"
+                  className="block max-w-full overflow-hidden rounded-md border border-outline-variant bg-surface-container transition-opacity hover:opacity-95 focus-visible:outline"
                   type="button"
                   ref={imageButton}
                   onClick={() => setLightboxOpen(true)}
                   aria-label={`Ingrandisci la foto del post di ${post.author.display_name}`}
                 >
                   <img
-                    className="max-h-[28rem] max-w-full rounded-xl object-contain"
+                    className="max-h-[28rem] max-w-full rounded-md object-contain"
                     src={post.imageUrl}
                     alt={`Foto condivisa da ${post.author.display_name}`}
                     referrerPolicy="no-referrer"
@@ -336,7 +308,7 @@ export function PostCard({
         </>
       )}
       {message && (
-        <p className="mt-3 text-sm font-medium text-red-700 dark:text-red-400" role="alert" aria-live="polite">
+        <p className="mt-3 font-body text-body-md font-medium text-on-error" role="alert" aria-live="polite">
           {message}
         </p>
       )}
@@ -361,7 +333,7 @@ export function PostCard({
           onClick={() => setLightboxOpen(false)}
         >
           <button
-            className="absolute right-4 top-[max(1rem,env(safe-area-inset-top))] inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-white/95 px-4 py-2 text-sm font-semibold text-slate-900 shadow-lg hover:bg-white"
+            className="absolute right-4 top-[max(1rem,env(safe-area-inset-top))] inline-flex min-h-11 items-center gap-1.5 rounded-md bg-surface-container-lowest/95 px-4 py-2 font-label text-label-lg text-on-surface shadow-lg"
             type="button"
             ref={closeButton}
             onClick={(event) => {
@@ -373,7 +345,7 @@ export function PostCard({
             <span>Chiudi</span>
           </button>
           <img
-            className="max-h-[82dvh] max-w-full rounded-lg object-contain"
+            className="max-h-[82dvh] max-w-full rounded-md object-contain"
             src={post.imageUrl}
             alt={`Foto condivisa da ${post.author.display_name}`}
             referrerPolicy="no-referrer"

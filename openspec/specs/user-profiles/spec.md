@@ -29,29 +29,6 @@ Dare a ogni membro un profilo pubblico riconoscibile e personalizzabile (bio, av
 - **WHEN** la migration delle notifiche viene applicata a profili già esistenti
 - **THEN** ogni profilo riceve `notify_new_posts = true` e `notify_new_polls = true` e gli altri campi restano invariati
 
-### Requirement: Dati anagrafici e contenuto QR della tessera
-`public.profiles` MUST avere `first_name` text nullable e `last_name` text nullable, ciascuno lungo da 1 a 60 caratteri quando valorizzato, e `qr_content` text nullable: testo su una sola riga, senza caratteri di controllo, lungo al massimo 200 caratteri e diverso da una stringa vuota o di soli spazi. Lo schema MUST essere versionato in una migration e rappresentato da tipi TypeScript coerenti.
-
-#### Scenario: Profili esistenti dopo la migration
-- **WHEN** la migration viene applicata a profili già esistenti
-- **THEN** ogni profilo riceve `first_name`, `last_name` e `qr_content` nulli e gli altri dati restano invariati
-
-#### Scenario: Nome oltre il limite
-- **WHEN** si tenta di salvare un `first_name` o un `last_name` di 61 caratteri, anche tramite API REST diretta
-- **THEN** il database rifiuta l'intera modifica
-
-#### Scenario: Contenuto QR oltre il limite o su più righe
-- **WHEN** si tenta di salvare un `qr_content` di 201 caratteri o contenente un carattere di controllo, anche tramite API REST diretta
-- **THEN** il database rifiuta l'intera modifica
-
-#### Scenario: Valori ai limiti
-- **WHEN** vengono salvati un nome di 60 caratteri e un contenuto QR di 200 caratteri senza caratteri di controllo
-- **THEN** la modifica viene accettata
-
-#### Scenario: Nome di soli spazi
-- **WHEN** si tenta di salvare un `first_name` fatto solo di spazi, anche tramite API REST diretta
-- **THEN** il database rifiuta la modifica
-
 ### Requirement: Identità e data di iscrizione immutabili
 Un trigger `BEFORE UPDATE` su `public.profiles` MUST impedire qualsiasi modifica di `id` e `created_at`, per tutti i chiamanti inclusi i contesti fidati, e MUST impostare `updated_at` alla data corrente a ogni aggiornamento riuscito, ignorando l'eventuale valore inviato dal client.
 
@@ -288,3 +265,30 @@ Su versione web desktop (`md+`), il box nell'header con avatar e nome utente MUS
 #### Scenario: Funzioni esistenti preservate
 - **WHEN** un utente `user` oppure un admin apre l'applicazione
 - **THEN** badge ruolo, logout e collegamenti admin condizionali restano disponibili secondo il ruolo (nel menu a discesa su desktop e nella barra/drawer su mobile)
+
+### Requirement: Dati anagrafici e contenuto QR multilinea della tessera
+`public.profiles` MUST avere `first_name` e `last_name` text nullable (1–60 caratteri ciascuno) e `qr_content` text nullable lungo al massimo 200 caratteri, diverso da stringa vuota o di soli spazi/a capo, anche su più righe tramite `\n` e senza altri caratteri di controllo (`chr(1)–chr(9)`, `chr(11)–chr(31)`, `chr(127)`). Lo schema MUST essere versionato in una migration con tipi TypeScript coerenti.
+
+#### Scenario: Profili esistenti dopo la migration
+- **WHEN** la migration viene applicata a profili già esistenti
+- **THEN** i valori `first_name`, `last_name` e `qr_content` già salvati restano invariati e tutti i dati preesistenti restano validi
+
+#### Scenario: Nome oltre il limite
+- **WHEN** si tenta di salvare un `first_name` o un `last_name` di 61 caratteri, anche tramite API REST diretta
+- **THEN** il database rifiuta l'intera modifica
+
+#### Scenario: Contenuto QR multilinea valido
+- **WHEN** si salva un `qr_content` contenente ritorni a capo `\n` (entro 200 caratteri e senza spazi o righe vuote esterne)
+- **THEN** la modifica viene accettata e il contenuto viene persistito preservando gli a capo
+
+#### Scenario: Contenuto QR oltre il limite o con caratteri di controllo
+- **WHEN** si tenta di salvare un `qr_content` di 201 caratteri, fatto solo di spazi o a capo, oppure contenente un carattere di controllo diverso da `\n` (es. tabulazione `\t`, `\r` o `DEL`), anche tramite API REST diretta
+- **THEN** il database rifiuta l'intera modifica
+
+#### Scenario: Valori ai limiti
+- **WHEN** vengono salvati un nome di 60 caratteri e un contenuto QR di 200 caratteri su più righe senza altri caratteri di controllo
+- **THEN** la modifica viene accettata
+
+#### Scenario: Nome di soli spazi
+- **WHEN** si tenta di salvare un `first_name` fatto solo di spazi, anche tramite API REST diretta
+- **THEN** il database rifiuta la modifica

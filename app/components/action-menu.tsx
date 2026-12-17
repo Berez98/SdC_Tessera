@@ -64,7 +64,7 @@ export function ActionMenu({ items, disabled = false, label = "Azioni" }: Props)
       <button
         ref={triggerRef}
         type="button"
-        className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
+        className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-on-surface-variant transition-colors hover:bg-surface-container hover:text-on-surface disabled:cursor-not-allowed disabled:opacity-50"
         aria-label={label}
         aria-haspopup="menu"
         aria-expanded={open}
@@ -79,7 +79,7 @@ export function ActionMenu({ items, disabled = false, label = "Azioni" }: Props)
         id={menuId}
         role="menu"
         hidden={!open}
-        className={`absolute right-0 z-20 flex min-w-44 flex-col gap-1 rounded-xl border border-border-subtle bg-surface p-1.5 shadow-lg ${
+        className={`absolute right-0 z-20 flex min-w-44 flex-col gap-1 rounded-md border border-outline-variant bg-surface-container-lowest p-1.5 shadow-lg ${
           openUpward ? "bottom-full mb-1" : "mt-1"
         }`}
       >
@@ -89,8 +89,8 @@ export function ActionMenu({ items, disabled = false, label = "Azioni" }: Props)
             type="button"
             role="menuitem"
             className={item.variant === "danger"
-              ? "flex min-h-11 w-full items-center rounded-lg px-3 py-2 text-left text-sm font-medium text-red-700 transition-colors hover:bg-red-50 disabled:opacity-50 dark:text-red-400 dark:hover:bg-red-950/50"
-              : "flex min-h-11 w-full items-center rounded-lg px-3 py-2 text-left text-sm font-medium text-ink transition-colors hover:bg-surface-muted disabled:opacity-50"}
+              ? "flex min-h-11 w-full items-center rounded-sm px-3 py-2 text-left font-body text-body-md font-medium text-error transition-colors hover:bg-error-container disabled:opacity-50"
+              : "flex min-h-11 w-full items-center rounded-sm px-3 py-2 text-left font-body text-body-md font-medium text-on-surface transition-colors hover:bg-surface-container disabled:opacity-50"}
             disabled={disabled || item.disabled}
             onClick={() => {
               setOpen(false);

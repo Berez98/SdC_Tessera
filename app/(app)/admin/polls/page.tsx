@@ -29,16 +29,19 @@ export default async function AdminPollsPage({ searchParams }: AdminPollsPagePro
   return (
     <>
       <div className="space-y-2">
-        <Link className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-muted hover:text-ink" href="/">
+        <Link
+          className="inline-flex min-h-11 items-center gap-1.5 font-body text-body-md font-medium text-on-surface-variant transition-colors hover:text-on-surface"
+          href="/"
+        >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           <span>Torna alla community</span>
         </Link>
-        <h1 className="text-2xl font-bold tracking-tight text-ink">Gestione sondaggi</h1>
+        <h1 className="page-title">Gestione sondaggi</h1>
       </div>
 
       <nav
         aria-label="Filtro dei sondaggi"
-        className="inline-flex flex-wrap gap-1 rounded-xl border border-border-subtle bg-surface-muted p-1"
+        className="segmented"
       >
         {STATUS_LINKS.map(({ value, label }) => (
           <Link
@@ -46,8 +49,8 @@ export default async function AdminPollsPage({ searchParams }: AdminPollsPagePro
             href={value === "all" ? "/admin/polls" : `/admin/polls?stato=${value}`}
             aria-current={status === value ? "page" : undefined}
             className={status === value
-              ? "inline-flex min-h-10 items-center rounded-lg bg-surface px-4 py-1.5 text-sm font-semibold text-ink shadow-xs"
-              : "inline-flex min-h-10 items-center rounded-lg px-4 py-1.5 text-sm font-medium text-ink-muted transition-colors hover:text-ink"}
+              ? "segmented-item segmented-item-active"
+              : "segmented-item"}
           >
             {label}
           </Link>
@@ -57,11 +60,8 @@ export default async function AdminPollsPage({ searchParams }: AdminPollsPagePro
       {result.ok ? (
         <AdminPollsPanel polls={result.data.polls} />
       ) : (
-        <section
-          className="card border-red-200 dark:border-red-900/60"
-          aria-label="Errore sondaggi"
-        >
-          <p role="alert" className="text-sm text-red-700 dark:text-red-400">{result.message}</p>
+        <section className="card" aria-label="Errore sondaggi">
+          <p role="alert" className="alert-error">{result.message}</p>
           <Link className="button mt-3" href="/admin/polls">Riprova</Link>
         </section>
       )}

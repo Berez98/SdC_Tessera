@@ -27,6 +27,7 @@ const pollFixture: FeedPoll = {
     display_name: "Member",
     avatar_path: null,
     theme_color: "slate",
+    role: "user",
     avatarUrl: null,
   },
   options: [],

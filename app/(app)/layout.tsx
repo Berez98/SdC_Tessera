@@ -10,7 +10,7 @@ type Props = {
 
 export default async function AppLayout({ children }: Props) {
   const viewer = await getCurrentProfile();
-  if (!viewer.ok) return <div className="min-h-dvh bg-app">{children}</div>;
+  if (!viewer.ok) return <div className="min-h-dvh bg-background">{children}</div>;
   const { profile } = viewer;
   return (
     <AppShell

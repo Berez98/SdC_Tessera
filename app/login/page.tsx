@@ -5,7 +5,7 @@ export const dynamic = "force-dynamic";
 
 export default function LoginPage() {
   return (
-    <main className="relative flex min-h-dvh flex-col items-center justify-center bg-app px-4 py-12 pt-[max(3rem,env(safe-area-inset-top))] pb-[max(3rem,env(safe-area-inset-bottom))]">
+    <main className="relative flex min-h-dvh flex-col items-center justify-center bg-background px-gutter-md py-12 pt-[max(3rem,env(safe-area-inset-top))] pb-[max(3rem,env(safe-area-inset-bottom))]">
       <div className="absolute right-4 top-[max(1rem,env(safe-area-inset-top))]">
         <ThemeToggle />
       </div>
@@ -16,10 +16,10 @@ export default function LoginPage() {
             alt="Logo Riprendiamoci"
             width={64}
             height={64}
-            className="h-16 w-16 rounded-2xl border border-border-subtle bg-white object-contain p-1 shadow-sm"
+            className="h-16 w-16 rounded-lg border border-outline-variant bg-white object-contain p-1 shadow-sm"
           />
-          <h1 className="text-2xl font-bold tracking-tight text-ink">Accedi a Riprendiamoci</h1>
-          <p className="text-sm text-ink-muted">Accesso riservato ai membri della community.</p>
+          <h1 className="page-title">Accedi a Riprendiamoci</h1>
+          <p className="page-subtitle">Accesso riservato ai membri della community.</p>
         </div>
         <LoginForm />
       </div>

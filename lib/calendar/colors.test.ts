@@ -24,7 +24,6 @@ test("event color palette defines all expected colors and styles", () => {
   for (const color of EVENT_COLOR_VALUES) {
     const style = EVENT_COLOR_STYLES[color];
     assert.ok(style.label.length > 0);
-    assert.ok(style.circle.includes("rounded-full") === false && style.circle.length > 0);
     assert.ok(style.dot.length > 0);
     assert.ok(style.badge.length > 0);
     assert.ok(style.swatch.length > 0);

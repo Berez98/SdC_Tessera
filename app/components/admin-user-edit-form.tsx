@@ -120,7 +120,7 @@ export function AdminUserEditForm({ profile, avatarUrl }: Props) {
   return (
     <form className="space-y-6" onSubmit={submit}>
       <div>
-        <label className="text-sm font-medium text-ink" htmlFor="admin-edit-display-name">Nome visualizzato</label>
+        <label className="font-label text-label-lg text-on-surface" htmlFor="admin-edit-display-name">Nome visualizzato</label>
         <input
           className="field"
           id="admin-edit-display-name"
@@ -130,13 +130,13 @@ export function AdminUserEditForm({ profile, avatarUrl }: Props) {
           disabled={busy}
         />
         {fieldErrors.displayName && (
-          <p className="mt-1 text-sm text-red-700 dark:text-red-400" role="alert">{fieldErrors.displayName}</p>
+          <p className="mt-1 font-body text-body-md text-on-error" role="alert">{fieldErrors.displayName}</p>
         )}
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label className="text-sm font-medium text-ink" htmlFor="admin-edit-first-name">Nome</label>
+          <label className="font-label text-label-lg text-on-surface" htmlFor="admin-edit-first-name">Nome</label>
           <input
             autoComplete="given-name"
             className="field"
@@ -147,11 +147,11 @@ export function AdminUserEditForm({ profile, avatarUrl }: Props) {
             disabled={busy}
           />
           {fieldErrors.firstName && (
-            <p className="mt-1 text-sm text-red-700 dark:text-red-400" role="alert">{fieldErrors.firstName}</p>
+            <p className="mt-1 font-body text-body-md text-on-error" role="alert">{fieldErrors.firstName}</p>
           )}
         </div>
         <div>
-          <label className="text-sm font-medium text-ink" htmlFor="admin-edit-last-name">Cognome</label>
+          <label className="font-label text-label-lg text-on-surface" htmlFor="admin-edit-last-name">Cognome</label>
           <input
             autoComplete="family-name"
             className="field"
@@ -162,13 +162,13 @@ export function AdminUserEditForm({ profile, avatarUrl }: Props) {
             disabled={busy}
           />
           {fieldErrors.lastName && (
-            <p className="mt-1 text-sm text-red-700 dark:text-red-400" role="alert">{fieldErrors.lastName}</p>
+            <p className="mt-1 font-body text-body-md text-on-error" role="alert">{fieldErrors.lastName}</p>
           )}
         </div>
       </div>
 
       <div>
-        <label className="text-sm font-medium text-ink" htmlFor="admin-edit-username">Username</label>
+        <label className="font-label text-label-lg text-on-surface" htmlFor="admin-edit-username">Username</label>
         <input
           className="field"
           id="admin-edit-username"
@@ -179,17 +179,17 @@ export function AdminUserEditForm({ profile, avatarUrl }: Props) {
           autoComplete="off"
           spellCheck={false}
         />
-        <p className="mt-1 text-xs text-ink-muted sm:text-sm">
+        <p className="mt-1 font-body text-label-sm text-on-surface-variant sm:text-sm">
           3-24 caratteri lowercase, numeri o underscore per i valori nuovi; cambiandolo
           cambiano anche gli indirizzi del profilo.
         </p>
         {fieldErrors.username && (
-          <p className="mt-1 text-sm text-red-700 dark:text-red-400" role="alert">{fieldErrors.username}</p>
+          <p className="mt-1 font-body text-body-md text-on-error" role="alert">{fieldErrors.username}</p>
         )}
       </div>
 
       <div>
-        <label className="text-sm font-medium text-ink" htmlFor="admin-edit-bio">Bio</label>
+        <label className="font-label text-label-lg text-on-surface" htmlFor="admin-edit-bio">Bio</label>
         <AutoResizeTextarea
           className="field min-h-24"
           id="admin-edit-bio"
@@ -198,21 +198,21 @@ export function AdminUserEditForm({ profile, avatarUrl }: Props) {
           onChange={(event) => setBio(event.target.value)}
           disabled={busy}
         />
-        <p aria-live="polite" className="mt-1 text-right text-xs text-ink-muted">{bioLength}/300</p>
+        <p aria-live="polite" className="mt-1 text-right font-body text-label-sm text-on-surface-variant">{bioLength}/300</p>
         {fieldErrors.bio && (
-          <p className="mt-1 text-sm text-red-700 dark:text-red-400" role="alert">{fieldErrors.bio}</p>
+          <p className="mt-1 font-body text-body-md text-on-error" role="alert">{fieldErrors.bio}</p>
         )}
       </div>
 
       <div>
         {fieldErrors.themeColor && (
-          <p className="mb-2 text-sm text-red-700 dark:text-red-400" role="alert">{fieldErrors.themeColor}</p>
+          <p className="mb-2 font-body text-body-md text-on-error" role="alert">{fieldErrors.themeColor}</p>
         )}
         <ThemeSelector value={themeColor} onChange={setThemeColor} disabled={busy} />
       </div>
 
       <div>
-        <label className="text-sm font-medium text-ink" htmlFor="admin-edit-role">Ruolo</label>
+        <label className="font-label text-label-lg text-on-surface" htmlFor="admin-edit-role">Ruolo</label>
         <select
           className="field"
           id="admin-edit-role"
@@ -224,12 +224,12 @@ export function AdminUserEditForm({ profile, avatarUrl }: Props) {
           <option value="admin">admin</option>
         </select>
         {fieldErrors.role && (
-          <p className="mt-1 text-sm text-red-700 dark:text-red-400" role="alert">{fieldErrors.role}</p>
+          <p className="mt-1 font-body text-body-md text-on-error" role="alert">{fieldErrors.role}</p>
         )}
       </div>
 
       <div>
-        <label className="text-sm font-medium text-ink" htmlFor="admin-edit-qr-content">Contenuto QR della tessera</label>
+        <label className="font-label text-label-lg text-on-surface" htmlFor="admin-edit-qr-content">Contenuto QR della tessera</label>
         <AutoResizeTextarea
           className="field min-h-11"
           id="admin-edit-qr-content"
@@ -241,19 +241,19 @@ export function AdminUserEditForm({ profile, avatarUrl }: Props) {
           autoComplete="off"
           spellCheck={false}
         />
-        <p aria-live="polite" className="mt-1 text-right text-xs text-ink-muted">{qrLength}/200</p>
-        <p className="text-xs text-ink-muted">
+        <p aria-live="polite" className="mt-1 text-right font-body text-label-sm text-on-surface-variant">{qrLength}/200</p>
+        <p className="font-body text-label-sm text-on-surface-variant">
           Chi apre la tessera puo leggere questo contenuto scansionando il QR. Lascia vuoto per non mostrare il QR.
         </p>
         {fieldErrors.qrContent && (
-          <p className="mt-1 text-sm text-red-700 dark:text-red-400" role="alert">{fieldErrors.qrContent}</p>
+          <p className="mt-1 font-body text-body-md text-on-error" role="alert">{fieldErrors.qrContent}</p>
         )}
       </div>
 
       <div>
-        <h2 className="mb-2 text-sm font-medium text-ink">Avatar</h2>
+        <h2 className="mb-2 font-label text-label-lg text-on-surface">Avatar</h2>
         {fieldErrors.avatarPath && (
-          <p className="mb-2 text-sm text-red-700 dark:text-red-400" role="alert">{fieldErrors.avatarPath}</p>
+          <p className="mb-2 font-body text-body-md text-on-error" role="alert">{fieldErrors.avatarPath}</p>
         )}
         <AvatarUploader
           currentUrl={avatarUrl}
@@ -272,8 +272,8 @@ export function AdminUserEditForm({ profile, avatarUrl }: Props) {
           aria-live="polite"
           role={messageIsError ? "alert" : "status"}
           className={messageIsError
-            ? "break-words text-sm font-medium text-red-700 dark:text-red-400"
-            : "text-sm font-medium text-emerald-700 dark:text-emerald-400"}
+            ? "break-words font-body text-body-md font-medium text-on-error"
+            : "text-sm font-medium text-on-success-container"}
         >
           {message}
         </p>

@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link.js";
-import { Calendar, Check, Loader2 } from "lucide-react";
+import { CalendarDays, Check, Loader2 } from "lucide-react";
 import {
   deletePoll,
   resolveEventPollTie,
@@ -15,6 +15,7 @@ import type { FeedPoll } from "../../lib/polls/types.ts";
 import { formatRelativeDate } from "../../lib/relative-date.ts";
 import { ActionMenu, type ActionMenuItem } from "./action-menu.tsx";
 import { Avatar } from "./avatar.tsx";
+import { CardAuthor } from "./card-author.tsx";
 import { ConfirmDialog } from "./confirm-dialog.tsx";
 import { PollEditForm } from "./poll-edit-form.tsx";
 
@@ -53,7 +54,6 @@ export function PollCard({
   const voting = pendingAction === "voting";
 
   const open = poll.isOpen && (!poll.closes_at || Date.parse(poll.closes_at) > Date.now());
-  const time = formatRelativeDate(poll.created_at);
   const deadline = poll.closes_at ? formatRelativeDate(poll.closes_at) : null;
   const effectiveSelection = selection ?? poll.myVotes;
   const selectionChanged = selection !== null
@@ -201,67 +201,42 @@ export function PollCard({
       ]
     : [];
 
+  const statusLabel = open
+    ? poll.closes_at && deadline
+      ? `Aperto · Scade ${deadline.relative}`
+      : "Aperto"
+    : "Chiuso";
+
   return (
     <article className="card min-w-0" aria-busy={busy} aria-labelledby={`poll-author-${poll.id}`}>
-      <header className="flex min-w-0 items-start gap-3">
-        <Link
-          className="shrink-0 rounded-full"
-          href={`/u/${poll.author.username}`}
-          aria-label={`Apri il profilo di ${poll.author.display_name}`}
-        >
-          <Avatar
-            src={poll.author.avatarUrl}
-            name={poll.author.display_name}
-            themeColor={poll.author.theme_color}
-          />
-        </Link>
-        <div className="min-w-0 flex-1">
-          <h2 className="break-words text-sm font-semibold text-ink sm:text-base" id={`poll-author-${poll.id}`}>
-            <Link className="hover:underline" href={`/u/${poll.author.username}`}>
-              {poll.author.display_name}
-            </Link>
-          </h2>
-          <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-ink-muted sm:text-sm">
-            <Link className="break-all hover:underline" href={`/u/${poll.author.username}`}>
-              @{poll.author.username}
-            </Link>
-            <span aria-hidden="true">·</span>
-            <time dateTime={poll.created_at} title={time.absolute} suppressHydrationWarning>
-              {time.relative}
-            </time>
-          </p>
-        </div>
-        {menuItems.length > 0 && <ActionMenu items={menuItems} disabled={busy} />}
-      </header>
+      <CardAuthor
+        author={poll.author}
+        createdAt={poll.created_at}
+        headingId={`poll-author-${poll.id}`}
+        menu={menuItems.length > 0 ? <ActionMenu items={menuItems} disabled={busy} /> : null}
+      />
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <span
-          className={open
-            ? "rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-900 dark:bg-emerald-950/70 dark:text-emerald-200"
-            : "rounded-full bg-surface-muted px-2.5 py-0.5 text-xs font-semibold text-ink-muted"}
-        >
-          {open
-            ? poll.closes_at && deadline
-              ? `Aperto · scade ${deadline.relative}`
-              : "Aperto"
-            : "Chiuso"}
-        </span>
+        <p className="font-label text-label-sm text-on-surface-variant">{statusLabel}</p>
         {poll.allow_multiple && (
-          <span className="rounded-full bg-sky-100 px-2.5 py-0.5 text-xs font-semibold text-sky-900 dark:bg-sky-950/70 dark:text-sky-200">
-            Scelta multipla
-          </span>
+          <span className="badge-neutral">Scelta multipla</span>
         )}
-        {isEventPoll && colorStyle && (
-          <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ${colorStyle.badge}`}>
-            <span className={`h-2.5 w-2.5 rounded-full ${colorStyle.dot}`} aria-hidden="true" />
-            <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Sondaggio evento</span>
+        {isEventPoll && colorStyle ? (
+          <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-label text-label-sm ${colorStyle.badge}`}>
+            <span className={`h-2 w-2 rounded-full ${colorStyle.dot}`} aria-hidden="true" />
+            <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Evento</span>
           </span>
+        ) : (
+          <span className="badge-neutral">Classico</span>
         )}
+        <span className="ml-auto font-mono text-mono-md text-on-surface-variant">
+          {poll.voterCount} {poll.voterCount === 1 ? "votante" : "votanti"}
+        </span>
       </div>
 
       {editing ? (
-        <div className="mt-4 border-t border-border-subtle pt-4">
+        <div className="mt-4 border-t border-outline-variant pt-4">
           <PollEditForm
             poll={poll}
             onSaved={(fresh) => {
@@ -274,16 +249,16 @@ export function PollCard({
         </div>
       ) : (
         <>
-          <h3 className="mt-3 break-words text-lg font-bold tracking-tight text-ink">
+          <h3 className="mt-3 break-words font-headline text-headline-md text-on-surface">
             {poll.question}
           </h3>
           {poll.description && (
-            <p className="mt-2 break-words whitespace-pre-wrap text-sm leading-relaxed text-ink-muted sm:text-base">
+            <p className="mt-2 break-words whitespace-pre-wrap font-body text-body-md text-on-surface-variant">
               {poll.description}
             </p>
           )}
           {poll.options.length === 0 ? (
-            <p className="mt-4 text-sm text-ink-muted">Nessuna opzione disponibile.</p>
+            <p className="mt-4 font-body text-body-md text-on-surface-variant">Nessuna opzione disponibile.</p>
           ) : (
             <ul className="mt-4 space-y-3">
               {poll.options.map((option) => {
@@ -298,14 +273,14 @@ export function PollCard({
                       {open ? (
                         <button
                           type="button"
-                          className={`flex min-h-11 flex-1 items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-left text-sm font-medium transition-colors break-words ${
+                          className={`flex min-h-11 flex-1 items-center justify-between gap-2 rounded-md border px-3.5 py-2.5 text-left font-body text-body-lg font-medium transition-colors break-words ${
                             voting ? "disabled:cursor-wait" : "disabled:cursor-not-allowed"
-                          } disabled:opacity-60 sm:text-base ${
+                          } disabled:opacity-60 ${
                             isPendingOption
-                              ? "border-accent/70 bg-accent/10 text-ink ring-1 ring-accent/30"
+                              ? "border-primary bg-primary-soft text-on-surface"
                               : selected
-                                ? "border-accent bg-accent/10 text-ink ring-1 ring-accent/30"
-                                : "border-border-subtle bg-surface text-ink hover:bg-surface-muted"
+                                ? "border-primary bg-primary-soft text-on-surface"
+                                : "border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container"
                           }`}
                           aria-pressed={selected}
                           onClick={() => (poll.allow_multiple
@@ -316,11 +291,11 @@ export function PollCard({
                           <span className="min-w-0 flex-1 break-words">{option.label}</span>
                           {isPendingOption ? (
                             <Loader2
-                              className="h-4 w-4 shrink-0 animate-spin text-accent"
+                              className="h-4 w-4 shrink-0 animate-spin text-primary"
                               aria-hidden="true"
                             />
                           ) : selected && (
-                            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-accent text-accent-fg">
+                            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-on-primary">
                               <Check className="h-3.5 w-3.5" aria-hidden="true" />
                               <span className="sr-only"> (selezionata)</span>
                             </span>
@@ -328,38 +303,39 @@ export function PollCard({
                         </button>
                       ) : (
                         <div
-                          className={`flex min-h-11 flex-1 items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-sm break-words sm:text-base ${
+                          className={`flex min-h-11 flex-1 items-center justify-between gap-2 rounded-md border px-3.5 py-2.5 break-words font-body text-body-lg ${
                             selected
-                              ? "border-accent/50 bg-accent/10 font-medium text-ink"
-                              : "border-border-subtle bg-surface-muted/60 text-ink"
+                              ? "border-primary bg-primary-soft font-medium text-on-surface"
+                              : "border-outline-variant bg-surface-container text-on-surface"
                           }`}
                         >
                           <span className="min-w-0 flex-1 break-words">{option.label}</span>
                           {selected && (
-                            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-accent text-accent-fg">
+                            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-on-primary">
                               <Check className="h-3.5 w-3.5" aria-hidden="true" />
                             </span>
                           )}
                         </div>
                       )}
-                      <p className="text-xs font-medium text-ink-muted sm:text-sm">
-                        {option.voteCount} {option.voteCount === 1 ? "voto" : "voti"} ({percent}%)
-                      </p>
+                      <p className="font-mono text-mono-md text-on-surface-variant">{percent}%</p>
                     </div>
                     <div
-                      className="h-2 overflow-hidden rounded-full bg-surface-muted"
+                      className="h-1.5 overflow-hidden rounded-full bg-surface-container-high"
                       role="presentation"
                     >
                       <div
                         className={`h-full rounded-full transition-all ${
-                          selected ? "bg-accent" : "bg-slate-400 dark:bg-zinc-600"
+                          selected ? "bg-primary" : "bg-primary/45"
                         }`}
                         style={{ width: `${percent}%` }}
                       />
                     </div>
+                    <p className="font-body text-label-sm text-on-surface-variant">
+                      {option.voteCount} {option.voteCount === 1 ? "voto" : "voti"}
+                    </p>
                     {option.voteCount > 0 ? (
                       <details className="pt-0.5">
-                        <summary className="cursor-pointer text-xs font-medium text-ink-muted hover:text-ink sm:text-sm">
+                        <summary className="cursor-pointer font-body text-label-sm font-medium text-on-surface-variant hover:text-on-surface">
                           Vedi votanti ({option.voteCount})
                         </summary>
                         <ul className="mt-2 space-y-1.5 pl-1">
@@ -371,7 +347,7 @@ export function PollCard({
                                 themeColor={voter.theme_color}
                                 size="sm"
                               />
-                              <Link className="link truncate text-sm" href={`/u/${voter.username}`}>
+                              <Link className="link truncate font-body text-body-md" href={`/u/${voter.username}`}>
                                 {voter.display_name}
                               </Link>
                             </li>
@@ -379,21 +355,22 @@ export function PollCard({
                         </ul>
                       </details>
                     ) : (
-                      <p className="text-xs text-ink-muted/80">Nessun votante</p>
+                      <p className="font-body text-label-sm text-on-surface-variant">Nessun votante</p>
                     )}
                   </li>
                 );
               })}
             </ul>
           )}
-          <p className="mt-4 text-xs font-medium text-ink-muted sm:text-sm">
-            {poll.voterCount} {poll.voterCount === 1 ? "votante" : "votanti"} ·{" "}
-            {poll.totalVotes} {poll.totalVotes === 1 ? "voto espresso" : "voti espressi"}
-          </p>
+          {poll.allow_multiple && (
+            <p className="mt-4 font-mono text-mono-md text-on-surface-variant">
+              {poll.totalVotes} {poll.totalVotes === 1 ? "voto espresso" : "voti espressi"}
+            </p>
+          )}
           {poll.allow_multiple && open && (
             <button
               type="button"
-              className="button-accent mt-3 w-full sm:w-auto"
+              className="button mt-3 w-full sm:w-auto"
               onClick={() => void submitVote(effectiveSelection)}
               disabled={busy || !selectionChanged}
             >
@@ -411,7 +388,7 @@ export function PollCard({
           )}
 
           {isEventPoll && poll.resolution_status === "resolved" && (
-            <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 text-sm text-emerald-950 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-200">
+            <div className="alert-success mt-4">
               <p className="font-semibold">
                 Evento inserito in calendario
                 {poll.linkedEvent
@@ -426,7 +403,7 @@ export function PollCard({
                     ? `/calendar?mese=${poll.linkedEvent.event_date.slice(0, 7)}&giorno=${poll.linkedEvent.event_date}`
                     : "/calendar"
                 }
-                className="link mt-1 inline-block text-sm"
+                className="link mt-1 inline-block font-body text-body-md"
               >
                 Vedi nel calendario
               </Link>
@@ -434,13 +411,13 @@ export function PollCard({
           )}
 
           {isEventPoll && poll.resolution_status === "no_votes" && (
-            <div className="mt-4 rounded-xl border border-border-subtle bg-surface-muted/70 p-3 text-sm text-ink-muted">
+            <div className="alert mt-4">
               Sondaggio chiuso senza voti: nessun evento aggiunto al calendario.
             </div>
           )}
 
           {isEventPoll && poll.resolution_status === "tie_pending" && (
-            <div className="mt-4 space-y-3 rounded-xl border border-amber-300 bg-amber-50/80 p-3 text-sm text-amber-950 dark:border-amber-800/70 dark:bg-amber-950/30 dark:text-amber-200">
+            <div className="alert-warning mt-4 space-y-3">
               <p className="font-semibold">
                 Pareggio tra più date in testa: {isAdmin ? "scegli la data da inserire in calendario." : "in attesa della scelta di un amministratore."}
               </p>
@@ -457,10 +434,10 @@ export function PollCard({
                           aria-checked={active}
                           disabled={busy}
                           onClick={() => setTieChoice(option.id)}
-                          className={`min-h-11 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors sm:text-sm ${
+                          className={`min-h-11 rounded-md border px-3 py-2 font-label text-label-lg transition-colors ${
                             active
-                              ? "border-accent bg-accent text-accent-fg"
-                              : "border-amber-400/70 bg-surface text-ink hover:bg-surface-muted dark:border-amber-700"
+                              ? "border-primary bg-primary text-on-primary"
+                              : "border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container"
                           }`}
                         >
                           {option.label} ({option.voteCount})
@@ -470,7 +447,7 @@ export function PollCard({
                   </div>
                   <button
                     type="button"
-                    className="button-accent w-full sm:w-auto"
+                    className="button w-full sm:w-auto"
                     disabled={busy || !tieChoice}
                     onClick={() => void handleResolveTie()}
                   >
@@ -486,9 +463,9 @@ export function PollCard({
         <p
           role="status"
           aria-live="polite"
-          className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-ink-muted"
+          className="mt-3 inline-flex items-center gap-2 font-body text-body-md font-medium text-on-surface-variant"
         >
-          <Loader2 className="h-4 w-4 shrink-0 animate-spin text-accent" aria-hidden="true" />
+          <Loader2 className="h-4 w-4 shrink-0 animate-spin text-primary" aria-hidden="true" />
           <span>{pendingVoteIntent === "withdraw" ? "Rimozione voto..." : "Registrazione voto..."}</span>
         </p>
       ) : message && (
@@ -496,8 +473,8 @@ export function PollCard({
           role={messageIsError ? "alert" : "status"}
           aria-live="polite"
           className={messageIsError
-            ? "mt-3 text-sm font-medium text-red-700 dark:text-red-400"
-            : "mt-3 text-sm font-medium text-emerald-700 dark:text-emerald-400"}
+            ? "mt-3 font-body text-body-md font-medium text-on-error"
+            : "mt-3 font-body text-body-md font-medium text-on-success-container"}
         >
           {message}
         </p>

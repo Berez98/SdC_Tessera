@@ -81,7 +81,7 @@ export function CalendarEventDetail({
       <div>
         <Link
           href={`/calendar?mese=${event.event_date.slice(0, 7)}&giorno=${event.event_date}`}
-          className="inline-flex min-h-10 items-center gap-1.5 text-sm font-medium text-ink-muted transition-colors hover:text-ink"
+          className="inline-flex min-h-11 items-center gap-1.5 font-body text-body-md font-medium text-on-surface-variant transition-colors hover:text-on-surface"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           <span>Torna al calendario</span>
@@ -91,7 +91,7 @@ export function CalendarEventDetail({
       {errorMessage && (
         <p
           role="alert"
-          className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm font-medium text-red-900 dark:border-red-900/60 dark:bg-red-950/50 dark:text-red-200"
+          className="alert-error"
         >
           {errorMessage}
         </p>
@@ -99,7 +99,7 @@ export function CalendarEventDetail({
 
       {editing ? (
         <section className="card space-y-3" aria-label="Modifica evento">
-          <h1 className="text-lg font-bold text-ink">Modifica evento</h1>
+          <h1 className="font-headline text-headline-md text-on-surface">Modifica evento</h1>
           <CalendarEventForm
             mode="edit"
             initialEvent={event}
@@ -117,29 +117,29 @@ export function CalendarEventDetail({
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0 flex-1 space-y-2">
               <div className="flex flex-wrap items-center gap-2">
-                <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ${style.badge}`}>
+                <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-label text-label-sm ${style.badge}`}>
                   <span className={`h-2 w-2 rounded-full ${style.dot}`} aria-hidden="true" />
                   <span>{style.label}</span>
                 </span>
-                <span className="inline-flex items-center gap-1 text-xs font-medium text-ink-muted sm:text-sm">
+                <span className="inline-flex items-center gap-1 font-mono text-mono-md text-on-surface-variant">
                   <CalendarIcon className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{formatEventDateItalian(event.event_date)}</span>
                 </span>
                 {event.event_time && (
-                  <span className="inline-flex items-center gap-1 text-xs font-medium text-ink-muted sm:text-sm">
+                  <span className="inline-flex items-center gap-1 font-mono text-mono-md text-on-surface-variant">
                     <Clock className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>{event.event_time}</span>
                   </span>
                 )}
               </div>
 
-              <h1 className="break-words text-2xl font-bold tracking-tight text-ink">
+              <h1 className="break-words page-title">
                 {event.title}
               </h1>
 
               {event.location && (
-                <p className="inline-flex items-center gap-1.5 text-sm text-ink-muted">
-                  <MapPin className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
+                <p className="inline-flex items-center gap-1.5 font-body text-body-md text-on-surface-variant">
+                  <MapPin className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
                   <span className="break-words">{event.location}</span>
                 </p>
               )}
@@ -149,7 +149,7 @@ export function CalendarEventDetail({
               <div className="flex shrink-0 items-center gap-2">
                 <button
                   type="button"
-                  className="button-secondary min-h-10 px-3 text-xs sm:text-sm"
+                  className="button-tonal min-h-11 px-3 md:min-h-9"
                   disabled={busy}
                   onClick={() => setEditing(true)}
                 >
@@ -158,7 +158,7 @@ export function CalendarEventDetail({
                 </button>
                 <button
                   type="button"
-                  className="button-danger min-h-10 px-3 text-xs sm:text-sm"
+                  className="button-danger min-h-11 px-3 md:min-h-9"
                   disabled={busy}
                   onClick={() => setConfirmDelete(true)}
                 >
@@ -170,21 +170,21 @@ export function CalendarEventDetail({
           </div>
 
           {event.description && (
-            <p className="break-words whitespace-pre-wrap text-sm leading-relaxed text-ink-muted sm:text-base">
+            <p className="break-words whitespace-pre-wrap font-body text-body-md text-on-surface-variant">
               {event.description}
             </p>
           )}
 
           {event.source_poll_id && (
-            <div className="space-y-2 rounded-xl border border-border-subtle bg-surface-muted/50 p-3">
-              <p className="flex items-center gap-1.5 text-xs font-semibold text-ink">
-                <Users className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+            <div className="space-y-2 rounded-md border border-outline-variant bg-surface-container p-3">
+              <p className="flex items-center gap-1.5 font-body text-label-sm font-semibold text-on-surface">
+                <Users className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
                 <span>
                   Utenti che hanno selezionato questa data ({event.voters.length})
                 </span>
               </p>
               {event.sourcePollQuestion && (
-                <p className="text-xs text-ink-muted">
+                <p className="text-on-surface-variant">
                   Sondaggio: {event.sourcePollQuestion}
                 </p>
               )}
@@ -194,7 +194,7 @@ export function CalendarEventDetail({
                     <li key={voter.id}>
                       <Link
                         href={`/u/${voter.username}`}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-border-subtle bg-surface px-2.5 py-1 text-xs font-medium text-ink transition-colors hover:bg-surface-muted"
+                        className="inline-flex items-center gap-1.5 rounded-full border border-outline-variant bg-surface-container-lowest px-2.5 py-1 font-body text-label-sm font-medium text-on-surface transition-colors hover:bg-surface-container"
                       >
                         <Avatar
                           src={voter.avatarUrl}
@@ -208,7 +208,7 @@ export function CalendarEventDetail({
                   ))}
                 </ul>
               ) : (
-                <p className="text-xs text-ink-muted">Nessun votante registrato.</p>
+                <p className="text-on-surface-variant">Nessun votante registrato.</p>
               )}
             </div>
           )}
@@ -218,8 +218,8 @@ export function CalendarEventDetail({
       <section className="space-y-4" aria-labelledby="event-notes-heading">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <FileText className="h-5 w-5 text-accent" aria-hidden="true" />
-            <h2 id="event-notes-heading" className="text-lg font-bold text-ink">
+            <FileText className="h-5 w-5 text-primary" aria-hidden="true" />
+            <h2 id="event-notes-heading" className="font-headline text-headline-md text-on-surface">
               Appunti dell&apos;incontro ({notes.length})
             </h2>
           </div>
@@ -238,7 +238,7 @@ export function CalendarEventDetail({
             )}
 
             {isAdmin && mergeHref && (
-              <Link href={mergeHref} className="button-secondary w-full sm:w-auto">
+              <Link href={mergeHref} className="button-tonal w-full sm:w-auto">
                 <GitMerge className="h-4 w-4" aria-hidden="true" />
                 <span>Unisci appunti di questo incontro</span>
               </Link>
@@ -247,7 +247,7 @@ export function CalendarEventDetail({
         </div>
 
         {notes.length === 0 ? (
-          <div className="card text-center text-sm text-ink-muted">
+          <div className="card text-center font-body text-body-md text-on-surface-variant">
             Nessun appunto ancora condiviso per questo incontro.
           </div>
         ) : (
@@ -258,14 +258,14 @@ export function CalendarEventDetail({
                   <div className="min-w-0 flex-1 space-y-1">
                     <Link
                       href={`/notes/${note.id}`}
-                      className="block break-words text-base font-bold text-ink hover:underline"
+                      className="block break-words font-body text-body-lg font-semibold text-on-surface hover:underline"
                     >
                       {note.title}
                     </Link>
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
+                    <div className="flex flex-wrap items-center gap-2 text-on-surface-variant">
                       <Link
                         href={`/u/${note.author.username}`}
-                        className="inline-flex items-center gap-1.5 font-medium text-ink hover:underline"
+                        className="inline-flex items-center gap-1.5 font-medium text-on-surface hover:underline"
                       >
                         <Avatar
                           src={note.author.avatarUrl}
@@ -294,7 +294,7 @@ export function CalendarEventDetail({
                 </div>
 
                 {note.excerpt && (
-                  <p className="line-clamp-2 break-words text-sm text-ink-muted">
+                  <p className="line-clamp-2 break-words font-body text-body-md text-on-surface-variant">
                     {note.excerpt}
                   </p>
                 )}
@@ -305,7 +305,7 @@ export function CalendarEventDetail({
                       <Link
                         key={tag}
                         href={`/notes?tag=${encodeURIComponent(tag)}`}
-                        className="badge hover:bg-accent/10 hover:text-accent"
+                        className="badge-chip hover:text-primary"
                       >
                         #{tag}
                       </Link>

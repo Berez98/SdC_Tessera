@@ -113,7 +113,7 @@ export function ProfileSettingsForm({ profile, avatarUrl }: Props) {
   return (
     <form className="space-y-6" onSubmit={submit}>
       <div>
-        <label className="text-sm font-medium text-ink" htmlFor="settings-display-name">Nome visualizzato</label>
+        <label className="font-label text-label-lg text-on-surface" htmlFor="settings-display-name">Nome visualizzato</label>
         <input
           className="field"
           id="settings-display-name"
@@ -123,14 +123,14 @@ export function ProfileSettingsForm({ profile, avatarUrl }: Props) {
           disabled={busy}
         />
         {fieldErrors.displayName && (
-          <p className="mt-1 text-sm text-red-700 dark:text-red-400" role="alert">{fieldErrors.displayName}</p>
+          <p className="mt-1 font-body text-body-md text-on-error" role="alert">{fieldErrors.displayName}</p>
         )}
       </div>
 
       <div className="space-y-2">
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="text-sm font-medium text-ink" htmlFor="settings-first-name">Nome</label>
+            <label className="font-label text-label-lg text-on-surface" htmlFor="settings-first-name">Nome</label>
             <input
               autoComplete="given-name"
               className="field"
@@ -141,11 +141,11 @@ export function ProfileSettingsForm({ profile, avatarUrl }: Props) {
               disabled={busy}
             />
             {fieldErrors.firstName && (
-              <p className="mt-1 text-sm text-red-700 dark:text-red-400" role="alert">{fieldErrors.firstName}</p>
+              <p className="mt-1 font-body text-body-md text-on-error" role="alert">{fieldErrors.firstName}</p>
             )}
           </div>
           <div>
-            <label className="text-sm font-medium text-ink" htmlFor="settings-last-name">Cognome</label>
+            <label className="font-label text-label-lg text-on-surface" htmlFor="settings-last-name">Cognome</label>
             <input
               autoComplete="family-name"
               className="field"
@@ -156,17 +156,17 @@ export function ProfileSettingsForm({ profile, avatarUrl }: Props) {
               disabled={busy}
             />
             {fieldErrors.lastName && (
-              <p className="mt-1 text-sm text-red-700 dark:text-red-400" role="alert">{fieldErrors.lastName}</p>
+              <p className="mt-1 font-body text-body-md text-on-error" role="alert">{fieldErrors.lastName}</p>
             )}
           </div>
         </div>
-        <p className="text-xs text-ink-muted">
+        <p className="font-body text-label-sm text-on-surface-variant">
           Se compili entrambi, sulla tessera compaiono al posto del nome visualizzato.
         </p>
       </div>
 
       <div>
-        <label className="text-sm font-medium text-ink" htmlFor="settings-bio">Bio</label>
+        <label className="font-label text-label-lg text-on-surface" htmlFor="settings-bio">Bio</label>
         <AutoResizeTextarea
           className="field min-h-24"
           id="settings-bio"
@@ -175,23 +175,23 @@ export function ProfileSettingsForm({ profile, avatarUrl }: Props) {
           onChange={(event) => setBio(event.target.value)}
           disabled={busy}
         />
-        <p aria-live="polite" className="mt-1 text-right text-xs text-ink-muted">{bioLength}/300</p>
+        <p aria-live="polite" className="mt-1 text-right font-body text-label-sm text-on-surface-variant">{bioLength}/300</p>
         {fieldErrors.bio && (
-          <p className="mt-1 text-sm text-red-700 dark:text-red-400" role="alert">{fieldErrors.bio}</p>
+          <p className="mt-1 font-body text-body-md text-on-error" role="alert">{fieldErrors.bio}</p>
         )}
       </div>
 
       <div>
         {fieldErrors.themeColor && (
-          <p className="mb-2 text-sm text-red-700 dark:text-red-400" role="alert">{fieldErrors.themeColor}</p>
+          <p className="mb-2 font-body text-body-md text-on-error" role="alert">{fieldErrors.themeColor}</p>
         )}
         <ThemeSelector value={themeColor} onChange={setThemeColor} disabled={busy} />
       </div>
 
       <div>
-        <h2 className="mb-2 text-sm font-medium text-ink">Avatar</h2>
+        <h2 className="mb-2 font-label text-label-lg text-on-surface">Avatar</h2>
         {fieldErrors.avatarPath && (
-          <p className="mb-2 text-sm text-red-700 dark:text-red-400" role="alert">{fieldErrors.avatarPath}</p>
+          <p className="mb-2 font-body text-body-md text-on-error" role="alert">{fieldErrors.avatarPath}</p>
         )}
         <AvatarUploader
           currentUrl={avatarUrl}
@@ -205,18 +205,18 @@ export function ProfileSettingsForm({ profile, avatarUrl }: Props) {
         />
       </div>
 
-      <dl className="space-y-1.5 rounded-xl border border-border-subtle bg-surface-muted/50 p-4 text-sm">
+      <dl className="space-y-1.5 rounded-md border border-outline-variant bg-surface-container p-4 text-sm">
         <div className="flex flex-wrap gap-2">
-          <dt className="text-ink-muted">Username</dt>
-          <dd className="break-all font-medium text-ink">@{profile.username}</dd>
+          <dt className="text-on-surface-variant">Username</dt>
+          <dd className="break-all font-medium text-on-surface">@{profile.username}</dd>
         </div>
         <div className="flex flex-wrap gap-2">
-          <dt className="text-ink-muted">Ruolo</dt>
-          <dd className="font-medium text-ink">{profile.role}</dd>
+          <dt className="text-on-surface-variant">Ruolo</dt>
+          <dd className="font-medium text-on-surface">{profile.role}</dd>
         </div>
         <div className="flex flex-wrap gap-2">
-          <dt className="text-ink-muted">Gestione</dt>
-          <dd className="text-ink-muted">solo un amministratore puo cambiare username e ruolo</dd>
+          <dt className="text-on-surface-variant">Gestione</dt>
+          <dd className="text-on-surface-variant">solo un amministratore puo cambiare username e ruolo</dd>
         </div>
       </dl>
 
@@ -225,8 +225,8 @@ export function ProfileSettingsForm({ profile, avatarUrl }: Props) {
           aria-live="polite"
           role={messageIsError ? "alert" : "status"}
           className={messageIsError
-            ? "break-words text-sm font-medium text-red-700 dark:text-red-400"
-            : "text-sm font-medium text-emerald-700 dark:text-emerald-400"}
+            ? "break-words font-body text-body-md font-medium text-on-error"
+            : "text-sm font-medium text-on-success-container"}
         >
           {message}
         </p>

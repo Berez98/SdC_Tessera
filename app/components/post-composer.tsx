@@ -110,7 +110,7 @@ export function PostComposer({ userId, onCreated }: Props) {
   return (
     <form className="space-y-4" onSubmit={submit}>
       <div>
-        <label className="text-sm font-medium text-ink" htmlFor="post-content">Testo</label>
+        <label className="font-label text-label-lg text-on-surface" htmlFor="post-content">Testo</label>
         <AutoResizeTextarea
           className="field min-h-24"
           id="post-content"
@@ -127,15 +127,15 @@ export function PostComposer({ userId, onCreated }: Props) {
               : "post-content-help"}
           placeholder="Scrivi un aggiornamento o incolla un link..."
         />
-        <div className="mt-1 flex items-center justify-between gap-2 text-xs text-ink-muted">
+        <div className="mt-1 flex items-center justify-between gap-2 font-body text-label-sm text-on-surface-variant">
           <span>I link incollati generano automaticamente un&apos;anteprima.</span>
           <span id="post-content-help">{Array.from(content).length}/2000</span>
         </div>
         {fieldErrors.content && (
-          <p className="text-sm text-red-700 dark:text-red-400" id="post-content-error">{fieldErrors.content}</p>
+          <p className="mt-1 font-body text-body-md text-on-error" id="post-content-error">{fieldErrors.content}</p>
         )}
         {fieldErrors.linkUrl && (
-          <p className="text-sm text-red-700 dark:text-red-400" id="post-link-error">{fieldErrors.linkUrl}</p>
+          <p className="mt-1 font-body text-body-md text-on-error" id="post-link-error">{fieldErrors.linkUrl}</p>
         )}
       </div>
 
@@ -150,9 +150,9 @@ export function PostComposer({ userId, onCreated }: Props) {
       )}
 
       <div>
-        <label className="text-sm font-medium text-ink" htmlFor="post-image">Foto (facoltativa, una sola)</label>
+        <label className="font-label text-label-lg text-on-surface" htmlFor="post-image">Foto (facoltativa, una sola)</label>
         <input
-          className="field file:mr-3 file:rounded-lg file:border-0 file:bg-surface-muted file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-ink"
+          className="field file:mr-3 file:rounded-md file:border-0 file:bg-surface-container-high file:px-3 file:py-1.5 file:font-label file:text-label-sm file:text-on-surface"
           id="post-image"
           ref={fileInput}
           type="file"
@@ -166,27 +166,27 @@ export function PostComposer({ userId, onCreated }: Props) {
           aria-invalid={Boolean(fieldErrors.imagePath)}
           aria-describedby={fieldErrors.imagePath ? "post-image-error" : "post-image-help"}
         />
-        <p className="mt-1 text-xs text-ink-muted" id="post-image-help">
+        <p className="mt-1 font-body text-label-sm text-on-surface-variant" id="post-image-help">
           Massimo 10 MiB originale; la foto viene convertita in WebP sotto 1 MiB.
         </p>
         {fieldErrors.imagePath && (
-          <p className="mt-1 text-sm text-red-700 dark:text-red-400" id="post-image-error">{fieldErrors.imagePath}</p>
+          <p className="mt-1 font-body text-body-md text-on-error" id="post-image-error">{fieldErrors.imagePath}</p>
         )}
         {previewUrl && file && (
-          <div className="mt-3 flex items-start gap-3 rounded-xl border border-border-subtle bg-surface-muted/50 p-3">
-            <img className="h-20 w-20 rounded-lg object-cover" src={previewUrl} alt="Anteprima della foto selezionata" />
+          <div className="mt-3 flex items-start gap-3 rounded-md border border-outline-variant bg-surface-container p-3">
+            <img className="h-20 w-20 rounded-md object-cover" src={previewUrl} alt="Anteprima della foto selezionata" />
             <div className="min-w-0 flex-1">
-              <p className="break-all text-sm font-medium text-ink">{file.name}</p>
-              <button className="link mt-2 text-sm" type="button" onClick={removeFile} disabled={pending}>
+              <p className="break-all font-body text-body-md font-medium text-on-surface">{file.name}</p>
+              <button className="link mt-2 font-body text-body-md" type="button" onClick={removeFile} disabled={pending}>
                 Rimuovi foto
               </button>
             </div>
           </div>
         )}
       </div>
-      {phaseLabel && <p role="status" aria-live="polite" className="text-sm text-ink-muted">{phaseLabel}</p>}
-      {notice && <p role="status" aria-live="polite" className="text-sm font-medium text-emerald-700 dark:text-emerald-400">{notice}</p>}
-      {errorMessage && <p role="alert" aria-live="polite" className="text-sm font-medium text-red-700 dark:text-red-400">{errorMessage}</p>}
+      {phaseLabel && <p role="status" aria-live="polite" className="font-body text-body-md text-on-surface-variant">{phaseLabel}</p>}
+      {notice && <p role="status" aria-live="polite" className="font-body text-body-md font-medium text-on-success-container">{notice}</p>}
+      {errorMessage && <p role="alert" aria-live="polite" className="font-body text-body-md font-medium text-on-error">{errorMessage}</p>}
       <button className="button w-full sm:w-auto" type="submit" disabled={pending}>
         <Send className="h-4 w-4" aria-hidden="true" />
         <span>{pending ? "Attendi..." : "Pubblica"}</span>
